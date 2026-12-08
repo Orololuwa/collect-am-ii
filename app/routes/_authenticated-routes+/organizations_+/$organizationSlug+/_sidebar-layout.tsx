@@ -4,6 +4,7 @@ import { promiseHash } from "remix-utils/promise";
 
 import type { Route } from "./+types/_sidebar-layout";
 import { SidebarInset, SidebarProvider } from "~/components/ui/sidebar";
+import { AssistantPanel } from "~/features/assistant/components/assistant-panel";
 import { allLookupKeys } from "~/features/billing/billing-constants";
 import { getCreateSubscriptionModalProps } from "~/features/billing/billing-helpers.server";
 import { retrieveProductsFromDatabaseByPriceLookupKeys } from "~/features/billing/stripe-product-model.server";
@@ -124,6 +125,9 @@ export default function OrganizationLayoutRoute({
 
       <SidebarInset>
         <AppHeader
+          actions={
+            <AssistantPanel organizationSlug={params.organizationSlug} />
+          }
           breadcrumbs={breadcrumbs}
           notificationsButtonProps={notificationButtonProps}
         />

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Fragment } from "react";
 import { Link } from "react-router";
 
@@ -29,12 +30,15 @@ export type AppHeaderProps = {
     title: string;
   }[];
   notificationsButtonProps: NotificationsButtonProps;
+  /** Extra controls before the notifications button. */
+  actions?: ReactNode;
 };
 
 const MOBILE_MAX_ITEMS = 2;
 const DESKTOP_MAX_ITEMS = 4;
 
 export function AppHeader({
+  actions,
   breadcrumbs = [],
   notificationsButtonProps,
 }: AppHeaderProps) {
@@ -144,6 +148,8 @@ export function AppHeader({
         )}
 
         <div className="ml-auto flex items-center gap-2">
+          {actions}
+
           <NotificationsButton {...notificationsButtonProps} />
 
           <ThemeToggle />
