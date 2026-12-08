@@ -1,4 +1,59 @@
 export default {
+  action: {
+    cancel: "Abbrechen",
+    errors: {
+      cancelled: "Das wurde abgebrochen.",
+      changed:
+        "Das hat sich geändert, nachdem die Karte angezeigt wurde. Frag den Assistenten noch einmal.",
+      dealClosed: "Der Deal ist abgeschlossen.",
+      dealNotFound: "Der Deal wurde nicht gefunden.",
+      documentNotSent: "Dieses Dokument wurde noch nicht gesendet.",
+      expired: "Das ist abgelaufen. Frag den Assistenten noch einmal.",
+      generic: "Das hat nicht geklappt. Versuch es noch einmal.",
+      inProgress: "Das wird bereits erledigt.",
+      notFound: "Das wurde nicht gefunden.",
+      notPaymentStep:
+        "Der Deal wartet nicht mehr auf diese Zahlung. Sieh auf der Deal-Seite nach.",
+    },
+    notes: {
+      cancelled: "Abgebrochen. Es wurde nichts geändert.",
+      expired: "Das ist abgelaufen. Frag den Assistenten noch einmal.",
+    },
+    openDeal: "Deal öffnen",
+    payment: {
+      amount: "Betrag",
+      confirm: "Zahlung erfassen",
+      confirming: "Wird erfasst…",
+      done: "Zahlung erfasst.",
+      doneWithReceipt: "Zahlung erfasst. Quittung {{number}} wurde gesendet.",
+      for: "Für",
+      method: "Zahlungsart",
+      reference: "Referenz",
+      title: "Zahlung erfassen",
+    },
+    paymentMethods: {
+      bankTransfer: "Überweisung",
+      card: "Karte",
+      cash: "Bar",
+      mobileMoney: "Mobile Money",
+      other: "Sonstige",
+    },
+    resend: {
+      confirm: "Erneut an {{name}} senden",
+      confirming: "Wird gesendet…",
+      document: "Dokument",
+      done: "Erneut an den Kunden gesendet.",
+      title: "Dokument erneut senden",
+      to: "An",
+    },
+    status: {
+      cancelled: "Abgebrochen",
+      done: "Erledigt",
+      expired: "Abgelaufen",
+      pending: "Wartet auf dich",
+      unavailable: "Nicht verfügbar",
+    },
+  },
   allChats: "Alle Chats",
   breadcrumb: "Assistent",
   card: {
@@ -21,6 +76,11 @@ export default {
         "Der Workflow wurde archiviert. Bitte den Assistenten, einen anderen zu wählen.",
     },
     hidePreview: "Vorschau ausblenden",
+    issueAndDownload: "Ausstellen & herunterladen",
+    issueAndDownloadHint:
+      "Vergibt eine Nummer und lädt das PDF herunter, damit du es selbst teilen kannst. Es wird nichts per E-Mail gesendet.",
+    issuedAs: "Ausgestellt als {{number}} · nicht per E-Mail gesendet",
+    issuing: "Wird ausgestellt…",
     notes: {
       expired:
         "Dieser Entwurf ist abgelaufen. Bitte den Assistenten, ihn neu zu erstellen.",
@@ -61,6 +121,19 @@ export default {
     send: "Nachricht senden",
     stop: "Stopp",
   },
+  document: {
+    due: "Fällig",
+    hint: "Lade das PDF herunter oder kopiere den Kundenlink, um es selbst zu teilen.",
+    status: {
+      accepted: "Angenommen",
+      changesRequested: "Änderungen gewünscht",
+      declined: "Abgelehnt",
+      draft: "Entwurf",
+      sent: "Gesendet",
+      viewed: "Angesehen",
+    },
+    total: "Gesamt",
+  },
   empty: {
     body: "Ich erstelle Angebote und Rechnungen als Entwurf, finde und lege Kunden und Produkte an und erkläre deine Workflows und Vorlagen. Du prüfst jeden Entwurf und sendest ihn selbst.",
     contextSuggestions: {
@@ -70,6 +143,7 @@ export default {
       workflow: "Erklär mir diesen Workflow",
     },
     suggestions: {
+      owing: "Wer schuldet mir Geld?",
       invoice: "Einem Kunden eine Rechnung stellen",
       quote: "Einem Kunden ein Angebot machen",
       templates: "Welche Vorlagen habe ich?",
@@ -102,7 +176,19 @@ export default {
   panelDescription: "Entwürfe warten, bis du auf Senden drückst.",
   panelTitle: "CollectAm fragen",
   thinking: "Denkt nach…",
+  share: {
+    copied: "Link kopiert",
+    copyFallback: "Kopiere diesen Link:",
+    copyLink: "Kundenlink kopieren",
+    downloadPdf: "PDF herunterladen",
+    openDeal: "Deal öffnen",
+  },
   tools: {
+    get_deal: "Deal wird geöffnet",
+    list_deals: "Deals werden geprüft",
+    record_payment: "Zahlung wird vorbereitet",
+    resend_document: "Erneutes Senden wird vorbereitet",
+    share_document: "Dokument wird geholt",
     create_customer: "Kunde wird angelegt",
     create_product: "Produkt wird angelegt",
     draft_document: "Dokument wird entworfen",

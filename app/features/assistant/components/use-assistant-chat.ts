@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { href, useFetcher } from "react-router";
 
 import type {
+  ActionCard,
   AssistantEvent,
   ChatItem,
   DraftCard,
@@ -175,6 +176,18 @@ export function useAssistantChat({
             withCard(current, `draft-${event.id}`, event.card),
           );
           return;
+        case "action":
+          setEntries((current) => [
+            ...current,
+            { card: event.card, id: `action-${event.id}`, kind: "action" },
+          ]);
+          return;
+        case "document":
+          setEntries((current) => [
+            ...current,
+            { card: event.card, id: `document-${event.id}`, kind: "document" },
+          ]);
+          return;
         case "error":
           setEntries((current) => [
             ...current,
@@ -266,6 +279,16 @@ export function useAssistantChat({
     setEntries((current) => withCard(current, entryId, card));
   }, []);
 
+  const updateActionCard = useCallback((entryId: string, card: ActionCard) => {
+    setEntries((current) =>
+      current.map((entry) =>
+        entry.id === entryId && entry.kind === "action"
+          ? { ...entry, card }
+          : entry,
+      ),
+    );
+  }, []);
+
   return {
     conversationId,
     entries,
@@ -273,6 +296,7 @@ export function useAssistantChat({
     send,
     stop,
     streaming,
+    updateActionCard,
     updateCard,
   };
 }

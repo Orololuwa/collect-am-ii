@@ -1,9 +1,16 @@
 import { z } from "zod";
 
 import {
+  draftRecordPayment,
+  draftResendDocument,
   draftSendDocument,
   reviseSendDocumentDraft,
 } from "./assistant-actions.server";
+import {
+  buildDocumentCard,
+  getDealForAssistant,
+  listDealsForAssistant,
+} from "./assistant-deals.server";
 import { draftInputSchema } from "./assistant-drafts.server";
 import type { AssistantToolDefinition } from "./assistant-model.server";
 import type { AssistantTool, AssistantToolContext } from "./assistant-tool";
@@ -13,6 +20,7 @@ import {
   toolInputJsonSchema,
 } from "./assistant-tool";
 import { DOCUMENT_TYPE_NAMES } from "~/features/deals/deal-emails.server";
+import { PAYMENT_METHODS } from "~/features/deals/deals-constants";
 import {
   majorToMinorUnits,
   minorUnitsToMajorString,
@@ -350,6 +358,94 @@ const reviseDraft = defineAssistantTool({
     await reviseSendDocumentDraft(draftId, changes, context),
 });
 
+const listDeals = defineAssistantTool({
+  description:
+    'Lists deals with their customer, current step, latest document and what\'s owed. For "who owes me?" pass owing: true: it returns only deals waiting for a payment, with the total owed per currency and which are overdue. Amounts are in major units.',
+  effect: "read",
+  input: z.object({
+    customerId: z.string().min(1).optional(),
+    limit: z.number().int().min(1).max(25).optional().default(10),
+    owing: z
+      .boolean()
+      .optional()
+      .default(false)
+      .describe("Only open deals waiting for a payment."),
+    query: z
+      .string()
+      .trim()
+      .max(200)
+      .optional()
+      .describe("Matches the deal title or customer name."),
+    status: z.enum(["open", "closed", "all"]).optional().default("open"),
+  }),
+  name: "list_deals",
+  run: async (
+    { customerId, limit, owing, query, status },
+    { organizationId },
+  ) =>
+    await listDealsForAssistant({
+      customerId,
+      limit,
+      organizationId,
+      owingOnly: owing,
+      query,
+      status,
+    }),
+});
+
+const getDeal = defineAssistantTool({
+  description:
+    "Shows one deal in full: every step with its status, each document's number, status, total and due date, payments so far and what's owed now.",
+  effect: "read",
+  input: z.object({ dealId: z.string().min(1) }),
+  name: "get_deal",
+  run: async ({ dealId }, { organizationId }) =>
+    await getDealForAssistant({ dealId, organizationId }),
+});
+
+const shareDocument = defineAssistantTool({
+  description:
+    "Shows a card for a document that's already been sent, with a Download PDF button and the customer's link to the deal, so the member can share it themselves (WhatsApp, SMS, anywhere). Leave documentId out for the deal's latest sent document.",
+  effect: "read",
+  input: z.object({
+    dealId: z.string().min(1),
+    documentId: z.string().min(1).optional(),
+  }),
+  name: "share_document",
+  run: async ({ dealId, documentId }, { organizationId }) =>
+    await buildDocumentCard({ dealId, documentId, organizationId }),
+});
+
+const recordPayment = defineAssistantTool({
+  description:
+    "Prepares recording a payment the customer made outside CollectAm (cash, bank transfer, …) for the deal's current payment step. The amount is what that step is due; partial payments aren't supported yet. Nothing is recorded until the member confirms on the card; a receipt follows if the workflow has a receipt step.",
+  effect: "draft",
+  input: z.object({
+    dealId: z.string().min(1),
+    method: z.enum(PAYMENT_METHODS),
+    reference: z
+      .string()
+      .trim()
+      .max(200)
+      .optional()
+      .describe("E.g. the transfer reference, if the member gave one."),
+  }),
+  name: "record_payment",
+  run: async (input, context) => await draftRecordPayment(input, context),
+});
+
+const resendDocument = defineAssistantTool({
+  description:
+    "Prepares emailing a sent document to the customer again. Nothing is sent until the member confirms on the card. Leave documentId out for the deal's latest sent document.",
+  effect: "draft",
+  input: z.object({
+    dealId: z.string().min(1),
+    documentId: z.string().min(1).optional(),
+  }),
+  name: "resend_document",
+  run: async (input, context) => await draftResendDocument(input, context),
+});
+
 /** Every tool the assistant can call, in the order it's shown them. */
 export const ASSISTANT_TOOLS: readonly AssistantTool[] = [
   findCustomers,
@@ -361,6 +457,11 @@ export const ASSISTANT_TOOLS: readonly AssistantTool[] = [
   listTemplates,
   draftDocument,
   reviseDraft,
+  listDeals,
+  getDeal,
+  shareDocument,
+  recordPayment,
+  resendDocument,
 ];
 
 const TOOLS_BY_NAME = new Map(ASSISTANT_TOOLS.map((tool) => [tool.name, tool]));

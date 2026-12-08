@@ -1,4 +1,9 @@
 import { addConversationNote } from "./assistant-conversations.server";
+import {
+  paymentDueOn,
+  sentDocumentOn,
+  shareUrlFor,
+} from "./assistant-deals.server";
 import type {
   DraftInput,
   SendDocumentDeal,
@@ -13,6 +18,7 @@ import {
 import { updateNote } from "./assistant-prompt.server";
 import type { AssistantToolContext } from "./assistant-tool";
 import { AssistantToolError } from "./assistant-tool";
+import type { ActionCard, DocumentDelivery } from "./assistant-types";
 import type { ConfirmOutcome } from "./pending-actions.server";
 import {
   cancelPendingAction,
@@ -21,8 +27,18 @@ import {
   replacePendingActionPayload,
   retrievePendingAction,
 } from "./pending-actions.server";
-import { deliverDealEffects } from "~/features/deals/deal-emails.server";
-import { startDeal } from "~/features/deals/deal-engine.server";
+import { paymentMethodName } from "~/features/deals/deal-documents";
+import {
+  DOCUMENT_TYPE_NAMES,
+  deliverDealEffects,
+} from "~/features/deals/deal-emails.server";
+import {
+  recordDealPayment,
+  resendDealDocument,
+  startDeal,
+} from "~/features/deals/deal-engine.server";
+import type { PaymentMethod } from "~/features/deals/deals-constants";
+import { minorUnitsToMajorString } from "~/features/products/products-format";
 import type { AssistantPendingAction, Prisma } from "~/generated/client";
 import { prisma } from "~/utils/database.server";
 
@@ -152,16 +168,177 @@ export async function renderPendingActionPreview({
 
 /** What confirming a draft produced; stored on the action as its result. */
 export type SendDocumentResult = {
+  kind: "sendDocument";
   dealId: string;
   documentId: string | null;
   documentNumber: string | null;
   documentType: string | null;
+  delivery: DocumentDelivery;
+  shareUrl: string | null;
 };
 
+export type RecordPaymentResult = {
+  kind: "recordPayment";
+  dealId: string;
+  /** The receipt the workflow issued for it, if it has a receipt step. */
+  receiptNumber: string | null;
+};
+
+export type ResendDocumentResult = {
+  kind: "resendDocument";
+  dealId: string;
+  documentNumber: string | null;
+};
+
+export type AssistantActionResult =
+  | SendDocumentResult
+  | RecordPaymentResult
+  | ResendDocumentResult;
+
+type RecordPaymentPayload = {
+  dealId: string;
+  stepId: string;
+  amountMinor: number;
+  currency: string;
+  method: PaymentMethod;
+  reference: string;
+};
+
+type ResendDocumentPayload = { dealId: string; documentId: string };
+
+type Email = { appName: string; replyTo: string };
+
+async function executeSendDocument(
+  action: AssistantPendingAction,
+  { organizationId, userId }: AssistantToolContext,
+  email: Email,
+  delivery: DocumentDelivery,
+) {
+  const { deal } = payloadOf(action);
+  const { result: started, effects } = await startDeal({
+    actor: { party: "business", userId, via: "assistant" },
+    currency: deal.currency,
+    customerId: deal.customerId,
+    firstDocument: {
+      delivery,
+      dueAt: deal.dueDate ? dateOnlyToDate(deal.dueDate) : null,
+      send: true,
+      templateId: deal.templateId,
+    },
+    items: deal.items,
+    organizationId,
+    title: deal.title,
+    workflowId: deal.workflowId,
+  });
+  const document = await prisma.dealDocument.findFirst({
+    orderBy: { createdAt: "asc" },
+    select: { id: true, number: true, type: true },
+    where: { dealId: started.id },
+  });
+  const result: SendDocumentResult = {
+    dealId: started.id,
+    delivery,
+    documentId: document?.id ?? null,
+    documentNumber: document?.number ?? null,
+    documentType: document?.type ?? null,
+    kind: "sendDocument",
+    shareUrl: shareUrlFor(started),
+  };
+  const number = result.documentNumber ? ` as ${result.documentNumber}` : "";
+  return {
+    afterConfirm: async () => {
+      await addConversationNote(
+        action.conversationId,
+        updateNote(
+          delivery === "download"
+            ? `The member issued draft ${action.id}${number} and downloaded it to share with the customer themselves; nothing was emailed. Deal "${deal.title}" was started.`
+            : `The member pressed Send on draft ${action.id}: deal "${deal.title}" was started and its document was sent to the customer${number}.`,
+        ),
+      );
+      // Any later step sent automatically still goes by email.
+      await deliverDealEffects(effects, email);
+    },
+    result,
+  };
+}
+
+async function executeRecordPayment(
+  action: AssistantPendingAction,
+  { organizationId, userId }: AssistantToolContext,
+  email: Email,
+) {
+  const payment = action.payload as unknown as RecordPaymentPayload;
+  const { effects } = await recordDealPayment({
+    actor: { party: "business", userId, via: "assistant" },
+    dealId: payment.dealId,
+    method: payment.method,
+    organizationId,
+    reference: payment.reference,
+    stepId: payment.stepId,
+  });
+  const receipt = await prisma.dealDocument.findFirst({
+    orderBy: { createdAt: "desc" },
+    select: { number: true },
+    where: { dealId: payment.dealId, type: "receipt" },
+  });
+  const result: RecordPaymentResult = {
+    dealId: payment.dealId,
+    kind: "recordPayment",
+    receiptNumber: receipt?.number ?? null,
+  };
+  return {
+    afterConfirm: async () => {
+      await addConversationNote(
+        action.conversationId,
+        updateNote(
+          `The member confirmed the payment in request ${action.id}; it's recorded on the deal${result.receiptNumber ? ` and receipt ${result.receiptNumber} was sent` : ""}.`,
+        ),
+      );
+      await deliverDealEffects(effects, email);
+    },
+    result,
+  };
+}
+
+async function executeResendDocument(
+  action: AssistantPendingAction,
+  { organizationId, userId }: AssistantToolContext,
+  email: Email,
+) {
+  const resend = action.payload as unknown as ResendDocumentPayload;
+  const { effects } = await resendDealDocument({
+    actor: { party: "business", userId, via: "assistant" },
+    dealId: resend.dealId,
+    documentId: resend.documentId,
+    organizationId,
+  });
+  const document = await prisma.dealDocument.findUnique({
+    select: { number: true },
+    where: { id: resend.documentId },
+  });
+  const result: ResendDocumentResult = {
+    dealId: resend.dealId,
+    documentNumber: document?.number ?? null,
+    kind: "resendDocument",
+  };
+  return {
+    afterConfirm: async () => {
+      await addConversationNote(
+        action.conversationId,
+        updateNote(
+          `The member confirmed request ${action.id}: ${result.documentNumber ?? "the document"} was emailed to the customer again.`,
+        ),
+      );
+      await deliverDealEffects(effects, email);
+    },
+    result,
+  };
+}
+
 /**
- * Runs a draft the member pressed Send on: starts the deal and sends its first
- * document in one transaction, then emails the customer. `payloadHash` must
- * match the draft the member saw.
+ * Runs something the member pressed the button for: sending a draft (by
+ * email, or issued for them to download), recording a payment, or resending
+ * a document. `payloadHash` must match what they were shown.
  */
 export async function confirmAssistantAction({
   actionId,
@@ -169,57 +346,197 @@ export async function confirmAssistantAction({
   userId,
   payloadHash,
   email,
+  delivery = "email",
 }: AssistantToolContext & {
   actionId: string;
   payloadHash: string;
-  email: { appName: string; replyTo: string };
+  email: Email;
+  /** For drafts only: email it, or issue it for the member to download. */
+  delivery?: DocumentDelivery;
 }): Promise<ConfirmOutcome> {
+  const context = { organizationId, userId };
   return await confirmPendingAction({
     execute: async (action) => {
-      const { deal } = payloadOf(action);
-      const { result: started, effects } = await startDeal({
-        actor: { party: "business", userId, via: "assistant" },
-        currency: deal.currency,
-        customerId: deal.customerId,
-        firstDocument: {
-          dueAt: deal.dueDate ? dateOnlyToDate(deal.dueDate) : null,
-          send: true,
-          templateId: deal.templateId,
-        },
-        items: deal.items,
-        organizationId,
-        title: deal.title,
-        workflowId: deal.workflowId,
-      });
-      const document = await prisma.dealDocument.findFirst({
-        orderBy: { createdAt: "asc" },
-        select: { id: true, number: true, type: true },
-        where: { dealId: started.id },
-      });
-      const result: SendDocumentResult = {
-        dealId: started.id,
-        documentId: document?.id ?? null,
-        documentNumber: document?.number ?? null,
-        documentType: document?.type ?? null,
-      };
-      return {
-        afterConfirm: async () => {
-          await addConversationNote(
-            action.conversationId,
-            updateNote(
-              `The member pressed Send on draft ${action.id}: deal "${deal.title}" was started and its document was sent to the customer${result.documentNumber ? ` as ${result.documentNumber}` : ""}.`,
-            ),
-          );
-          await deliverDealEffects(effects, email);
-        },
-        result,
-      };
+      switch (action.kind) {
+        case "sendDocument":
+          return await executeSendDocument(action, context, email, delivery);
+        case "recordPayment":
+          return await executeRecordPayment(action, context, email);
+        case "resendDocument":
+          return await executeResendDocument(action, context, email);
+      }
     },
     id: actionId,
     organizationId,
     payloadHash,
     userId,
   });
+}
+
+const actionNote =
+  "Nothing has happened yet. The member confirms it with the button on the card.";
+
+/** Prepares recording a manual payment for the deal's current payment step. */
+export async function draftRecordPayment(
+  {
+    dealId,
+    method,
+    reference,
+  }: { dealId: string; method: PaymentMethod; reference?: string },
+  { organizationId, userId, conversationId }: AssistantToolContext,
+) {
+  const { deal, owed } = await paymentDueOn({ dealId, organizationId });
+  const payload: RecordPaymentPayload = {
+    amountMinor: owed.amountMinor,
+    currency: deal.currency,
+    dealId: deal.id,
+    method,
+    reference: reference ?? "",
+    stepId: owed.stepId,
+  };
+  const action = await createPendingAction({
+    conversationId,
+    kind: "recordPayment",
+    organizationId,
+    payload: payload as unknown as Prisma.InputJsonValue,
+    userId,
+  });
+  return {
+    actionId: action.id,
+    amount: minorUnitsToMajorString(owed.amountMinor, deal.currency),
+    currency: deal.currency,
+    customer: deal.customer.name,
+    deal: deal.title,
+    forDocument: owed.billedBy,
+    method: paymentMethodName(method),
+    note: actionNote,
+    status: "awaitingConfirmation" as const,
+  };
+}
+
+/** Prepares emailing a sent document to the customer again. */
+export async function draftResendDocument(
+  { dealId, documentId }: { dealId: string; documentId?: string },
+  { organizationId, userId, conversationId }: AssistantToolContext,
+) {
+  const { deal, document } = await sentDocumentOn({
+    dealId,
+    documentId,
+    organizationId,
+  });
+  const payload: ResendDocumentPayload = {
+    dealId: deal.id,
+    documentId: document.id,
+  };
+  const action = await createPendingAction({
+    conversationId,
+    kind: "resendDocument",
+    organizationId,
+    payload: payload as unknown as Prisma.InputJsonValue,
+    userId,
+  });
+  return {
+    actionId: action.id,
+    customer: `${deal.customer.name} <${deal.customer.email}>`,
+    document:
+      `${DOCUMENT_TYPE_NAMES[document.type as keyof typeof DOCUMENT_TYPE_NAMES] ?? document.type} ${document.number ?? ""}`.trim(),
+    note: actionNote,
+    status: "awaitingConfirmation" as const,
+  };
+}
+
+/** The card for a payment or resend waiting for the member, as of now. */
+export async function buildActionCard({
+  actionId,
+  organizationId,
+  userId,
+}: AssistantToolContext & { actionId: string }): Promise<ActionCard | null> {
+  const action = await retrievePendingAction({
+    id: actionId,
+    organizationId,
+    userId,
+  });
+  if (!action || action.kind === "sendDocument") return null;
+  const { dealId } = action.payload as { dealId: string };
+  const deal = await prisma.deal.findFirst({
+    include: { customer: { select: { email: true, name: true } } },
+    where: { id: dealId, organizationId },
+  });
+  if (!deal) return null;
+
+  const status: ActionCard["status"] =
+    action.status === "confirmed"
+      ? "done"
+      : action.status === "cancelled"
+        ? "cancelled"
+        : action.expiresAt <= new Date()
+          ? "expired"
+          : "pending";
+  const base = {
+    actionId: action.id,
+    customer: deal.customer,
+    dealId: deal.id,
+    dealTitle: deal.title,
+    payloadHash: action.payloadHash,
+    status,
+  };
+
+  if (action.kind === "recordPayment") {
+    const payment = action.payload as unknown as RecordPaymentPayload;
+    const step = await prisma.dealStep.findUnique({
+      select: { position: true },
+      where: { id: payment.stepId },
+    });
+    const billed = step
+      ? await prisma.dealDocument.findFirst({
+          orderBy: { step: { position: "desc" } },
+          select: { number: true, type: true },
+          where: {
+            dealId: deal.id,
+            sentAt: { not: null },
+            step: { position: { lt: step.position } },
+          },
+        })
+      : null;
+    const result = action.result as RecordPaymentResult | null;
+    return {
+      ...base,
+      document: null,
+      kind: "recordPayment",
+      payment: {
+        amount: minorUnitsToMajorString(payment.amountMinor, payment.currency),
+        currency: payment.currency,
+        forDocument: billed
+          ? `${DOCUMENT_TYPE_NAMES[billed.type as keyof typeof DOCUMENT_TYPE_NAMES] ?? billed.type} ${billed.number ?? ""}`.trim()
+          : null,
+        method: payment.method,
+        reference: payment.reference,
+      },
+      receiptNumber: result?.receiptNumber ?? null,
+    };
+  }
+
+  const resend = action.payload as unknown as ResendDocumentPayload;
+  const document = await prisma.dealDocument.findUnique({
+    select: { number: true, type: true },
+    where: { id: resend.documentId },
+  });
+  return {
+    ...base,
+    document: document
+      ? {
+          label:
+            DOCUMENT_TYPE_NAMES[
+              document.type as keyof typeof DOCUMENT_TYPE_NAMES
+            ] ?? document.type,
+          number: document.number,
+        }
+      : null,
+    kind: "resendDocument",
+    payment: null,
+    receiptNumber: null,
+    status: document ? status : "unavailable",
+  };
 }
 
 /** The card's Cancel button. False when it was no longer pending. */

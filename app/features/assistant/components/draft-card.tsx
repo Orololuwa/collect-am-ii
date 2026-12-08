@@ -1,9 +1,14 @@
-import { ExternalLinkIcon, FileTextIcon, Loader2Icon } from "lucide-react";
+import { DownloadIcon, FileTextIcon, Loader2Icon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { href, Link, useFetcher } from "react-router";
+import { href, useFetcher } from "react-router";
 
-import type { DraftCard as DraftCardData } from "../assistant-types";
+import type {
+  DocumentDelivery,
+  DraftCard as DraftCardData,
+} from "../assistant-types";
+import { DocumentShareActions } from "./document-share-actions";
+import { useDateOnly, useMoney } from "./use-money";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import {
@@ -16,7 +21,14 @@ import {
 import { cn } from "~/lib/utils";
 
 type ConfirmData =
-  | { ok: true; dealId: string; documentNumber: string | null }
+  | {
+      ok: true;
+      dealId: string;
+      documentId: string | null;
+      documentNumber: string | null;
+      delivery: DocumentDelivery;
+      shareUrl: string | null;
+    }
   | { ok: false; error: string };
 type CancelData = { ok: true } | { ok: false; error: string };
 type TemplateData =
@@ -36,31 +48,6 @@ type ConfirmError = (typeof CONFIRM_ERRORS)[number];
 
 function isConfirmError(error: string): error is ConfirmError {
   return (CONFIRM_ERRORS as readonly string[]).includes(error);
-}
-
-function useMoney(currency: string) {
-  const { i18n } = useTranslation();
-  return (amount: string) => {
-    try {
-      return new Intl.NumberFormat(i18n.language, {
-        currency,
-        // "₦1,700,000.00" rather than "NGN 1,700,000.00".
-        currencyDisplay: "narrowSymbol",
-        style: "currency",
-      }).format(Number(amount));
-    } catch {
-      return `${currency} ${amount}`;
-    }
-  };
-}
-
-function useDate() {
-  const { i18n } = useTranslation();
-  return (date: string) =>
-    new Intl.DateTimeFormat(i18n.language, {
-      dateStyle: "medium",
-      timeZone: "UTC",
-    }).format(new Date(`${date}T12:00:00Z`));
 }
 
 const STATUS_VARIANT = {
@@ -88,7 +75,7 @@ export function DraftCard({
 }) {
   const { t } = useTranslation("assistant", { keyPrefix: "card" });
   const money = useMoney(card.summary.currency);
-  const formatDate = useDate();
+  const formatDate = useDateOnly();
   const [showPreview, setShowPreview] = useState(false);
   const confirm = useFetcher<ConfirmData>();
   const cancel = useFetcher<CancelData>();
@@ -102,19 +89,27 @@ export function DraftCard({
   const latest = useRef({ card, onCardChange });
   latest.current = { card, onCardChange };
 
+  // Set when this card issued the document for download, so the PDF starts
+  // downloading straight away.
+  const [justIssued, setJustIssued] = useState(false);
   const confirmed = confirm.data;
   useEffect(() => {
     if (!confirmed?.ok) return;
     const { card: current, onCardChange: update } = latest.current;
+    setJustIssued(confirmed.delivery === "download");
     update({
       ...current,
       sent: {
         dealId: confirmed.dealId,
+        delivery: confirmed.delivery ?? "email",
+        documentId: confirmed.documentId ?? null,
         documentNumber: confirmed.documentNumber,
+        shareUrl: confirmed.shareUrl ?? null,
       },
       status: "sent",
     });
   }, [confirmed]);
+  const submittingDelivery = confirm.formData?.get("delivery");
   const cancelled = cancel.data;
   useEffect(() => {
     if (!cancelled?.ok) return;
@@ -327,16 +322,45 @@ export function DraftCard({
             method="POST"
           >
             <input name="payloadHash" type="hidden" value={card.payloadHash} />
-            <Button disabled={busy} size="sm" type="submit">
-              {confirm.state !== "idle" ? (
-                <>
-                  <Loader2Icon aria-hidden="true" className="animate-spin" />
-                  {t("sending")}
-                </>
-              ) : (
-                t("send", { name: summary.customer.name })
-              )}
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                disabled={busy}
+                name="delivery"
+                size="sm"
+                type="submit"
+                value="email"
+              >
+                {submittingDelivery === "email" ? (
+                  <>
+                    <Loader2Icon aria-hidden="true" className="animate-spin" />
+                    {t("sending")}
+                  </>
+                ) : (
+                  t("send", { name: summary.customer.name })
+                )}
+              </Button>
+              <Button
+                disabled={busy}
+                name="delivery"
+                size="sm"
+                title={t("issueAndDownloadHint")}
+                type="submit"
+                value="download"
+                variant="outline"
+              >
+                {submittingDelivery === "download" ? (
+                  <>
+                    <Loader2Icon aria-hidden="true" className="animate-spin" />
+                    {t("issuing")}
+                  </>
+                ) : (
+                  <>
+                    <DownloadIcon aria-hidden="true" />
+                    {t("issueAndDownload")}
+                  </>
+                )}
+              </Button>
+            </div>
           </confirm.Form>
           <cancel.Form
             action={href(
@@ -353,23 +377,21 @@ export function DraftCard({
       )}
 
       {card.status === "sent" && card.sent && (
-        <footer className="flex items-center justify-between gap-2 border-t p-3">
+        <footer className="flex flex-col gap-2 border-t p-3">
           <span>
-            {card.sent.documentNumber
-              ? t("sentAs", { number: card.sent.documentNumber })
-              : t("sentNoNumber")}
+            {card.sent.delivery === "download"
+              ? t("issuedAs", { number: card.sent.documentNumber ?? "" })
+              : card.sent.documentNumber
+                ? t("sentAs", { number: card.sent.documentNumber })
+                : t("sentNoNumber")}
           </span>
-          <Button asChild size="sm" variant="outline">
-            <Link
-              to={href("/organizations/:organizationSlug/deals/:dealId", {
-                dealId: card.sent.dealId,
-                organizationSlug,
-              })}
-            >
-              {t("openDeal")}
-              <ExternalLinkIcon aria-hidden="true" />
-            </Link>
-          </Button>
+          <DocumentShareActions
+            autoDownload={justIssued}
+            dealId={card.sent.dealId}
+            documentId={card.sent.documentId}
+            organizationSlug={organizationSlug}
+            shareUrl={card.sent.shareUrl}
+          />
         </footer>
       )}
     </article>

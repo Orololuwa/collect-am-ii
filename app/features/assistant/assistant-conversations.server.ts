@@ -1,4 +1,9 @@
-import type { DocumentDraftResult } from "./assistant-actions.server";
+import type {
+  DocumentDraftResult,
+  SendDocumentResult,
+} from "./assistant-actions.server";
+import { buildActionCard } from "./assistant-actions.server";
+import { buildDocumentCard, shareUrlFor } from "./assistant-deals.server";
 import type { SendDocumentPayload } from "./assistant-drafts.server";
 import { describeSendDocumentDeal } from "./assistant-drafts.server";
 import type {
@@ -7,7 +12,12 @@ import type {
   AssistantReply,
 } from "./assistant-model.server";
 import { ASSISTANT_MODEL, estimateCostMicros } from "./assistant-model.server";
-import type { ChatItem, DraftCard } from "./assistant-types";
+import type {
+  ChatItem,
+  DocumentCard,
+  DraftCard,
+  SentDocument,
+} from "./assistant-types";
 import type { AssistantMessageRole, Prisma } from "~/generated/client";
 import { prisma } from "~/utils/database.server";
 
@@ -233,14 +243,21 @@ export async function buildDraftCard({
         : action.expiresAt <= new Date()
           ? "expired"
           : "pending";
-  const result = action.result as {
-    dealId?: string;
-    documentNumber?: string | null;
-  } | null;
-  const sent =
-    status === "sent" && result?.dealId
-      ? { dealId: result.dealId, documentNumber: result.documentNumber ?? null }
-      : null;
+  const result = action.result as Partial<SendDocumentResult> | null;
+  let sent: SentDocument | null = null;
+  if (status === "sent" && result?.dealId) {
+    const sentDeal = await prisma.deal.findUnique({
+      select: { id: true, shareNonce: true, shareRevokedAt: true },
+      where: { id: result.dealId },
+    });
+    sent = {
+      dealId: result.dealId,
+      delivery: result.delivery ?? "email",
+      documentId: result.documentId ?? null,
+      documentNumber: result.documentNumber ?? null,
+      shareUrl: sentDeal ? shareUrlFor(sentDeal) : null,
+    };
+  }
 
   try {
     const { summary, type } = await describeSendDocumentDeal(
@@ -282,6 +299,7 @@ export async function buildDraftCard({
 }
 
 const DRAFT_TOOLS = new Set(["draft_document", "revise_draft"]);
+const ACTION_TOOLS = new Set(["record_payment", "resend_document"]);
 
 function parseToolResult(content: unknown): unknown {
   const text =
@@ -312,6 +330,10 @@ export async function buildChatItems({
   const toolItems = new Map<string, Extract<ChatItem, { kind: "tool" }>>();
   const toolNames = new Map<string, string>();
   const drafts: { index: number; draft: DocumentDraftResult }[] = [];
+  const cards: {
+    index: number;
+    resolve: () => Promise<ChatItem | null>;
+  }[] = [];
 
   for (const message of stored) {
     if (message.role === "user") {
@@ -323,13 +345,51 @@ export async function buildChatItems({
         const tool = toolItems.get(block.tool_use_id);
         if (tool) tool.status = block.is_error ? "failed" : "done";
         const name = toolNames.get(block.tool_use_id);
+        const itemId = `${message.id}-${block.tool_use_id}`;
+        if (!block.is_error && name && ACTION_TOOLS.has(name)) {
+          const data = parseToolResult(block.content) as {
+            actionId?: string;
+          } | null;
+          const actionId = data?.actionId;
+          if (actionId) {
+            cards.push({
+              index: items.length,
+              resolve: async () => {
+                const card = await buildActionCard({
+                  actionId,
+                  organizationId,
+                  userId,
+                });
+                return card ? { card, id: itemId, kind: "action" } : null;
+              },
+            });
+            items.push(null as unknown as ChatItem);
+          }
+        }
+        if (!block.is_error && name === "share_document") {
+          const data = parseToolResult(block.content) as DocumentCard | null;
+          if (data?.dealId && data.documentId) {
+            cards.push({
+              index: items.length,
+              resolve: async () => {
+                const card = await buildDocumentCard({
+                  dealId: data.dealId,
+                  documentId: data.documentId,
+                  organizationId,
+                }).catch(() => data);
+                return { card, id: itemId, kind: "document" };
+              },
+            });
+            items.push(null as unknown as ChatItem);
+          }
+        }
         if (!block.is_error && name && DRAFT_TOOLS.has(name)) {
           const draft = parseToolResult(block.content) as DocumentDraftResult;
           if (draft?.draftId) {
             drafts.push({ draft, index: items.length });
             items.push({
               card: null as unknown as DraftCard,
-              id: `${message.id}-${block.tool_use_id}`,
+              id: itemId,
               kind: "draft",
             });
           }
@@ -379,6 +439,11 @@ export async function buildChatItems({
       lastIndex.get(draft.draftId) === index
         ? card
         : { ...card, status: "superseded" };
+  }
+  for (const { index, resolve } of cards) {
+    const item = await resolve();
+    if (item) items[index] = item;
+    else removed.add(index);
   }
   return items.filter((_, index) => !removed.has(index));
 }

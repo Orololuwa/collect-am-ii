@@ -1,4 +1,59 @@
 export default {
+  action: {
+    cancel: "Cancel",
+    errors: {
+      cancelled: "This was cancelled.",
+      changed:
+        "This changed after the card was shown. Ask the assistant again.",
+      dealClosed: "The deal is closed.",
+      dealNotFound: "The deal couldn't be found.",
+      documentNotSent: "That document hasn't been sent yet.",
+      expired: "This expired. Ask the assistant again.",
+      generic: "That didn't work. Try again.",
+      inProgress: "It's already being done.",
+      notFound: "This couldn't be found.",
+      notPaymentStep:
+        "The deal isn't waiting for this payment any more. Check the deal page.",
+    },
+    notes: {
+      cancelled: "Cancelled. Nothing was changed.",
+      expired: "This expired. Ask the assistant again.",
+    },
+    openDeal: "Open deal",
+    payment: {
+      amount: "Amount",
+      confirm: "Record payment",
+      confirming: "Recording…",
+      done: "Payment recorded.",
+      doneWithReceipt: "Payment recorded. Receipt {{number}} was sent.",
+      for: "For",
+      method: "Method",
+      reference: "Reference",
+      title: "Record a payment",
+    },
+    paymentMethods: {
+      bankTransfer: "Bank transfer",
+      card: "Card",
+      cash: "Cash",
+      mobileMoney: "Mobile money",
+      other: "Other",
+    },
+    resend: {
+      confirm: "Resend to {{name}}",
+      confirming: "Resending…",
+      document: "Document",
+      done: "Emailed to the customer again.",
+      title: "Resend a document",
+      to: "To",
+    },
+    status: {
+      cancelled: "Cancelled",
+      done: "Done",
+      expired: "Expired",
+      pending: "Waiting for you",
+      unavailable: "Unavailable",
+    },
+  },
   allChats: "All chats",
   breadcrumb: "Assistant",
   card: {
@@ -20,6 +75,11 @@ export default {
         "The workflow was archived. Ask the assistant to pick another.",
     },
     hidePreview: "Hide preview",
+    issueAndDownload: "Issue & download",
+    issueAndDownloadHint:
+      "Gives it a number and downloads the PDF for you to share yourself. Nothing is emailed.",
+    issuedAs: "Issued as {{number}} · not emailed",
+    issuing: "Issuing…",
     notes: {
       expired: "This draft expired. Ask the assistant to draft it again.",
       superseded: "This draft was changed. Use the latest card below.",
@@ -57,6 +117,19 @@ export default {
     send: "Send message",
     stop: "Stop",
   },
+  document: {
+    due: "Due",
+    hint: "Download the PDF or copy the customer's link to share it yourself.",
+    status: {
+      accepted: "Accepted",
+      changesRequested: "Changes requested",
+      declined: "Declined",
+      draft: "Draft",
+      sent: "Sent",
+      viewed: "Viewed",
+    },
+    total: "Total",
+  },
   empty: {
     body: "I can draft quotes and invoices, find and add customers and products, and explain your workflows and templates. You check every draft and send it yourself.",
     contextSuggestions: {
@@ -66,6 +139,7 @@ export default {
       workflow: "Explain this workflow",
     },
     suggestions: {
+      owing: "Who owes me money?",
       invoice: "Invoice a customer",
       quote: "Quote a customer",
       templates: "Which templates do I have?",
@@ -96,7 +170,19 @@ export default {
   panelDescription: "Drafts wait for you to press Send.",
   panelTitle: "Ask CollectAm",
   thinking: "Thinking…",
+  share: {
+    copied: "Link copied",
+    copyFallback: "Copy this link:",
+    copyLink: "Copy customer link",
+    downloadPdf: "Download PDF",
+    openDeal: "Open deal",
+  },
   tools: {
+    get_deal: "Opening the deal",
+    list_deals: "Checking deals",
+    record_payment: "Preparing the payment",
+    resend_document: "Preparing to resend",
+    share_document: "Getting the document",
     create_customer: "Adding a customer",
     create_product: "Adding a product",
     draft_document: "Drafting the document",

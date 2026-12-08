@@ -11,6 +11,8 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { PageContext, ToolStatus } from "../assistant-types";
+import { ActionCard } from "./action-card";
+import { DocumentCard } from "./document-card";
 import { DraftCard } from "./draft-card";
 import type { ChatEntry } from "./use-assistant-chat";
 import { useAssistantChat } from "./use-assistant-chat";
@@ -25,10 +27,15 @@ const KNOWN_TOOLS = [
   "create_product",
   "draft_document",
   "find_customers",
+  "get_deal",
+  "list_deals",
   "list_templates",
   "list_workflows",
+  "record_payment",
+  "resend_document",
   "revise_draft",
   "search_products",
+  "share_document",
   "update_customer",
 ] as const;
 type KnownTool = (typeof KNOWN_TOOLS)[number];
@@ -75,6 +82,7 @@ function EmptyState({
   const suggestions = [
     ...(pageContext ? [t(`contextSuggestions.${pageContext.type}`)] : []),
     t("suggestions.invoice"),
+    t("suggestions.owing"),
     t("suggestions.quote"),
     t("suggestions.templates"),
     t("suggestions.workflows"),
@@ -209,6 +217,23 @@ export function AssistantChat({
                   card={entry.card}
                   key={entry.id}
                   onCardChange={(card) => chat.updateCard(entry.id, card)}
+                  organizationSlug={organizationSlug}
+                />
+              );
+            case "action":
+              return (
+                <ActionCard
+                  card={entry.card}
+                  key={entry.id}
+                  onCardChange={(card) => chat.updateActionCard(entry.id, card)}
+                  organizationSlug={organizationSlug}
+                />
+              );
+            case "document":
+              return (
+                <DocumentCard
+                  card={entry.card}
+                  key={entry.id}
                   organizationSlug={organizationSlug}
                 />
               );

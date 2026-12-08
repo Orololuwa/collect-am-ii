@@ -344,12 +344,19 @@ async function completeStep(
   await recordEvent(tx, deal.id, "dealWon", { party: "system", userId: null });
 }
 
+/**
+ * How a sent document reaches the customer: by email from CollectAm, or
+ * downloaded by the business to share themselves (nothing is emailed).
+ */
+export type DocumentDelivery = "email" | "download";
+
 async function sendDocumentInTransaction(
   tx: Tx,
   deal: LoadedDeal,
   stepId: string,
   actor: Actor,
   effects: DealEffects,
+  delivery: DocumentDelivery = "email",
 ) {
   const fresh = await reload(tx, deal);
   const step = fresh.steps.find((candidate) => candidate.id === stepId);
@@ -417,12 +424,14 @@ async function sendDocumentInTransaction(
   });
   await recordEvent(tx, fresh.id, "documentSent", actor, {
     documentId: document.id,
-    payload: { number, version: version.version },
+    payload: { delivery, number, version: version.version },
   });
-  effects.emails.push({
-    documentId: document.id,
-    idempotencyKey: `deal-document-${version.id}`,
-  });
+  if (delivery === "email") {
+    effects.emails.push({
+      documentId: document.id,
+      idempotencyKey: `deal-document-${version.id}`,
+    });
+  }
 
   if (!step.requiresAcceptance) {
     await completeStep(tx, fresh, step.id, actor, effects);
@@ -555,6 +564,8 @@ export async function startDeal({
     dueAt?: Date | null;
     /** Sends it in the same transaction instead of leaving it as a draft. */
     send?: boolean;
+    /** How it's sent, when `send` is set. Emailed unless told otherwise. */
+    delivery?: DocumentDelivery;
   };
   actor: Actor;
 }) {
@@ -638,6 +649,7 @@ export async function startDeal({
           firstStep.id,
           actor,
           effects,
+          firstDocument.delivery,
         );
       }
     }

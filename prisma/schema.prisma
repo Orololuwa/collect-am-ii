@@ -862,6 +862,10 @@ enum DealEventVia {
 enum AssistantActionKind {
   /// Starts a deal and sends its first document.
   sendDocument
+  /// Records a manual payment for a deal's current payment step.
+  recordPayment
+  /// Emails a sent document to the customer again.
+  resendDocument
 }
 
 enum AssistantActionStatus {

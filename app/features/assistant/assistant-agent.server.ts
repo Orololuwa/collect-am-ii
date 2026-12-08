@@ -1,4 +1,5 @@
 import type { DocumentDraftResult } from "./assistant-actions.server";
+import { buildActionCard } from "./assistant-actions.server";
 import {
   appendMessage,
   buildDraftCard,
@@ -20,7 +21,11 @@ import {
   assistantToolDefinitions,
   runAssistantTool,
 } from "./assistant-tools.server";
-import type { AssistantEvent, PageContext } from "./assistant-types";
+import type {
+  AssistantEvent,
+  DocumentCard,
+  PageContext,
+} from "./assistant-types";
 
 /** Model calls per message before the assistant stops and says so. */
 export const MAX_ROUNDS = 8;
@@ -28,6 +33,7 @@ export const MAX_ROUNDS = 8;
 export type { AssistantEvent } from "./assistant-types";
 
 const DRAFT_TOOLS = new Set(["draft_document", "revise_draft"]);
+const ACTION_TOOLS = new Set(["record_payment", "resend_document"]);
 
 /** Retries for a reply whose tool input couldn't be parsed or was cut off. */
 const MAX_STREAM_RETRIES = 2;
@@ -182,6 +188,18 @@ export async function runAssistantTurn({
           userId: user.id,
         });
         if (card) emit({ card, id: toolUse.id, type: "draft" });
+      }
+      if (result.ok && ACTION_TOOLS.has(toolUse.name)) {
+        const { actionId } = result.data as { actionId: string };
+        const card = await buildActionCard({ ...context, actionId });
+        if (card) emit({ card, id: toolUse.id, type: "action" });
+      }
+      if (result.ok && toolUse.name === "share_document") {
+        emit({
+          card: result.data as DocumentCard,
+          id: toolUse.id,
+          type: "document",
+        });
       }
       results.push({
         content: toolResultContent(result),

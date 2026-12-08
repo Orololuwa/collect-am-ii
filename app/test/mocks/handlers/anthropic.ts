@@ -63,6 +63,22 @@ function toolUse(name: string, input: unknown): Block {
   return { id: `toolu_${createId()}`, input, name, type: "tool_use" };
 }
 
+type Intent = "owing" | "payment" | "resend" | "share" | "templates" | "draft";
+
+function intentOf(text: string): Intent {
+  if (/\bowe|outstanding/i.test(text)) return "owing";
+  if (/\bpaid\b|payment|transfer/i.test(text)) return "payment";
+  if (/resend|send .* again/i.test(text)) return "resend";
+  if (/pdf|share|whatsapp|download/i.test(text)) return "share";
+  if (/template/i.test(text)) return "templates";
+  return "draft";
+}
+
+function customerQueryOf(text: string) {
+  const query = guessCustomerQuery(text);
+  return query === "a" ? undefined : query;
+}
+
 /** Decides the reply from the conversation so far. */
 function scriptReply(messages: Message[]): Block[] {
   const last = messages.at(-1);
@@ -79,12 +95,29 @@ function scriptReply(messages: Message[]): Block[] {
         : [],
     )[0]?.text;
 
+  const intent = intentOf(userText ?? "");
   if (results.length === 0) {
     const text = userText ?? "";
-    if (/template/i.test(text)) {
+    if (intent === "templates") {
       return [
         { text: "(Mock reply) Let me check your templates.", type: "text" },
         toolUse("list_templates", {}),
+      ];
+    }
+    if (intent === "owing") {
+      return [
+        { text: "(Mock reply) Let me check who owes you.", type: "text" },
+        toolUse("list_deals", { owing: true }),
+      ];
+    }
+    if (intent !== "draft") {
+      return [
+        { text: "(Mock reply) Let me find that deal.", type: "text" },
+        toolUse("list_deals", {
+          owing: intent === "payment",
+          query: customerQueryOf(text),
+          status: intent === "payment" ? "open" : "all",
+        }),
       ];
     }
     return [
@@ -115,6 +148,73 @@ function scriptReply(messages: Message[]): Block[] {
         : null,
     ]),
   );
+
+  const finished =
+    byName.get("record_payment") ??
+    byName.get("resend_document") ??
+    byName.get("share_document");
+  if (finished) {
+    return [
+      {
+        text: finished.error
+          ? `(Mock reply) That didn't work: ${finished.data?.error?.message ?? "unknown error"}`
+          : intent === "share"
+            ? "(Mock reply) Here it is. Download the PDF or copy the customer's link to share it."
+            : "(Mock reply) Check the card and confirm when you're ready.",
+        type: "text",
+      },
+    ];
+  }
+
+  const dealList = byName.get("list_deals");
+  if (dealList) {
+    const { deals = [], totalOwed = [] } = dealList.data as {
+      deals?: {
+        id: string;
+        title: string;
+        customer: { name: string };
+        owed: { amount: string; overdue: boolean } | null;
+      }[];
+      totalOwed?: { currency: string; amount: string }[];
+    };
+    if (intent === "owing") {
+      return [
+        {
+          text:
+            deals.length === 0
+              ? "(Mock reply) Nobody owes you anything right now."
+              : `(Mock reply) ${totalOwed
+                  .map((total) => `${total.currency} ${total.amount}`)
+                  .join(", ")} is outstanding:\n${deals
+                  .map(
+                    (deal) =>
+                      `- ${deal.customer.name}: ${deal.owed?.amount ?? "0"}${deal.owed?.overdue ? " (overdue)" : ""}`,
+                  )
+                  .join("\n")}`,
+          type: "text",
+        },
+      ];
+    }
+    const [deal] = deals;
+    if (!deal) {
+      return [
+        { text: "(Mock reply) I couldn't find a matching deal.", type: "text" },
+      ];
+    }
+    if (intent === "payment") {
+      return [
+        toolUse("record_payment", {
+          dealId: deal.id,
+          method: /cash/i.test(userText ?? "") ? "cash" : "bankTransfer",
+        }),
+      ];
+    }
+    return [
+      toolUse(intent === "resend" ? "resend_document" : "share_document", {
+        dealId: deal.id,
+      }),
+    ];
+  }
 
   const draft = byName.get("draft_document") ?? byName.get("revise_draft");
   if (draft) {
