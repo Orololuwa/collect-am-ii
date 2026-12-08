@@ -90,6 +90,13 @@ export async function generatePDF(html: string): Promise<Buffer> {
       // Continue anyway - don't fail the entire PDF generation
     }
 
+    // Let fonts finish loading so text isn't printed in a fallback face.
+    await page
+      .evaluate(() => document.fonts.ready.then(() => undefined))
+      .catch((error: unknown) => {
+        console.warn("Fonts did not finish loading before PDF:", error);
+      });
+
     const pdfBuffer = await page.pdf({
       format: "A4",
       margin: {

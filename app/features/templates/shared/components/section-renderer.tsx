@@ -17,6 +17,7 @@ import {
   resolveStyleColors,
 } from "../utils/color-resolver";
 import { InlineEditor } from "./inline-editor";
+import { ResizableLogo } from "./resizable-logo";
 
 interface SectionRendererProps {
   section: TemplateSection;
@@ -189,6 +190,10 @@ export function SectionRenderer({ section, onSelect }: SectionRendererProps) {
     // Explicitly mark that we want to close
     setIsModalOpen(false);
     setEditingField(null);
+  };
+
+  const handleLogoHeightChange = (logoHeight: number) => {
+    updateSection(section.id, { data: { ...section.data, logoHeight } });
   };
 
   const handleFieldKeyDown = (
@@ -994,8 +999,9 @@ export function SectionRenderer({ section, onSelect }: SectionRendererProps) {
               <div>
                 {logoUrl && (
                   <div className="mb-4">
-                    <button
-                      className="cursor-pointer hover:opacity-80 transition-opacity"
+                    <ResizableLogo
+                      alt="Company Logo"
+                      height={section.data.logoHeight}
                       onClick={(e) =>
                         handleFieldClick(
                           e,
@@ -1005,6 +1011,7 @@ export function SectionRenderer({ section, onSelect }: SectionRendererProps) {
                           false,
                         )
                       }
+                      onHeightChange={handleLogoHeightChange}
                       onKeyDown={(e) =>
                         handleFieldKeyDown(
                           e,
@@ -1014,14 +1021,8 @@ export function SectionRenderer({ section, onSelect }: SectionRendererProps) {
                           false,
                         )
                       }
-                      type="button"
-                    >
-                      <img
-                        alt="Company Logo"
-                        className="h-12 object-contain"
-                        src={logoUrl}
-                      />
-                    </button>
+                      src={logoUrl}
+                    />
                   </div>
                 )}
                 <h2 className="text-xl font-bold mb-2" style={textColorStyle}>
@@ -1050,9 +1051,12 @@ export function SectionRenderer({ section, onSelect }: SectionRendererProps) {
                     {(section.data.companyName as string) || "Company Name"}
                   </button>
                 </h2>
-                <div className="text-sm" style={secondaryColorStyle}>
+                <div
+                  className="text-sm flex flex-col items-start gap-1"
+                  style={secondaryColorStyle}
+                >
                   <button
-                    className="cursor-pointer hover:bg-blue-50 rounded px-1 py-0.5 -mx-1 -my-0.5 text-left"
+                    className="cursor-pointer hover:bg-blue-50 rounded px-1 py-0.5 -mx-1 -my-0.5 text-left whitespace-pre-line"
                     onClick={(e) =>
                       handleFieldClick(
                         e,
@@ -1222,7 +1226,7 @@ export function SectionRenderer({ section, onSelect }: SectionRendererProps) {
               </div>
             </div>
             <div className="flex justify-between mt-6">
-              <div>
+              <div className="flex-1 min-w-0">
                 <h3 className="font-semibold mb-2">Bill To:</h3>
                 <div className="text-sm">
                   <button
@@ -1250,7 +1254,7 @@ export function SectionRenderer({ section, onSelect }: SectionRendererProps) {
                     {(section.data.billToName as string) || "Client Name"}
                   </button>
                   <button
-                    className="cursor-pointer hover:bg-blue-50 rounded px-1 py-0.5 -mx-1 -my-0.5 text-left block w-full"
+                    className="cursor-pointer hover:bg-blue-50 rounded px-1 py-0.5 -mx-1 -my-0.5 text-left block whitespace-pre-line"
                     onClick={(e) =>
                       handleFieldClick(
                         e,
@@ -1276,7 +1280,7 @@ export function SectionRenderer({ section, onSelect }: SectionRendererProps) {
                 </div>
               </div>
               {(section.data.shipToName as string | undefined) && (
-                <div>
+                <div className="flex-1 min-w-0">
                   <h3 className="font-semibold mb-2">Ship To:</h3>
                   <div className="text-sm">
                     <button
@@ -1304,7 +1308,7 @@ export function SectionRenderer({ section, onSelect }: SectionRendererProps) {
                       {section.data.shipToName as string}
                     </button>
                     <button
-                      className="cursor-pointer hover:bg-blue-50 rounded px-1 py-0.5 -mx-1 -my-0.5 text-left block w-full"
+                      className="cursor-pointer hover:bg-blue-50 rounded px-1 py-0.5 -mx-1 -my-0.5 text-left block whitespace-pre-line"
                       onClick={(e) =>
                         handleFieldClick(
                           e,
@@ -2629,8 +2633,9 @@ export function SectionRenderer({ section, onSelect }: SectionRendererProps) {
               <div>
                 {logoUrl && (
                   <div className="mb-4">
-                    <button
-                      className="cursor-pointer hover:opacity-80 transition-opacity"
+                    <ResizableLogo
+                      alt="Company Logo"
+                      height={section.data.logoHeight}
                       onClick={(e) =>
                         handleFieldClick(
                           e,
@@ -2640,6 +2645,7 @@ export function SectionRenderer({ section, onSelect }: SectionRendererProps) {
                           false,
                         )
                       }
+                      onHeightChange={handleLogoHeightChange}
                       onKeyDown={(e) =>
                         handleFieldKeyDown(
                           e,
@@ -2649,14 +2655,8 @@ export function SectionRenderer({ section, onSelect }: SectionRendererProps) {
                           false,
                         )
                       }
-                      type="button"
-                    >
-                      <img
-                        alt="Company Logo"
-                        className="h-12 object-contain"
-                        src={logoUrl}
-                      />
-                    </button>
+                      src={logoUrl}
+                    />
                   </div>
                 )}
                 <h2 className="text-xl font-bold mb-2" style={textColorStyle}>
@@ -2685,9 +2685,12 @@ export function SectionRenderer({ section, onSelect }: SectionRendererProps) {
                     {(section.data.companyName as string) || "Company Name"}
                   </button>
                 </h2>
-                <div className="text-sm" style={secondaryColorStyle}>
+                <div
+                  className="text-sm flex flex-col items-start gap-1"
+                  style={secondaryColorStyle}
+                >
                   <button
-                    className="cursor-pointer hover:bg-blue-50 rounded px-1 py-0.5 -mx-1 -my-0.5 text-left"
+                    className="cursor-pointer hover:bg-blue-50 rounded px-1 py-0.5 -mx-1 -my-0.5 text-left whitespace-pre-line"
                     onClick={(e) =>
                       handleFieldClick(
                         e,
@@ -2857,7 +2860,7 @@ export function SectionRenderer({ section, onSelect }: SectionRendererProps) {
               </div>
             </div>
             <div className="flex justify-between mt-6">
-              <div>
+              <div className="flex-1 min-w-0">
                 <h3 className="font-semibold mb-2">Bill To:</h3>
                 <div className="text-sm">
                   <button
@@ -2885,7 +2888,7 @@ export function SectionRenderer({ section, onSelect }: SectionRendererProps) {
                     {(section.data.billToName as string) || "Client Name"}
                   </button>
                   <button
-                    className="cursor-pointer hover:bg-blue-50 rounded px-1 py-0.5 -mx-1 -my-0.5 text-left block w-full"
+                    className="cursor-pointer hover:bg-blue-50 rounded px-1 py-0.5 -mx-1 -my-0.5 text-left block whitespace-pre-line"
                     onClick={(e) =>
                       handleFieldClick(
                         e,
@@ -2911,7 +2914,7 @@ export function SectionRenderer({ section, onSelect }: SectionRendererProps) {
                 </div>
               </div>
               {(section.data.shipToName as string | undefined) && (
-                <div>
+                <div className="flex-1 min-w-0">
                   <h3 className="font-semibold mb-2">Ship To:</h3>
                   <div className="text-sm">
                     <button
@@ -2939,7 +2942,7 @@ export function SectionRenderer({ section, onSelect }: SectionRendererProps) {
                       {section.data.shipToName as string}
                     </button>
                     <button
-                      className="cursor-pointer hover:bg-blue-50 rounded px-1 py-0.5 -mx-1 -my-0.5 text-left block w-full"
+                      className="cursor-pointer hover:bg-blue-50 rounded px-1 py-0.5 -mx-1 -my-0.5 text-left block whitespace-pre-line"
                       onClick={(e) =>
                         handleFieldClick(
                           e,
@@ -2990,8 +2993,9 @@ export function SectionRenderer({ section, onSelect }: SectionRendererProps) {
               <div>
                 {logoUrl && (
                   <div className="mb-4">
-                    <button
-                      className="cursor-pointer hover:opacity-80 transition-opacity"
+                    <ResizableLogo
+                      alt="Company Logo"
+                      height={section.data.logoHeight}
                       onClick={(e) =>
                         handleFieldClick(
                           e,
@@ -3001,6 +3005,7 @@ export function SectionRenderer({ section, onSelect }: SectionRendererProps) {
                           false,
                         )
                       }
+                      onHeightChange={handleLogoHeightChange}
                       onKeyDown={(e) =>
                         handleFieldKeyDown(
                           e,
@@ -3010,14 +3015,8 @@ export function SectionRenderer({ section, onSelect }: SectionRendererProps) {
                           false,
                         )
                       }
-                      type="button"
-                    >
-                      <img
-                        alt="Company Logo"
-                        className="h-12 object-contain"
-                        src={logoUrl}
-                      />
-                    </button>
+                      src={logoUrl}
+                    />
                   </div>
                 )}
                 <h2 className="text-xl font-bold mb-2" style={textColorStyle}>
@@ -3046,9 +3045,12 @@ export function SectionRenderer({ section, onSelect }: SectionRendererProps) {
                     {(section.data.companyName as string) || "Company Name"}
                   </button>
                 </h2>
-                <div className="text-sm" style={secondaryColorStyle}>
+                <div
+                  className="text-sm flex flex-col items-start gap-1"
+                  style={secondaryColorStyle}
+                >
                   <button
-                    className="cursor-pointer hover:bg-blue-50 rounded px-1 py-0.5 -mx-1 -my-0.5 text-left"
+                    className="cursor-pointer hover:bg-blue-50 rounded px-1 py-0.5 -mx-1 -my-0.5 text-left whitespace-pre-line"
                     onClick={(e) =>
                       handleFieldClick(
                         e,
@@ -3218,7 +3220,7 @@ export function SectionRenderer({ section, onSelect }: SectionRendererProps) {
               </div>
             </div>
             <div className="flex justify-between mt-6">
-              <div>
+              <div className="flex-1 min-w-0">
                 <h3 className="font-semibold mb-2">Bill To:</h3>
                 <div className="text-sm">
                   <button
@@ -3246,7 +3248,7 @@ export function SectionRenderer({ section, onSelect }: SectionRendererProps) {
                     {(section.data.billToName as string) || "Client Name"}
                   </button>
                   <button
-                    className="cursor-pointer hover:bg-blue-50 rounded px-1 py-0.5 -mx-1 -my-0.5 text-left block w-full"
+                    className="cursor-pointer hover:bg-blue-50 rounded px-1 py-0.5 -mx-1 -my-0.5 text-left block whitespace-pre-line"
                     onClick={(e) =>
                       handleFieldClick(
                         e,
@@ -3272,7 +3274,7 @@ export function SectionRenderer({ section, onSelect }: SectionRendererProps) {
                 </div>
               </div>
               {(section.data.shipToName as string | undefined) && (
-                <div>
+                <div className="flex-1 min-w-0">
                   <h3 className="font-semibold mb-2">Ship To:</h3>
                   <div className="text-sm">
                     <button
@@ -3300,7 +3302,7 @@ export function SectionRenderer({ section, onSelect }: SectionRendererProps) {
                       {section.data.shipToName as string}
                     </button>
                     <button
-                      className="cursor-pointer hover:bg-blue-50 rounded px-1 py-0.5 -mx-1 -my-0.5 text-left block w-full"
+                      className="cursor-pointer hover:bg-blue-50 rounded px-1 py-0.5 -mx-1 -my-0.5 text-left block whitespace-pre-line"
                       onClick={(e) =>
                         handleFieldClick(
                           e,
@@ -3351,8 +3353,9 @@ export function SectionRenderer({ section, onSelect }: SectionRendererProps) {
               <div>
                 {logoUrl && (
                   <div className="mb-4">
-                    <button
-                      className="cursor-pointer hover:opacity-80 transition-opacity"
+                    <ResizableLogo
+                      alt="Company Logo"
+                      height={section.data.logoHeight}
                       onClick={(e) =>
                         handleFieldClick(
                           e,
@@ -3362,6 +3365,7 @@ export function SectionRenderer({ section, onSelect }: SectionRendererProps) {
                           false,
                         )
                       }
+                      onHeightChange={handleLogoHeightChange}
                       onKeyDown={(e) =>
                         handleFieldKeyDown(
                           e,
@@ -3371,14 +3375,8 @@ export function SectionRenderer({ section, onSelect }: SectionRendererProps) {
                           false,
                         )
                       }
-                      type="button"
-                    >
-                      <img
-                        alt="Company Logo"
-                        className="h-12 object-contain"
-                        src={logoUrl}
-                      />
-                    </button>
+                      src={logoUrl}
+                    />
                   </div>
                 )}
                 <h2 className="text-xl font-bold mb-2" style={textColorStyle}>
@@ -3407,9 +3405,12 @@ export function SectionRenderer({ section, onSelect }: SectionRendererProps) {
                     {(section.data.companyName as string) || "Company Name"}
                   </button>
                 </h2>
-                <div className="text-sm" style={secondaryColorStyle}>
+                <div
+                  className="text-sm flex flex-col items-start gap-1"
+                  style={secondaryColorStyle}
+                >
                   <button
-                    className="cursor-pointer hover:bg-blue-50 rounded px-1 py-0.5 -mx-1 -my-0.5 text-left"
+                    className="cursor-pointer hover:bg-blue-50 rounded px-1 py-0.5 -mx-1 -my-0.5 text-left whitespace-pre-line"
                     onClick={(e) =>
                       handleFieldClick(
                         e,
@@ -3579,7 +3580,7 @@ export function SectionRenderer({ section, onSelect }: SectionRendererProps) {
               </div>
             </div>
             <div className="flex justify-between mt-6">
-              <div>
+              <div className="flex-1 min-w-0">
                 <h3 className="font-semibold mb-2">Supplier (Bill To):</h3>
                 <div className="text-sm">
                   <button
@@ -3607,7 +3608,7 @@ export function SectionRenderer({ section, onSelect }: SectionRendererProps) {
                     {(section.data.billToName as string) || "Supplier Name"}
                   </button>
                   <button
-                    className="cursor-pointer hover:bg-blue-50 rounded px-1 py-0.5 -mx-1 -my-0.5 text-left block w-full"
+                    className="cursor-pointer hover:bg-blue-50 rounded px-1 py-0.5 -mx-1 -my-0.5 text-left block whitespace-pre-line"
                     onClick={(e) =>
                       handleFieldClick(
                         e,
@@ -3634,7 +3635,7 @@ export function SectionRenderer({ section, onSelect }: SectionRendererProps) {
                 </div>
               </div>
               {(section.data.shipToName as string | undefined) && (
-                <div>
+                <div className="flex-1 min-w-0">
                   <h3 className="font-semibold mb-2">Ship To:</h3>
                   <div className="text-sm">
                     <button
@@ -3662,7 +3663,7 @@ export function SectionRenderer({ section, onSelect }: SectionRendererProps) {
                       {section.data.shipToName as string}
                     </button>
                     <button
-                      className="cursor-pointer hover:bg-blue-50 rounded px-1 py-0.5 -mx-1 -my-0.5 text-left block w-full"
+                      className="cursor-pointer hover:bg-blue-50 rounded px-1 py-0.5 -mx-1 -my-0.5 text-left block whitespace-pre-line"
                       onClick={(e) =>
                         handleFieldClick(
                           e,
@@ -3713,8 +3714,9 @@ export function SectionRenderer({ section, onSelect }: SectionRendererProps) {
               <div>
                 {logoUrl && (
                   <div className="mb-4">
-                    <button
-                      className="cursor-pointer hover:opacity-80 transition-opacity"
+                    <ResizableLogo
+                      alt="Company Logo"
+                      height={section.data.logoHeight}
                       onClick={(e) =>
                         handleFieldClick(
                           e,
@@ -3724,6 +3726,7 @@ export function SectionRenderer({ section, onSelect }: SectionRendererProps) {
                           false,
                         )
                       }
+                      onHeightChange={handleLogoHeightChange}
                       onKeyDown={(e) =>
                         handleFieldKeyDown(
                           e,
@@ -3733,14 +3736,8 @@ export function SectionRenderer({ section, onSelect }: SectionRendererProps) {
                           false,
                         )
                       }
-                      type="button"
-                    >
-                      <img
-                        alt="Company Logo"
-                        className="h-12 object-contain"
-                        src={logoUrl}
-                      />
-                    </button>
+                      src={logoUrl}
+                    />
                   </div>
                 )}
                 <h2 className="text-xl font-bold mb-2" style={textColorStyle}>
@@ -3769,9 +3766,12 @@ export function SectionRenderer({ section, onSelect }: SectionRendererProps) {
                     {(section.data.companyName as string) || "Company Name"}
                   </button>
                 </h2>
-                <div className="text-sm" style={secondaryColorStyle}>
+                <div
+                  className="text-sm flex flex-col items-start gap-1"
+                  style={secondaryColorStyle}
+                >
                   <button
-                    className="cursor-pointer hover:bg-blue-50 rounded px-1 py-0.5 -mx-1 -my-0.5 text-left"
+                    className="cursor-pointer hover:bg-blue-50 rounded px-1 py-0.5 -mx-1 -my-0.5 text-left whitespace-pre-line"
                     onClick={(e) =>
                       handleFieldClick(
                         e,
@@ -3912,7 +3912,7 @@ export function SectionRenderer({ section, onSelect }: SectionRendererProps) {
               </div>
             </div>
             <div className="flex justify-between mt-6">
-              <div>
+              <div className="flex-1 min-w-0">
                 <h3 className="font-semibold mb-2">Bill To:</h3>
                 <div className="text-sm">
                   <button
@@ -3940,7 +3940,7 @@ export function SectionRenderer({ section, onSelect }: SectionRendererProps) {
                     {(section.data.billToName as string) || "Customer Name"}
                   </button>
                   <button
-                    className="cursor-pointer hover:bg-blue-50 rounded px-1 py-0.5 -mx-1 -my-0.5 text-left block w-full"
+                    className="cursor-pointer hover:bg-blue-50 rounded px-1 py-0.5 -mx-1 -my-0.5 text-left block whitespace-pre-line"
                     onClick={(e) =>
                       handleFieldClick(
                         e,
@@ -3967,7 +3967,7 @@ export function SectionRenderer({ section, onSelect }: SectionRendererProps) {
                 </div>
               </div>
               {(section.data.shipToName as string | undefined) && (
-                <div>
+                <div className="flex-1 min-w-0">
                   <h3 className="font-semibold mb-2">Ship To:</h3>
                   <div className="text-sm">
                     <button
@@ -3995,7 +3995,7 @@ export function SectionRenderer({ section, onSelect }: SectionRendererProps) {
                       {section.data.shipToName as string}
                     </button>
                     <button
-                      className="cursor-pointer hover:bg-blue-50 rounded px-1 py-0.5 -mx-1 -my-0.5 text-left block w-full"
+                      className="cursor-pointer hover:bg-blue-50 rounded px-1 py-0.5 -mx-1 -my-0.5 text-left block whitespace-pre-line"
                       onClick={(e) =>
                         handleFieldClick(
                           e,
@@ -4046,8 +4046,9 @@ export function SectionRenderer({ section, onSelect }: SectionRendererProps) {
               <div>
                 {logoUrl && (
                   <div className="mb-4">
-                    <button
-                      className="cursor-pointer hover:opacity-80 transition-opacity"
+                    <ResizableLogo
+                      alt="Company Logo"
+                      height={section.data.logoHeight}
                       onClick={(e) =>
                         handleFieldClick(
                           e,
@@ -4057,6 +4058,7 @@ export function SectionRenderer({ section, onSelect }: SectionRendererProps) {
                           false,
                         )
                       }
+                      onHeightChange={handleLogoHeightChange}
                       onKeyDown={(e) =>
                         handleFieldKeyDown(
                           e,
@@ -4066,14 +4068,8 @@ export function SectionRenderer({ section, onSelect }: SectionRendererProps) {
                           false,
                         )
                       }
-                      type="button"
-                    >
-                      <img
-                        alt="Company Logo"
-                        className="h-12 object-contain"
-                        src={logoUrl}
-                      />
-                    </button>
+                      src={logoUrl}
+                    />
                   </div>
                 )}
                 <h2 className="text-xl font-bold mb-2" style={textColorStyle}>
@@ -4102,9 +4098,12 @@ export function SectionRenderer({ section, onSelect }: SectionRendererProps) {
                     {(section.data.companyName as string) || "Company Name"}
                   </button>
                 </h2>
-                <div className="text-sm" style={secondaryColorStyle}>
+                <div
+                  className="text-sm flex flex-col items-start gap-1"
+                  style={secondaryColorStyle}
+                >
                   <button
-                    className="cursor-pointer hover:bg-blue-50 rounded px-1 py-0.5 -mx-1 -my-0.5 text-left"
+                    className="cursor-pointer hover:bg-blue-50 rounded px-1 py-0.5 -mx-1 -my-0.5 text-left whitespace-pre-line"
                     onClick={(e) =>
                       handleFieldClick(
                         e,
@@ -4299,7 +4298,7 @@ export function SectionRenderer({ section, onSelect }: SectionRendererProps) {
               </div>
             </div>
             <div className="flex justify-between mt-6">
-              <div>
+              <div className="flex-1 min-w-0">
                 <h3 className="font-semibold mb-2">Bill To:</h3>
                 <div className="text-sm">
                   <button
@@ -4327,7 +4326,7 @@ export function SectionRenderer({ section, onSelect }: SectionRendererProps) {
                     {(section.data.billToName as string) || "Customer Name"}
                   </button>
                   <button
-                    className="cursor-pointer hover:bg-blue-50 rounded px-1 py-0.5 -mx-1 -my-0.5 text-left block w-full"
+                    className="cursor-pointer hover:bg-blue-50 rounded px-1 py-0.5 -mx-1 -my-0.5 text-left block whitespace-pre-line"
                     onClick={(e) =>
                       handleFieldClick(
                         e,
@@ -4354,7 +4353,7 @@ export function SectionRenderer({ section, onSelect }: SectionRendererProps) {
                 </div>
               </div>
               {(section.data.shipToName as string | undefined) && (
-                <div>
+                <div className="flex-1 min-w-0">
                   <h3 className="font-semibold mb-2">Ship To:</h3>
                   <div className="text-sm">
                     <button
@@ -4382,7 +4381,7 @@ export function SectionRenderer({ section, onSelect }: SectionRendererProps) {
                       {section.data.shipToName as string}
                     </button>
                     <button
-                      className="cursor-pointer hover:bg-blue-50 rounded px-1 py-0.5 -mx-1 -my-0.5 text-left block w-full"
+                      className="cursor-pointer hover:bg-blue-50 rounded px-1 py-0.5 -mx-1 -my-0.5 text-left block whitespace-pre-line"
                       onClick={(e) =>
                         handleFieldClick(
                           e,
@@ -4433,8 +4432,9 @@ export function SectionRenderer({ section, onSelect }: SectionRendererProps) {
               <div>
                 {logoUrl && (
                   <div className="mb-4">
-                    <button
-                      className="cursor-pointer hover:opacity-80 transition-opacity"
+                    <ResizableLogo
+                      alt="Company Logo"
+                      height={section.data.logoHeight}
                       onClick={(e) =>
                         handleFieldClick(
                           e,
@@ -4444,6 +4444,7 @@ export function SectionRenderer({ section, onSelect }: SectionRendererProps) {
                           false,
                         )
                       }
+                      onHeightChange={handleLogoHeightChange}
                       onKeyDown={(e) =>
                         handleFieldKeyDown(
                           e,
@@ -4453,14 +4454,8 @@ export function SectionRenderer({ section, onSelect }: SectionRendererProps) {
                           false,
                         )
                       }
-                      type="button"
-                    >
-                      <img
-                        alt="Company Logo"
-                        className="h-12 object-contain"
-                        src={logoUrl}
-                      />
-                    </button>
+                      src={logoUrl}
+                    />
                   </div>
                 )}
                 <h2 className="text-xl font-bold mb-2" style={textColorStyle}>
@@ -4489,9 +4484,12 @@ export function SectionRenderer({ section, onSelect }: SectionRendererProps) {
                     {(section.data.companyName as string) || "Company Name"}
                   </button>
                 </h2>
-                <div className="text-sm" style={secondaryColorStyle}>
+                <div
+                  className="text-sm flex flex-col items-start gap-1"
+                  style={secondaryColorStyle}
+                >
                   <button
-                    className="cursor-pointer hover:bg-blue-50 rounded px-1 py-0.5 -mx-1 -my-0.5 text-left"
+                    className="cursor-pointer hover:bg-blue-50 rounded px-1 py-0.5 -mx-1 -my-0.5 text-left whitespace-pre-line"
                     onClick={(e) =>
                       handleFieldClick(
                         e,
@@ -4607,7 +4605,7 @@ export function SectionRenderer({ section, onSelect }: SectionRendererProps) {
               </div>
             </div>
             <div className="flex justify-between mt-6">
-              <div>
+              <div className="flex-1 min-w-0">
                 <h3 className="font-semibold mb-2">Ship From:</h3>
                 <div className="text-sm">
                   <button
@@ -4635,7 +4633,7 @@ export function SectionRenderer({ section, onSelect }: SectionRendererProps) {
                     {(section.data.shipFromName as string) || "Warehouse Name"}
                   </button>
                   <button
-                    className="cursor-pointer hover:bg-blue-50 rounded px-1 py-0.5 -mx-1 -my-0.5 text-left block w-full"
+                    className="cursor-pointer hover:bg-blue-50 rounded px-1 py-0.5 -mx-1 -my-0.5 text-left block whitespace-pre-line"
                     onClick={(e) =>
                       handleFieldClick(
                         e,
@@ -4661,7 +4659,7 @@ export function SectionRenderer({ section, onSelect }: SectionRendererProps) {
                   </button>
                 </div>
               </div>
-              <div>
+              <div className="flex-1 min-w-0">
                 <h3 className="font-semibold mb-2">Ship To:</h3>
                 <div className="text-sm">
                   <button
@@ -4689,7 +4687,7 @@ export function SectionRenderer({ section, onSelect }: SectionRendererProps) {
                     {(section.data.shipToName as string) || "Customer Name"}
                   </button>
                   <button
-                    className="cursor-pointer hover:bg-blue-50 rounded px-1 py-0.5 -mx-1 -my-0.5 text-left block w-full"
+                    className="cursor-pointer hover:bg-blue-50 rounded px-1 py-0.5 -mx-1 -my-0.5 text-left block whitespace-pre-line"
                     onClick={(e) =>
                       handleFieldClick(
                         e,
@@ -4740,8 +4738,9 @@ export function SectionRenderer({ section, onSelect }: SectionRendererProps) {
               <div>
                 {logoUrl && (
                   <div className="mb-4">
-                    <button
-                      className="cursor-pointer hover:opacity-80 transition-opacity"
+                    <ResizableLogo
+                      alt="Company Logo"
+                      height={section.data.logoHeight}
                       onClick={(e) =>
                         handleFieldClick(
                           e,
@@ -4751,6 +4750,7 @@ export function SectionRenderer({ section, onSelect }: SectionRendererProps) {
                           false,
                         )
                       }
+                      onHeightChange={handleLogoHeightChange}
                       onKeyDown={(e) =>
                         handleFieldKeyDown(
                           e,
@@ -4760,14 +4760,8 @@ export function SectionRenderer({ section, onSelect }: SectionRendererProps) {
                           false,
                         )
                       }
-                      type="button"
-                    >
-                      <img
-                        alt="Company Logo"
-                        className="h-12 object-contain"
-                        src={logoUrl}
-                      />
-                    </button>
+                      src={logoUrl}
+                    />
                   </div>
                 )}
                 <h2 className="text-xl font-bold mb-2" style={textColorStyle}>
@@ -4796,9 +4790,12 @@ export function SectionRenderer({ section, onSelect }: SectionRendererProps) {
                     {(section.data.companyName as string) || "Company Name"}
                   </button>
                 </h2>
-                <div className="text-sm" style={secondaryColorStyle}>
+                <div
+                  className="text-sm flex flex-col items-start gap-1"
+                  style={secondaryColorStyle}
+                >
                   <button
-                    className="cursor-pointer hover:bg-blue-50 rounded px-1 py-0.5 -mx-1 -my-0.5 text-left"
+                    className="cursor-pointer hover:bg-blue-50 rounded px-1 py-0.5 -mx-1 -my-0.5 text-left whitespace-pre-line"
                     onClick={(e) =>
                       handleFieldClick(
                         e,
@@ -4914,7 +4911,7 @@ export function SectionRenderer({ section, onSelect }: SectionRendererProps) {
               </div>
             </div>
             <div className="flex justify-between mt-6">
-              <div>
+              <div className="flex-1 min-w-0">
                 <h3 className="font-semibold mb-2">Delivered By:</h3>
                 <div className="text-sm">
                   <button
@@ -4968,7 +4965,7 @@ export function SectionRenderer({ section, onSelect }: SectionRendererProps) {
                   </button>
                 </div>
               </div>
-              <div>
+              <div className="flex-1 min-w-0">
                 <h3 className="font-semibold mb-2">Delivered To:</h3>
                 <div className="text-sm">
                   <button
@@ -4997,7 +4994,7 @@ export function SectionRenderer({ section, onSelect }: SectionRendererProps) {
                       "Recipient Name"}
                   </button>
                   <button
-                    className="cursor-pointer hover:bg-blue-50 rounded px-1 py-0.5 -mx-1 -my-0.5 text-left block w-full"
+                    className="cursor-pointer hover:bg-blue-50 rounded px-1 py-0.5 -mx-1 -my-0.5 text-left block whitespace-pre-line"
                     onClick={(e) =>
                       handleFieldClick(
                         e,
@@ -5154,7 +5151,7 @@ export function SectionRenderer({ section, onSelect }: SectionRendererProps) {
                     {(section.data.partyAName as string) || "Party A Name"}
                   </button>
                   <button
-                    className="cursor-pointer hover:bg-blue-50 rounded px-1 py-0.5 -mx-1 -my-0.5 text-left block w-full"
+                    className="cursor-pointer hover:bg-blue-50 rounded px-1 py-0.5 -mx-1 -my-0.5 text-left block whitespace-pre-line"
                     onClick={(e) =>
                       handleFieldClick(
                         e,
@@ -5208,7 +5205,7 @@ export function SectionRenderer({ section, onSelect }: SectionRendererProps) {
                     {(section.data.partyBName as string) || "Party B Name"}
                   </button>
                   <button
-                    className="cursor-pointer hover:bg-blue-50 rounded px-1 py-0.5 -mx-1 -my-0.5 text-left block w-full"
+                    className="cursor-pointer hover:bg-blue-50 rounded px-1 py-0.5 -mx-1 -my-0.5 text-left block whitespace-pre-line"
                     onClick={(e) =>
                       handleFieldClick(
                         e,
@@ -5481,8 +5478,9 @@ export function SectionRenderer({ section, onSelect }: SectionRendererProps) {
               <div>
                 {logoUrl && (
                   <div className="mb-4">
-                    <button
-                      className="cursor-pointer hover:opacity-80 transition-opacity"
+                    <ResizableLogo
+                      alt="Store Logo"
+                      height={section.data.logoHeight}
                       onClick={(e) =>
                         handleFieldClick(
                           e,
@@ -5492,6 +5490,7 @@ export function SectionRenderer({ section, onSelect }: SectionRendererProps) {
                           false,
                         )
                       }
+                      onHeightChange={handleLogoHeightChange}
                       onKeyDown={(e) =>
                         handleFieldKeyDown(
                           e,
@@ -5501,14 +5500,8 @@ export function SectionRenderer({ section, onSelect }: SectionRendererProps) {
                           false,
                         )
                       }
-                      type="button"
-                    >
-                      <img
-                        alt="Store Logo"
-                        className="h-12 object-contain"
-                        src={logoUrl}
-                      />
-                    </button>
+                      src={logoUrl}
+                    />
                   </div>
                 )}
                 <h2 className="text-xl font-bold mb-2" style={textColorStyle}>
@@ -5537,9 +5530,12 @@ export function SectionRenderer({ section, onSelect }: SectionRendererProps) {
                     {(section.data.storeName as string) || "Store Name"}
                   </button>
                 </h2>
-                <div className="text-sm" style={secondaryColorStyle}>
+                <div
+                  className="text-sm flex flex-col items-start gap-1"
+                  style={secondaryColorStyle}
+                >
                   <button
-                    className="cursor-pointer hover:bg-blue-50 rounded px-1 py-0.5 -mx-1 -my-0.5 text-left"
+                    className="cursor-pointer hover:bg-blue-50 rounded px-1 py-0.5 -mx-1 -my-0.5 text-left whitespace-pre-line"
                     onClick={(e) =>
                       handleFieldClick(
                         e,

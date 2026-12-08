@@ -3,6 +3,7 @@ import {
   getSectionColorPalette,
   resolveStyleColors,
 } from "../../shared/utils/color-resolver";
+import { logoStyleAttribute } from "../../shared/utils/logo-size";
 import { sanitizeQuillHtml } from "../../shared/utils/sanitize-quill-html.server";
 import { formatCurrency } from "./currency-formatter";
 
@@ -57,7 +58,7 @@ function renderInvoiceSectionToHTML(
         <section class="section-invoice-header" style="${inlineStyles}">
           <div class="invoice-header-content">
             <div class="invoice-company-info">
-              ${logoUrl ? `<img src="${escapeHtml(logoUrl)}" alt="Company Logo" class="invoice-company-logo" loading="eager" />` : ""}
+              ${logoUrl ? `<img src="${escapeHtml(logoUrl)}" alt="Company Logo" class="invoice-company-logo"${logoStyleAttribute(section.data.logoHeight)} loading="eager" />` : ""}
               <h1 class="invoice-company-name">${escapeHtml(String(section.data.companyName || ""))}</h1>
               ${section.data.companyAddress ? `<div class="invoice-company-address">${escapeHtml(String(section.data.companyAddress)).replace(/\n/g, "<br>")}</div>` : ""}
               ${section.data.companyEmail ? `<div class="invoice-company-contact">${escapeHtml(String(section.data.companyEmail))}</div>` : ""}

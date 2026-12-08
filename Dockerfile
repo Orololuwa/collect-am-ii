@@ -36,11 +36,20 @@ RUN npm run build
 # Final production image
 FROM node:22-slim
 
-# Install Chromium and dependencies for Puppeteer (PDF generation)
+# Install Chromium and dependencies for Puppeteer (PDF generation).
+# Fonts: the slim image ships none, so PDFs only get what is installed here.
+# - fonts-inter: the templates' default font, so PDFs match the builder
+# - fonts-liberation: metric-compatible Arial/Helvetica/Times
+# - fonts-dejavu-core, fonts-noto-core: a sane sans-serif fallback and glyphs
+#   for currency symbols such as ₦, ₵, ₹ and ₱ that the others lack
 RUN apt-get update && apt-get install -y \
     chromium \
     chromium-sandbox \
+    fontconfig \
+    fonts-dejavu-core \
+    fonts-inter \
     fonts-liberation \
+    fonts-noto-core \
     libappindicator3-1 \
     libasound2 \
     libatk-bridge2.0-0 \

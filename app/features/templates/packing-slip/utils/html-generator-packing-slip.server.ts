@@ -3,6 +3,7 @@ import {
   getSectionColorPalette,
   resolveStyleColors,
 } from "../../shared/utils/color-resolver";
+import { logoStyleAttribute } from "../../shared/utils/logo-size";
 import { sanitizeQuillHtml } from "../../shared/utils/sanitize-quill-html.server";
 
 function escapeHtml(text: string): string {
@@ -53,7 +54,7 @@ function renderPackingSlipSectionToHTML(
         <section class="section-ps-header" style="${inlineStyles}">
           <div class="ps-header-content">
             <div class="ps-company-info">
-              ${logoUrl ? `<img src="${escapeHtml(logoUrl)}" alt="Company Logo" class="ps-company-logo" loading="eager" />` : ""}
+              ${logoUrl ? `<img src="${escapeHtml(logoUrl)}" alt="Company Logo" class="ps-company-logo"${logoStyleAttribute(section.data.logoHeight)} loading="eager" />` : ""}
               <h1 class="ps-company-name">${escapeHtml(String(section.data.companyName || ""))}</h1>
               ${section.data.companyAddress ? `<div class="ps-company-address">${escapeHtml(String(section.data.companyAddress)).replace(/\n/g, "<br>")}</div>` : ""}
               ${section.data.companyEmail ? `<div class="ps-company-contact">${escapeHtml(String(section.data.companyEmail))}</div>` : ""}
