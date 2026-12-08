@@ -165,7 +165,9 @@ describe("assistant action layer", () => {
     );
     for (const definition of definitions) {
       expect(definition.input_schema).toMatchObject({ type: "object" });
-      expect(definition.description.length).toBeGreaterThan(20);
+      expect(definition.description?.length).toBeGreaterThan(20);
+      expect(definition.eager_input_streaming).toEqual(true);
+      expect(definition.input_schema).not.toHaveProperty("$schema");
     }
   });
 

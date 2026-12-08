@@ -7,6 +7,8 @@ import { z } from "zod";
 export type AssistantToolContext = {
   organizationId: string;
   userId: string;
+  /** The chat the tool runs in, so drafts can report back to it. */
+  conversationId?: string | null;
 };
 
 /**

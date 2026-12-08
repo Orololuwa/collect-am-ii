@@ -6,6 +6,7 @@ import {
   PackageIcon,
   SettingsIcon,
   ShoppingCartIcon,
+  SparklesIcon,
   UsersIcon,
   WorkflowIcon,
 } from "lucide-react";
@@ -103,6 +104,13 @@ export function AppSidebar({
               icon: HandshakeIcon,
               title: t("app.deals"),
               url: href("/organizations/:organizationSlug/deals", {
+                organizationSlug,
+              }),
+            },
+            {
+              icon: SparklesIcon,
+              title: t("app.assistant"),
+              url: href("/organizations/:organizationSlug/assistant", {
                 organizationSlug,
               }),
             },

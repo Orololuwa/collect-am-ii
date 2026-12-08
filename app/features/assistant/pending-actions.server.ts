@@ -41,9 +41,15 @@ export async function createPendingAction({
   userId,
   kind,
   payload,
-}: Owner & { kind: AssistantActionKind; payload: Prisma.InputJsonValue }) {
+  conversationId,
+}: Owner & {
+  kind: AssistantActionKind;
+  payload: Prisma.InputJsonValue;
+  conversationId?: string | null;
+}) {
   return await prisma.assistantPendingAction.create({
     data: {
+      conversationId: conversationId ?? null,
       expiresAt: expiryFromNow(),
       kind,
       organizationId,

@@ -5,6 +5,7 @@ import {
   reviseSendDocumentDraft,
 } from "./assistant-actions.server";
 import { draftInputSchema } from "./assistant-drafts.server";
+import type { AssistantToolDefinition } from "./assistant-model.server";
 import type { AssistantTool, AssistantToolContext } from "./assistant-tool";
 import {
   AssistantToolError,
@@ -381,10 +382,15 @@ export async function runAssistantTool(
 }
 
 /** The tool list in the Claude API's shape. Stable order, for caching. */
-export function assistantToolDefinitions() {
-  return ASSISTANT_TOOLS.map((tool) => ({
-    description: tool.description,
-    input_schema: toolInputJsonSchema(tool),
-    name: tool.name,
-  }));
+export function assistantToolDefinitions(): AssistantToolDefinition[] {
+  return ASSISTANT_TOOLS.map((tool) => {
+    const { $schema: _schema, ...schema } = toolInputJsonSchema(tool);
+    return {
+      description: tool.description,
+      // Inputs stream as they're written; each tool validates its own input.
+      eager_input_streaming: true,
+      input_schema: schema as AssistantToolDefinition["input_schema"],
+      name: tool.name,
+    };
+  });
 }

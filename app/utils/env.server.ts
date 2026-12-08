@@ -2,7 +2,11 @@ import { z } from "zod";
 
 const schema = z.object({
   ALLOW_INDEXING: z.enum(["true", "false"]).optional(),
+  /** The assistant is turned off without it. */
+  ANTHROPIC_API_KEY: z.string().optional(),
   API_KEY_ENCRYPTION_KEY: z.string().optional(), // Optional, falls back to COOKIE_SECRET
+  /** Messages each organization may send the assistant per UTC day (100). */
+  ASSISTANT_DAILY_MESSAGE_LIMIT: z.string().regex(/^\d+$/).optional(),
   APP_URL: z.url(),
   AUTH0_CLIENT_ID: z.string(),
   AUTH0_CLIENT_SECRET: z.string(),

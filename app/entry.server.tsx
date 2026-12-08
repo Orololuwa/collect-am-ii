@@ -30,6 +30,9 @@ async function initializeMockServer() {
   }
 
   if (process.env.MOCKS === "true") {
+    const { anthropicHandlers } = await import(
+      "~/test/mocks/handlers/anthropic"
+    );
     const { auth0Handlers } = await import("~/test/mocks/handlers/auth0");
     const { cloudinaryHandlers } = await import(
       "~/test/mocks/handlers/cloudinary"
@@ -38,6 +41,7 @@ async function initializeMockServer() {
     const { stripeHandlers } = await import("~/test/mocks/handlers/stripe");
     const { startMockServer } = await import("~/test/mocks/server");
     startMockServer([
+      ...anthropicHandlers,
       ...auth0Handlers,
       ...cloudinaryHandlers,
       ...resendHandlers,

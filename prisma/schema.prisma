@@ -27,6 +27,8 @@ model UserAccount {
   dealMessages              DealMessage[]                 @relation("DealMessageAuthor")
   dealEvents                DealEvent[]                   @relation("DealEventActor")
   assistantPendingActions   AssistantPendingAction[]
+  assistantConversations    AssistantConversation[]
+  assistantUsage            AssistantUsage[]
 }
 
 model Organization {
@@ -65,6 +67,8 @@ model Organization {
   documentSequences           DocumentSequence[]
   payments                    Payment[]
   assistantPendingActions     AssistantPendingAction[]
+  assistantConversations      AssistantConversation[]
+  assistantUsage              AssistantUsage[]
 }
 
 /// The workflow editor's views: a list of steps, or a canvas of who acts when.
@@ -872,18 +876,21 @@ enum AssistantActionStatus {
 /// asked for it confirms. The payload is stored as drafted, and the confirm
 /// request must quote its hash, so what runs is exactly what they saw.
 model AssistantPendingAction {
-  id             String                @id @default(cuid(2))
-  createdAt      DateTime              @default(now())
-  updatedAt      DateTime              @updatedAt
+  id             String                 @id @default(cuid(2))
+  createdAt      DateTime               @default(now())
+  updatedAt      DateTime               @updatedAt
   organizationId String
-  organization   Organization          @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  organization   Organization           @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   userId         String
-  user           UserAccount           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user           UserAccount            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// The chat it was drafted in, if any; updates from its card go there.
+  conversationId String?
+  conversation   AssistantConversation? @relation(fields: [conversationId], references: [id], onDelete: SetNull)
   kind           AssistantActionKind
   payload        Json
   /// SHA-256 of the payload's canonical JSON.
   payloadHash    String
-  status         AssistantActionStatus @default(pending)
+  status         AssistantActionStatus  @default(pending)
   expiresAt      DateTime
   confirmedAt    DateTime?
   /// What confirming produced, e.g. the deal and document ids.
@@ -900,4 +907,69 @@ model DocumentSequence {
   next           Int          @default(1)
 
   @@id([organizationId, type])
+}
+
+/// A chat between one member and the assistant, inside one organization.
+model AssistantConversation {
+  id             String                   @id @default(cuid(2))
+  createdAt      DateTime                 @default(now())
+  updatedAt      DateTime                 @updatedAt
+  organizationId String
+  organization   Organization             @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  userId         String
+  user           UserAccount              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// From the member's first message.
+  title          String                   @default("")
+  /// Things that happened outside the chat (a draft sent or changed from its
+  /// card) that the model hasn't been told yet. Added to the next message.
+  pendingNotes   String[]                 @default([])
+  messages       AssistantMessage[]
+  pendingActions AssistantPendingAction[]
+  usage          AssistantUsage[]
+
+  @@index([organizationId, userId, updatedAt])
+}
+
+enum AssistantMessageRole {
+  user
+  assistant
+}
+
+/// One turn of a conversation, stored exactly as sent to or received from the
+/// Claude API so the conversation can be replayed.
+model AssistantMessage {
+  id             String                @id @default(cuid(2))
+  createdAt      DateTime              @default(now())
+  /// Keeps turns in order even when they share a timestamp.
+  sequence       Int                   @default(autoincrement())
+  conversationId String
+  conversation   AssistantConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  role           AssistantMessageRole
+  /// Content blocks in the Claude API's shape.
+  content        Json
+  /// What the member typed. Empty for tool results and assistant turns.
+  text           String                @default("")
+
+  @@index([conversationId, sequence])
+}
+
+/// Tokens and estimated cost of one model call, for limits and reporting.
+model AssistantUsage {
+  id               String                 @id @default(cuid(2))
+  createdAt        DateTime               @default(now())
+  organizationId   String
+  organization     Organization           @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  userId           String
+  user             UserAccount            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  conversationId   String?
+  conversation     AssistantConversation? @relation(fields: [conversationId], references: [id], onDelete: SetNull)
+  model            String
+  inputTokens      Int
+  outputTokens     Int
+  cacheReadTokens  Int
+  cacheWriteTokens Int
+  /// Estimated at list price, in millionths of a US dollar.
+  costMicros       Int
+
+  @@index([organizationId, createdAt])
 }

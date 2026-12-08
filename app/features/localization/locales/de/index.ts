@@ -1,3 +1,4 @@
+import assistant from "./assistant";
 import billing from "./billing";
 import colorScheme from "./color-scheme";
 import customers from "./customers";
@@ -16,6 +17,7 @@ import userAuthentication from "./user-authentication";
 import workflows from "./workflows";
 
 export default {
+  assistant,
   billing,
   colorScheme,
   customers,

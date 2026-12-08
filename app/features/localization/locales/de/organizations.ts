@@ -305,6 +305,7 @@ export default {
           products: "Produkte",
           workflows: "Workflows",
           deals: "Deals",
+          assistant: "Assistent",
           analytics: "Analytik",
           templates: "Vorlagen",
           dashboard: "Dashboard",

@@ -2,13 +2,13 @@
   "version": "0.0.1",
   "configurations": [
     {
-      "name": "dev-3002",
+      "name": "dev",
       "runtimeExecutable": "npx",
-      "runtimeArgs": ["react-router", "dev", "--port", "3002", "--strictPort"],
-      "port": 3002
+      "runtimeArgs": ["react-router", "dev", "--port", "3001", "--strictPort"],
+      "port": 3001
     },
     {
-      "name": "dev-3002-mocks",
+      "name": "dev-mocks",
       "runtimeExecutable": "env",
       "runtimeArgs": [
         "MOCKS=true",
@@ -16,10 +16,10 @@
         "react-router",
         "dev",
         "--port",
-        "3002",
+        "3001",
         "--strictPort"
       ],
-      "port": 3002
+      "port": 3001
     }
   ]
 }

@@ -1,3 +1,4 @@
+import { addConversationNote } from "./assistant-conversations.server";
 import type {
   DraftInput,
   SendDocumentDeal,
@@ -9,10 +10,12 @@ import {
   renderSendDocumentPreview,
   resolveSendDocumentPayload,
 } from "./assistant-drafts.server";
+import { updateNote } from "./assistant-prompt.server";
 import type { AssistantToolContext } from "./assistant-tool";
 import { AssistantToolError } from "./assistant-tool";
 import type { ConfirmOutcome } from "./pending-actions.server";
 import {
+  cancelPendingAction,
   confirmPendingAction,
   createPendingAction,
   replacePendingActionPayload,
@@ -52,10 +55,11 @@ export type DocumentDraftResult = Awaited<ReturnType<typeof draftResult>>;
 /** Prepares a document to send: a pending action plus what the card shows. */
 export async function draftSendDocument(
   input: DraftInput,
-  { organizationId, userId }: AssistantToolContext,
+  { organizationId, userId, conversationId }: AssistantToolContext,
 ) {
   const payload = await resolveSendDocumentPayload(input, organizationId);
   const action = await createPendingAction({
+    conversationId,
     kind: "sendDocument",
     organizationId,
     payload: asJson(payload),
@@ -200,6 +204,12 @@ export async function confirmAssistantAction({
       };
       return {
         afterConfirm: async () => {
+          await addConversationNote(
+            action.conversationId,
+            updateNote(
+              `The member pressed Send on draft ${action.id}: deal "${deal.title}" was started and its document was sent to the customer${result.documentNumber ? ` as ${result.documentNumber}` : ""}.`,
+            ),
+          );
           await deliverDealEffects(effects, email);
         },
         result,
@@ -210,4 +220,58 @@ export async function confirmAssistantAction({
     payloadHash,
     userId,
   });
+}
+
+/** The card's Cancel button. False when it was no longer pending. */
+export async function cancelAssistantDraft({
+  draftId,
+  organizationId,
+  userId,
+}: AssistantToolContext & { draftId: string }) {
+  const action = await retrievePendingAction({
+    id: draftId,
+    organizationId,
+    userId,
+  });
+  const cancelled = await cancelPendingAction({
+    id: draftId,
+    organizationId,
+    userId,
+  });
+  if (cancelled && action) {
+    await addConversationNote(
+      action.conversationId,
+      updateNote(`The member cancelled draft ${draftId}. It won't be sent.`),
+    );
+  }
+  return cancelled;
+}
+
+/**
+ * The card's template picker: switches the draft's template without asking
+ * the model, and tells it on the next message.
+ */
+export async function changeDraftTemplate({
+  draftId,
+  templateId,
+  organizationId,
+  userId,
+}: AssistantToolContext & { draftId: string; templateId: string }) {
+  const action = await retrievePendingAction({
+    id: draftId,
+    organizationId,
+    userId,
+  });
+  const draft = await reviseSendDocumentDraft(
+    draftId,
+    { templateId },
+    { organizationId, userId },
+  );
+  await addConversationNote(
+    action?.conversationId ?? null,
+    updateNote(
+      `The member switched draft ${draftId} to the template "${draft.template.name}" on its card.`,
+    ),
+  );
+  return draft;
 }
