@@ -201,7 +201,7 @@ export async function createUserWithTrialOrgAndAddAsMember({
   role = OrganizationMembershipRole.member as OrganizationMembershipRole,
 } = {}) {
   // Save user account and organization and add user as a member.
-  await Promise.all([
+  const [, saved] = await Promise.all([
     saveUserAccountToDatabase(user),
     saveOrganizationToDatabase(organization),
   ]);
@@ -211,7 +211,9 @@ export async function createUserWithTrialOrgAndAddAsMember({
     role,
   });
 
-  return { organization, user };
+  // The slug extension renames a slug another organization already has, so
+  // return the one that was saved; routes look organizations up by it.
+  return { organization: { ...organization, slug: saved.slug }, user };
 }
 
 /**
@@ -283,12 +285,14 @@ export async function createUserWithOrgAndAddAsMember({
   lookupKey = priceLookupKeysByTierAndInterval.high.annual as LookupKey,
 } = {}) {
   // Save user account and organization and add user as a member.
-  await createUserWithTrialOrgAndAddAsMember({
+  const { organization: saved } = await createUserWithTrialOrgAndAddAsMember({
     // When the user subscribes, it ends the trial.
     organization: { ...organization, trialEnd: subscription.created },
     role,
     user,
   });
+  // The saved slug can differ when another organization already had it.
+  organization = { ...organization, slug: saved.slug };
   const orgWithSub = await createTestSubscriptionForUserAndOrganization({
     lookupKey,
     organization,
