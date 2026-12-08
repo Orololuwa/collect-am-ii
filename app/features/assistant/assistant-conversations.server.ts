@@ -11,7 +11,7 @@ import type {
   AssistantMessageParam,
   AssistantReply,
 } from "./assistant-model.server";
-import { ASSISTANT_MODEL, estimateCostMicros } from "./assistant-model.server";
+import { estimateCostMicros } from "./assistant-model.server";
 import type {
   ChatItem,
   DocumentCard,
@@ -198,16 +198,22 @@ export async function recordUsage({
   organizationId,
   userId,
   conversationId,
+  model,
   usage,
-}: Owner & { conversationId: string; usage: AssistantReply["usage"] }) {
+}: Owner & {
+  conversationId: string;
+  /** The model that answered, as the API reports it. */
+  model: string;
+  usage: AssistantReply["usage"];
+}) {
   await prisma.assistantUsage.create({
     data: {
       cacheReadTokens: usage.cache_read_input_tokens ?? 0,
       cacheWriteTokens: usage.cache_creation_input_tokens ?? 0,
       conversationId,
-      costMicros: estimateCostMicros(usage),
+      costMicros: estimateCostMicros(usage, model),
       inputTokens: usage.input_tokens,
-      model: ASSISTANT_MODEL,
+      model,
       organizationId,
       outputTokens: usage.output_tokens,
       userId,

@@ -132,7 +132,7 @@ export async function runAssistantTurn({
       return;
     }
 
-    await recordUsage({ ...context, usage: reply.usage });
+    await recordUsage({ ...context, model: reply.model, usage: reply.usage });
     await appendMessage({
       content: reply.content as AssistantContentBlock[],
       conversationId,
