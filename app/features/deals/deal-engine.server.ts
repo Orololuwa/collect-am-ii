@@ -19,6 +19,7 @@ import {
 import type {
   DealDocument,
   DealDocumentVersion,
+  DealEventVia,
   DealParty,
   DealStep,
   Prisma,
@@ -61,6 +62,8 @@ export type Actor = {
   userId: string | null;
   ip?: string;
   userAgent?: string;
+  /** Where the action came from; the app's own pages when left out. */
+  via?: DealEventVia;
 };
 
 /** Work to do once the transaction has committed. */
@@ -94,6 +97,7 @@ async function recordEvent(
       type,
       userAgent: actor.userAgent?.slice(0, 500) ?? "",
       userId: actor.userId,
+      via: actor.via ?? "web",
     },
   });
 }
@@ -294,7 +298,14 @@ function addDays(date: Date, days: number) {
   return new Date(date.getTime() + days * 24 * 60 * 60 * 1000);
 }
 
-function dueDateFor(step: DealStep, issuedAt: Date) {
+/**
+ * When a document issued now is due: quotes and estimates by their validity,
+ * invoices by their payment terms.
+ */
+export function dueDateFor(
+  step: Pick<DealStep, "validityDays" | "paymentTermsDays">,
+  issuedAt: Date,
+) {
   if (step.validityDays !== null) {
     return addDays(issuedAt, step.validityDays);
   }
@@ -425,6 +436,7 @@ async function activateStep(
   actor: Actor,
   effects: DealEffects,
   initialItems?: DealLineItem[],
+  initialDueAt?: Date | null,
 ) {
   const fresh = await reload(tx, deal);
   const step = fresh.steps.find((candidate) => candidate.id === stepId);
@@ -471,6 +483,7 @@ async function activateStep(
   const document = await tx.dealDocument.create({
     data: {
       dealId: fresh.id,
+      dueAt: initialDueAt ?? null,
       stepId: step.id,
       type:
         step.kind === "receipt" ? "receipt" : (step.documentType ?? "quote"),
@@ -523,6 +536,7 @@ export async function startDeal({
   currency,
   items,
   cautionSettleAfter,
+  firstDocument,
   actor,
 }: {
   organizationId: string;
@@ -533,6 +547,15 @@ export async function startDeal({
   items: DealLineItem[];
   /** For workflows that refund a caution: when it can be settled. */
   cautionSettleAfter?: Date | null;
+  /** Choices for the first step's document, made before the deal exists. */
+  firstDocument?: {
+    /** Overrides the workflow step's template for this deal. */
+    templateId?: string | null;
+    /** Overrides the due date worked out from the step's terms. */
+    dueAt?: Date | null;
+    /** Sends it in the same transaction instead of leaving it as a draft. */
+    send?: boolean;
+  };
   actor: Actor;
 }) {
   return await runTransition(async (tx, effects) => {
@@ -565,7 +588,7 @@ export async function startDeal({
         customerId,
         organizationId,
         steps: {
-          create: workflow.steps.map((step) => ({
+          create: workflow.steps.map((step, index) => ({
             advanceMode: step.advanceMode,
             carryForward: step.carryForward,
             depositPercentBps: step.depositPercentBps,
@@ -577,7 +600,10 @@ export async function startDeal({
             negotiable: step.negotiable,
             requestsPurchaseOrder: step.requestsPurchaseOrder,
             requiresAcceptance: step.requiresAcceptance,
-            templateId: step.templateId,
+            templateId:
+              index === 0 && firstDocument?.templateId
+                ? firstDocument.templateId
+                : step.templateId,
             validityDays: step.validityDays,
           })),
         },
@@ -596,7 +622,24 @@ export async function startDeal({
       const firstItems = refundsCaution
         ? items
         : items.map(({ caution: _caution, ...item }) => item);
-      await activateStep(tx, loaded, firstStep.id, actor, effects, firstItems);
+      await activateStep(
+        tx,
+        loaded,
+        firstStep.id,
+        actor,
+        effects,
+        firstItems,
+        firstDocument?.dueAt,
+      );
+      if (firstDocument?.send && firstStep.kind === "document") {
+        await sendDocumentInTransaction(
+          tx,
+          loaded,
+          firstStep.id,
+          actor,
+          effects,
+        );
+      }
     }
     return deal;
   });

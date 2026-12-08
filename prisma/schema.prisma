@@ -26,6 +26,7 @@ model UserAccount {
   createdDealVersions       DealDocumentVersion[]         @relation("DealVersionCreatedBy")
   dealMessages              DealMessage[]                 @relation("DealMessageAuthor")
   dealEvents                DealEvent[]                   @relation("DealEventActor")
+  assistantPendingActions   AssistantPendingAction[]
 }
 
 model Organization {
@@ -63,6 +64,7 @@ model Organization {
   deals                       Deal[]
   documentSequences           DocumentSequence[]
   payments                    Payment[]
+  assistantPendingActions     AssistantPendingAction[]
 }
 
 /// The workflow editor's views: a list of steps, or a canvas of who acts when.
@@ -840,8 +842,54 @@ model DealEvent {
   payload    Json         @default("{}")
   ip         String       @default("")
   userAgent  String       @default("")
+  /// Where the action came from: the app's pages, the assistant, or the API.
+  via        DealEventVia @default(web)
 
   @@index([dealId, createdAt])
+}
+
+enum DealEventVia {
+  web
+  assistant
+  api
+}
+
+/// What an assistant draft does once the member confirms it.
+enum AssistantActionKind {
+  /// Starts a deal and sends its first document.
+  sendDocument
+}
+
+enum AssistantActionStatus {
+  pending
+  /// Claimed by a confirm request that is still running.
+  running
+  confirmed
+  cancelled
+}
+
+/// Something the assistant prepared that only happens when the member who
+/// asked for it confirms. The payload is stored as drafted, and the confirm
+/// request must quote its hash, so what runs is exactly what they saw.
+model AssistantPendingAction {
+  id             String                @id @default(cuid(2))
+  createdAt      DateTime              @default(now())
+  updatedAt      DateTime              @updatedAt
+  organizationId String
+  organization   Organization          @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  userId         String
+  user           UserAccount           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind           AssistantActionKind
+  payload        Json
+  /// SHA-256 of the payload's canonical JSON.
+  payloadHash    String
+  status         AssistantActionStatus @default(pending)
+  expiresAt      DateTime
+  confirmedAt    DateTime?
+  /// What confirming produced, e.g. the deal and document ids.
+  result         Json?
+
+  @@index([organizationId, userId, status])
 }
 
 /// The next number for each document type, per organization (QUO-0001, …).

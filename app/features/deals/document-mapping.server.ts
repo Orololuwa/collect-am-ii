@@ -46,6 +46,24 @@ export type DocumentTemplate = {
   sampleValues: ReadonlySet<string>;
 };
 
+/** Which template a document uses, and why that one. */
+export type TemplateChoice = {
+  /** Null for a built-in design the organization hasn't saved. */
+  id: string | null;
+  name: string;
+  /**
+   * `chosen`: the one asked for (a workflow step's, or picked for this deal).
+   * `default`: the organization's default for the type.
+   * `latest`: its most recently edited one, as it has no default.
+   * `builtIn`: a built-in design, as it has none of this type.
+   */
+  source: "chosen" | "default" | "latest" | "builtIn";
+};
+
+export type ResolvedDocumentTemplate = DocumentTemplate & {
+  choice: TemplateChoice;
+};
+
 export type DocumentParties = {
   organization: { name: string; imageUrl: string; billingEmail: string };
   customer: {
@@ -130,11 +148,19 @@ export async function resolveDocumentTemplate({
   organizationId: string;
   type: DealDocumentType;
   templateId: string | null;
-}): Promise<DocumentTemplate> {
+}): Promise<ResolvedDocumentTemplate> {
+  const select = {
+    colorPalette: true,
+    globalStyles: true,
+    id: true,
+    isDefault: true,
+    name: true,
+    sections: true,
+  } as const;
   // The step's own template, else the type's default, else the latest edited.
   const template = await prisma.template.findFirst({
     orderBy: [{ isDefault: "desc" }, { updatedAt: "desc" }],
-    select: { colorPalette: true, globalStyles: true, sections: true },
+    select,
     where: {
       organizationId,
       type,
@@ -146,13 +172,19 @@ export async function resolveDocumentTemplate({
     (templateId
       ? await prisma.template.findFirst({
           orderBy: [{ isDefault: "desc" }, { updatedAt: "desc" }],
-          select: { colorPalette: true, globalStyles: true, sections: true },
+          select,
           where: { organizationId, type },
         })
       : null);
   const sampleValues = collectSampleValues(type);
   if (fallback) {
+    const chosen = Boolean(templateId) && fallback.id === templateId;
     return {
+      choice: {
+        id: fallback.id,
+        name: fallback.name,
+        source: chosen ? "chosen" : fallback.isDefault ? "default" : "latest",
+      },
       colorPalette: (fallback.colorPalette as string[] | null) ?? [],
       globalStyles: (fallback.globalStyles as Record<string, string>) ?? {},
       sampleValues,
@@ -165,6 +197,7 @@ export async function resolveDocumentTemplate({
     throw new Error(`No built-in template for ${type}`);
   }
   return {
+    choice: { id: null, name: builtIn.name, source: "builtIn" },
     colorPalette: builtIn.colorPalette,
     globalStyles: builtIn.globalStyles,
     sampleValues,
