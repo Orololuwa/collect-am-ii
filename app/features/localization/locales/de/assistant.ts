@@ -134,6 +134,30 @@ export default {
     },
     total: "Gesamt",
   },
+  documents: {
+    description:
+      "Preislisten, Bedingungen und Richtlinien, die der Assistent lesen und zitieren kann. PDF oder Text, bis 10 MB.",
+    errors: {
+      invalidUpload: "Wähle eine PDF- oder Textdatei zum Hochladen.",
+      noText:
+        "Diese Datei enthält keinen Text. Gescannte PDFs müssen erst in Text umgewandelt werden.",
+      tooLarge: "Die Datei ist größer als 10 MB.",
+      tooLong: "Das Dokument ist zu lang. Teile es in kleinere Dateien auf.",
+      tooMany:
+        "Du hast 50 Dokumente erreicht. Entferne eines, um ein neues hinzuzufügen.",
+      unreadable:
+        "Dieses PDF konnte nicht gelesen werden. Es ist vielleicht beschädigt oder passwortgeschützt.",
+      unsupportedType:
+        "Nur PDF-, TXT-, Markdown- und CSV-Dateien werden unterstützt.",
+    },
+    kilobytes: "{{count}} KB",
+    pages_one: "{{count}} Seite",
+    pages_other: "{{count}} Seiten",
+    remove: "{{title}} entfernen",
+    title: "Geschäftsdokumente",
+    upload: "Dokument hochladen",
+    uploading: "Wird hochgeladen…",
+  },
   empty: {
     body: "Ich erstelle Angebote und Rechnungen als Entwurf, finde und lege Kunden und Produkte an und erkläre deine Workflows und Vorlagen. Du prüfst jeden Entwurf und sendest ihn selbst.",
     contextSuggestions: {
@@ -143,6 +167,7 @@ export default {
       workflow: "Erklär mir diesen Workflow",
     },
     suggestions: {
+      documents: "Was sagen meine Bedingungen zu Erstattungen?",
       owing: "Wer schuldet mir Geld?",
       invoice: "Einem Kunden eine Rechnung stellen",
       quote: "Einem Kunden ein Angebot machen",
@@ -166,6 +191,8 @@ export default {
       "Der Assistent antwortet gerade nicht. Versuch es gleich noch einmal.",
   },
   history: {
+    drawerDescription:
+      "Starte einen neuen Chat, öffne einen früheren oder verwalte deine Geschäftsdokumente.",
     empty: "Noch keine Chats.",
     title: "Chats",
     untitled: "Chat ohne Titel",
@@ -176,6 +203,54 @@ export default {
   panelDescription: "Entwürfe warten, bis du auf Senden drückst.",
   panelTitle: "CollectAm fragen",
   thinking: "Denkt nach…",
+  setup: {
+    cancel: "Abbrechen",
+    errors: {
+      generic: "Das hat nicht geklappt. Frag den Assistenten noch einmal.",
+    },
+    notes: {
+      cancelled: "Abgebrochen. Es wurde nichts geändert.",
+      expired: "Das ist abgelaufen. Frag den Assistenten noch einmal.",
+    },
+    saving: "Wird gespeichert…",
+    status: {
+      cancelled: "Abgebrochen",
+      done: "Erledigt",
+      expired: "Abgelaufen",
+      pending: "Wartet auf dich",
+      unavailable: "Nicht verfügbar",
+    },
+    stepTypes: {
+      caution: "Kaution",
+      cautionRefund: "Kautionsrückzahlung",
+      document: "Dokument",
+      estimate: "Kostenvoranschlag",
+      invoice: "Rechnung",
+      orderConfirmation: "Auftragsbestätigung",
+      payment: "Zahlung",
+      quote: "Angebot",
+      receipt: "Quittung",
+      salesOrder: "Kundenauftrag",
+    },
+    template: {
+      becomes: "{{name}} wird deine Standardvorlage für {{type}}.",
+      confirm: "Als Standard festlegen",
+      done: "Erledigt. Neue Deals nutzen diese Vorlage, sofern ihr Schritt keine andere wählt.",
+      open: "Vorlagen öffnen",
+      replaces:
+        "{{name}} wird deine Standardvorlage für {{type}} statt {{replaces}}.",
+      title: "Standardvorlage ändern",
+    },
+    workflow: {
+      confirm: "Workflow erstellen",
+      done: "Erstellt. Du kannst ihn auf der Workflows-Seite umbenennen oder ändern.",
+      noTerms: "Die Rechnung hat kein Fälligkeitsdatum.",
+      open: "Workflow öffnen",
+      terms_one: "Die Rechnung ist {{days}} Tag nach dem Senden fällig.",
+      terms_other: "Die Rechnung ist {{days}} Tage nach dem Senden fällig.",
+      title: "Workflow erstellen",
+    },
+  },
   share: {
     copied: "Link kopiert",
     copyFallback: "Kopiere diesen Link:",
@@ -184,6 +259,14 @@ export default {
     openDeal: "Deal öffnen",
   },
   tools: {
+    create_template: "Vorlage wird angelegt",
+    create_workflow: "Workflow wird vorbereitet",
+    list_documents: "Dokumente werden geprüft",
+    list_template_designs: "Designs werden geprüft",
+    list_workflow_samples: "Workflow-Vorlagen werden geprüft",
+    read_document: "Dokument wird gelesen",
+    search_documents: "Dokumente werden durchsucht",
+    set_default_template: "Standardvorlage wird vorbereitet",
     get_deal: "Deal wird geöffnet",
     list_deals: "Deals werden geprüft",
     record_payment: "Zahlung wird vorbereitet",

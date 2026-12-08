@@ -130,6 +130,28 @@ export default {
     },
     total: "Total",
   },
+  documents: {
+    description:
+      "Price lists, terms and policies the assistant can read and quote. PDF or text, up to 10 MB.",
+    errors: {
+      invalidUpload: "Choose a PDF or text file to upload.",
+      noText:
+        "There's no text in this file. Scanned PDFs need to be converted to text first.",
+      tooLarge: "That file is over 10 MB.",
+      tooLong: "That document is too long. Split it into smaller files.",
+      tooMany: "You've reached 50 documents. Remove one to add another.",
+      unreadable:
+        "This PDF couldn't be read. It may be damaged or password-protected.",
+      unsupportedType: "Only PDF, TXT, Markdown and CSV files are supported.",
+    },
+    kilobytes: "{{count}} KB",
+    pages_one: "{{count}} page",
+    pages_other: "{{count}} pages",
+    remove: "Remove {{title}}",
+    title: "Business documents",
+    upload: "Upload a document",
+    uploading: "Uploading…",
+  },
   empty: {
     body: "I can draft quotes and invoices, find and add customers and products, and explain your workflows and templates. You check every draft and send it yourself.",
     contextSuggestions: {
@@ -139,6 +161,7 @@ export default {
       workflow: "Explain this workflow",
     },
     suggestions: {
+      documents: "What do my terms say about refunds?",
       owing: "Who owes me money?",
       invoice: "Invoice a customer",
       quote: "Quote a customer",
@@ -160,6 +183,8 @@ export default {
       "The assistant isn't responding right now. Try again in a moment.",
   },
   history: {
+    drawerDescription:
+      "Start a new chat, open a past one, or manage your business documents.",
     empty: "No chats yet.",
     title: "Chats",
     untitled: "Untitled chat",
@@ -170,6 +195,52 @@ export default {
   panelDescription: "Drafts wait for you to press Send.",
   panelTitle: "Ask CollectAm",
   thinking: "Thinking…",
+  setup: {
+    cancel: "Cancel",
+    errors: { generic: "That didn't work. Ask the assistant again." },
+    notes: {
+      cancelled: "Cancelled. Nothing was changed.",
+      expired: "This expired. Ask the assistant again.",
+    },
+    saving: "Saving…",
+    status: {
+      cancelled: "Cancelled",
+      done: "Done",
+      expired: "Expired",
+      pending: "Waiting for you",
+      unavailable: "Unavailable",
+    },
+    stepTypes: {
+      caution: "Caution",
+      cautionRefund: "Caution refund",
+      document: "Document",
+      estimate: "Estimate",
+      invoice: "Invoice",
+      orderConfirmation: "Order confirmation",
+      payment: "Payment",
+      quote: "Quote",
+      receipt: "Receipt",
+      salesOrder: "Sales order",
+    },
+    template: {
+      becomes: "{{name}} becomes your default {{type}} template.",
+      confirm: "Make default",
+      done: "Done. Future deals use this template unless their step picks another.",
+      open: "Open templates",
+      replaces:
+        "{{name}} becomes your default {{type}} template, instead of {{replaces}}.",
+      title: "Change default template",
+    },
+    workflow: {
+      confirm: "Create workflow",
+      done: "Created. You can rename or change it on the Workflows page.",
+      noTerms: "The invoice has no due date.",
+      open: "Open workflow",
+      terms_one: "The invoice is due {{days}} day after it's sent.",
+      terms_other: "The invoice is due {{days}} days after it's sent.",
+      title: "Create a workflow",
+    },
+  },
   share: {
     copied: "Link copied",
     copyFallback: "Copy this link:",
@@ -178,6 +249,14 @@ export default {
     openDeal: "Open deal",
   },
   tools: {
+    create_template: "Adding a template",
+    create_workflow: "Preparing the workflow",
+    list_documents: "Checking your documents",
+    list_template_designs: "Checking designs",
+    list_workflow_samples: "Checking workflow samples",
+    read_document: "Reading a document",
+    search_documents: "Searching your documents",
+    set_default_template: "Preparing the default template",
     get_deal: "Opening the deal",
     list_deals: "Checking deals",
     record_payment: "Preparing the payment",

@@ -20,6 +20,10 @@ export const BLANK_WORKFLOW_KEY = "blank";
 // `t` cheap to type-check; never build these keys with template literals.
 
 export const SAMPLE_TEXT_KEYS = {
+  simpleInvoice: {
+    description: "samples.simpleInvoice.description",
+    name: "samples.simpleInvoice.name",
+  },
   eventCentreBooking: {
     description: "samples.eventCentreBooking.description",
     name: "samples.eventCentreBooking.name",

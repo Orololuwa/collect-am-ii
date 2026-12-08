@@ -41,6 +41,7 @@ export const WORKFLOW_SAMPLE_CATEGORIES = {
   goods: ["retailOrder", "wholesaleOnCredit", "purchaseOrderSupply"],
   projects: ["constructionProject", "madeToOrder"],
   services: [
+    "simpleInvoice",
     "freelanceJob",
     "agencyProject",
     "photographyBooking",
@@ -119,6 +120,11 @@ const balanceInvoice = (stepName: SampleStepName, paymentTermsDays: number) =>
  * receipt. Each one is valid (see `validateWorkflowSteps`).
  */
 export const WORKFLOW_SAMPLES: Record<WorkflowSampleKey, SampleStep[]> = {
+  simpleInvoice: [
+    document("invoice", "invoice", { paymentTermsDays: 7 }),
+    payment(),
+    receipt(),
+  ],
   agencyProject: [
     document("estimate", "estimate", {
       requiresAcceptance: true,

@@ -209,6 +209,11 @@ export default {
   newPageTitle: "New workflow",
   pageTitle: "Workflows",
   samples: {
+    simpleInvoice: {
+      description:
+        "Invoice straight away, get paid, send the receipt. For one-off sales and services that don't need a quote first.",
+      name: "Simple invoice",
+    },
     eventCentreBooking: {
       description:
         "For halls and event spaces: a quote, then the booking invoice with the refundable caution as one of its lines. After the event you settle the caution, keeping anything for damage.",

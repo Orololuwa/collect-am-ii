@@ -178,7 +178,9 @@ async function loadItems(setupData: Setup, conversationId: string) {
   return result.data.items;
 }
 
-describe("assistant chat", () => {
+// Each test runs whole chat turns (several model rounds, emails), so allow more
+// than the default 5s when the machine is busy.
+describe("assistant chat", { timeout: 20_000 }, () => {
   test("given: a request for an invoice, should: stream tool activity, a draft card and the reply, and save it all", async () => {
     const setupData = await setup();
 
@@ -222,8 +224,12 @@ describe("assistant chat", () => {
       where: { conversationId },
     });
     expect(usage).toHaveLength(3);
-    // 1,200 input × $4 + 180 output × $20 + 4,800 cached × $0.20 per million.
-    expect(usage[0]?.costMicros).toEqual(4800 + 3600 + 960);
+    // Claude Haiku 5.5: 1,200 input × $0.10 + 180 output × $0.50 + 4,800
+    // cached × $0.01 per million tokens.
+    expect(usage[0]).toMatchObject({
+      costMicros: 120 + 90 + 48,
+      model: "claude-haiku-5-5",
+    });
     expect(
       await prisma.deal.count({
         where: { organizationId: setupData.organization.id },
@@ -376,6 +382,51 @@ describe("assistant chat", () => {
     expect(result).toMatchObject({
       body: { error: "conversationNotFound" },
       status: 404,
+    });
+  });
+
+  test("given: the default model, should: ask Claude Haiku 5.5 without a server-side fallback", async () => {
+    const setupData = await setup();
+    const requests: { body: Record<string, unknown>; beta: string | null }[] =
+      [];
+    const listener = async ({ request }: { request: Request }) => {
+      if (!request.url.startsWith("https://api.anthropic.com/")) return;
+      requests.push({
+        beta: request.headers.get("anthropic-beta"),
+        body: (await request.clone().json()) as Record<string, unknown>,
+      });
+    };
+    server.events.on("request:start", listener);
+
+    await chat(setupData, { message: "Which templates do I have?" });
+    server.events.removeListener("request:start", listener);
+
+    expect(requests.length).toBeGreaterThan(0);
+    for (const request of requests) {
+      expect(request.body.model).toEqual("claude-haiku-5-5");
+      expect(request.body).not.toHaveProperty("fallbacks");
+      expect(request.beta ?? "").not.toContain("server-side-fallback");
+    }
+  });
+
+  test("given: Sonnet chosen in ASSISTANT_MODEL, should: use it with the server-side fallback", async () => {
+    vi.stubEnv("ASSISTANT_MODEL", "claude-sonnet-5-5");
+    const setupData = await setup();
+    const bodies: Record<string, unknown>[] = [];
+    const listener = async ({ request }: { request: Request }) => {
+      if (request.url.startsWith("https://api.anthropic.com/")) {
+        bodies.push((await request.clone().json()) as Record<string, unknown>);
+      }
+    };
+    server.events.on("request:start", listener);
+
+    await chat(setupData, { message: "Which templates do I have?" });
+    server.events.removeListener("request:start", listener);
+    vi.stubEnv("ASSISTANT_MODEL", undefined as unknown as string);
+
+    expect(bodies[0]).toMatchObject({
+      fallbacks: "default",
+      model: "claude-sonnet-5-5",
     });
   });
 

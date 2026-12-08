@@ -5,6 +5,10 @@ const schema = z.object({
   /** The assistant is turned off without it. */
   ANTHROPIC_API_KEY: z.string().optional(),
   API_KEY_ENCRYPTION_KEY: z.string().optional(), // Optional, falls back to COOKIE_SECRET
+  /** The assistant's Claude model; Claude Haiku 5.5 when unset. */
+  ASSISTANT_MODEL: z
+    .enum(["claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-5-5"])
+    .optional(),
   /** Messages each organization may send the assistant per UTC day (100). */
   ASSISTANT_DAILY_MESSAGE_LIMIT: z.string().regex(/^\d+$/).optional(),
   APP_URL: z.url(),

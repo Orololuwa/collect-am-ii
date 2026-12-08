@@ -186,7 +186,9 @@ async function chat(setupData: Setup, message: string) {
   });
 }
 
-describe("assistant deals and payments", () => {
+// Each test issues documents and sends emails, so allow more than the default
+// 5s when the machine is busy.
+describe("assistant deals and payments", { timeout: 20_000 }, () => {
   test("given: a sent invoice, should: list it as owed, and as overdue once past due", async () => {
     const setupData = await setup();
     const { dealId, documentId } = await issueInvoice(setupData);

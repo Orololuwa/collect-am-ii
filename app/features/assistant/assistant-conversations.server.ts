@@ -11,7 +11,8 @@ import type {
   AssistantMessageParam,
   AssistantReply,
 } from "./assistant-model.server";
-import { ASSISTANT_MODEL, estimateCostMicros } from "./assistant-model.server";
+import { estimateCostMicros } from "./assistant-model.server";
+import { buildSetupCard } from "./assistant-setup.server";
 import type {
   ChatItem,
   DocumentCard,
@@ -198,16 +199,22 @@ export async function recordUsage({
   organizationId,
   userId,
   conversationId,
+  model,
   usage,
-}: Owner & { conversationId: string; usage: AssistantReply["usage"] }) {
+}: Owner & {
+  conversationId: string;
+  /** The model that answered, as the API reports it. */
+  model: string;
+  usage: AssistantReply["usage"];
+}) {
   await prisma.assistantUsage.create({
     data: {
       cacheReadTokens: usage.cache_read_input_tokens ?? 0,
       cacheWriteTokens: usage.cache_creation_input_tokens ?? 0,
       conversationId,
-      costMicros: estimateCostMicros(usage),
+      costMicros: estimateCostMicros(usage, model),
       inputTokens: usage.input_tokens,
-      model: ASSISTANT_MODEL,
+      model,
       organizationId,
       outputTokens: usage.output_tokens,
       userId,
@@ -300,6 +307,7 @@ export async function buildDraftCard({
 
 const DRAFT_TOOLS = new Set(["draft_document", "revise_draft"]);
 const ACTION_TOOLS = new Set(["record_payment", "resend_document"]);
+const SETUP_TOOLS = new Set(["set_default_template", "create_workflow"]);
 
 function parseToolResult(content: unknown): unknown {
   const text =
@@ -361,6 +369,26 @@ export async function buildChatItems({
                   userId,
                 });
                 return card ? { card, id: itemId, kind: "action" } : null;
+              },
+            });
+            items.push(null as unknown as ChatItem);
+          }
+        }
+        if (!block.is_error && name && SETUP_TOOLS.has(name)) {
+          const data = parseToolResult(block.content) as {
+            actionId?: string;
+          } | null;
+          const actionId = data?.actionId;
+          if (actionId) {
+            cards.push({
+              index: items.length,
+              resolve: async () => {
+                const card = await buildSetupCard({
+                  actionId,
+                  organizationId,
+                  userId,
+                });
+                return card ? { card, id: itemId, kind: "setup" } : null;
               },
             });
             items.push(null as unknown as ChatItem);

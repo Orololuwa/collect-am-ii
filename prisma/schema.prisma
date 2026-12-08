@@ -29,6 +29,7 @@ model UserAccount {
   assistantPendingActions   AssistantPendingAction[]
   assistantConversations    AssistantConversation[]
   assistantUsage            AssistantUsage[]
+  businessDocuments         BusinessDocument[]
 }
 
 model Organization {
@@ -69,6 +70,7 @@ model Organization {
   assistantPendingActions     AssistantPendingAction[]
   assistantConversations      AssistantConversation[]
   assistantUsage              AssistantUsage[]
+  businessDocuments           BusinessDocument[]
 }
 
 /// The workflow editor's views: a list of steps, or a canvas of who acts when.
@@ -866,6 +868,10 @@ enum AssistantActionKind {
   recordPayment
   /// Emails a sent document to the customer again.
   resendDocument
+  /// Makes a template the organization's default for its type.
+  setDefaultTemplate
+  /// Creates a workflow from one of the built-in samples.
+  createWorkflow
 }
 
 enum AssistantActionStatus {
@@ -974,6 +980,28 @@ model AssistantUsage {
   cacheWriteTokens Int
   /// Estimated at list price, in millionths of a US dollar.
   costMicros       Int
+
+  @@index([organizationId, createdAt])
+}
+
+/// A price list, policy or terms document a business uploads for the
+/// assistant to read. Only the extracted text is kept.
+model BusinessDocument {
+  id             String       @id @default(cuid(2))
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  uploadedById   String?
+  uploadedBy     UserAccount? @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
+  title          String
+  fileName       String
+  mimeType       String
+  sizeBytes      Int
+  /// PDFs: 0 for text files.
+  pageCount      Int          @default(0)
+  /// The document's text; PDFs keep "[Page N]" markers between pages.
+  text           String
 
   @@index([organizationId, createdAt])
 }

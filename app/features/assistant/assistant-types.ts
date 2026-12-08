@@ -84,6 +84,34 @@ export type ActionCard = {
   receiptNumber: string | null;
 };
 
+/**
+ * A change to how the business works that waits for the member: making a
+ * template the default, or creating a workflow from a sample.
+ */
+export type SetupCard = {
+  actionId: string;
+  kind: "setDefaultTemplate" | "createWorkflow";
+  status: "pending" | "done" | "cancelled" | "expired" | "unavailable";
+  payloadHash: string;
+  template: {
+    id: string;
+    name: string;
+    typeLabel: string;
+    /** The current default it takes over from. */
+    replaces: string | null;
+  } | null;
+  workflow: {
+    sampleKey: string;
+    /** A custom name; the sample's own (translated) name when null. */
+    name: string | null;
+    /** Document types and step kinds, in order. */
+    steps: string[];
+    paymentTermsDays: number | null;
+    /** Set once it's been created. */
+    createdId: string | null;
+  } | null;
+};
+
 /** An issued document to download or share, from a deal. */
 export type DocumentCard = {
   dealId: string;
@@ -108,7 +136,8 @@ export type ChatItem =
   | { kind: "tool"; id: string; name: string; status: ToolStatus }
   | { kind: "draft"; id: string; card: DraftCard }
   | { kind: "action"; id: string; card: ActionCard }
-  | { kind: "document"; id: string; card: DocumentCard };
+  | { kind: "document"; id: string; card: DocumentCard }
+  | { kind: "setup"; id: string; card: SetupCard };
 
 /**
  * Why a turn stopped early. `refused`: declined for safety reasons.
@@ -124,6 +153,7 @@ export type AssistantEvent =
   | { type: "draft"; id: string; card: DraftCard }
   | { type: "action"; id: string; card: ActionCard }
   | { type: "document"; id: string; card: DocumentCard }
+  | { type: "setup"; id: string; card: SetupCard }
   | { type: "error"; code: AssistantErrorCode }
   | { type: "done" };
 
