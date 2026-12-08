@@ -3,6 +3,7 @@ import { data, href } from "react-router";
 import type { Route } from "./+types/actions.$actionId.confirm";
 import type { AssistantActionResult } from "~/features/assistant/assistant-actions.server";
 import { confirmAssistantAction } from "~/features/assistant/assistant-actions.server";
+import { AssistantToolError } from "~/features/assistant/assistant-tool";
 import type { ConfirmRefusal } from "~/features/assistant/pending-actions.server";
 import { DealTransitionError } from "~/features/deals/deal-engine.server";
 import { getInstance } from "~/features/localization/i18next-middleware.server";
@@ -36,14 +37,16 @@ export async function action({ request, params, context }: Route.ActionArgs) {
     );
   }
 
+  const i18n = getInstance(context);
   try {
     const outcome = await confirmAssistantAction({
       actionId: params.actionId,
       delivery,
       email: {
-        appName: getInstance(context).t("translation:appName"),
+        appName: i18n.t("translation:appName"),
         replyTo: user.email,
       },
+      translateWorkflow: (key) => i18n.t(key as never, { ns: "workflows" }),
       organizationId: organization.id,
       payloadHash,
       userId: user.id,
@@ -58,10 +61,13 @@ export async function action({ request, params, context }: Route.ActionArgs) {
     return data(
       {
         alreadyConfirmed: outcome.alreadyConfirmed,
-        dealUrl: href("/organizations/:organizationSlug/deals/:dealId", {
-          dealId: result.dealId,
-          organizationSlug: params.organizationSlug,
-        }),
+        dealUrl:
+          "dealId" in result
+            ? href("/organizations/:organizationSlug/deals/:dealId", {
+                dealId: result.dealId,
+                organizationSlug: params.organizationSlug,
+              })
+            : null,
         ok: true as const,
         ...result,
       },
@@ -70,7 +76,10 @@ export async function action({ request, params, context }: Route.ActionArgs) {
   } catch (error) {
     // E.g. the customer or workflow was archived since the draft was made.
     // The draft is still pending, so the assistant can revise it.
-    if (error instanceof DealTransitionError) {
+    if (
+      error instanceof DealTransitionError ||
+      error instanceof AssistantToolError
+    ) {
       return data(
         { error: error.code, ok: false as const },
         { headers, status: 409 },

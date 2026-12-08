@@ -17,6 +17,7 @@ import {
   streamAssistantReply,
 } from "./assistant-model.server";
 import { describePageContext, systemPrompt } from "./assistant-prompt.server";
+import { buildSetupCard } from "./assistant-setup.server";
 import {
   assistantToolDefinitions,
   runAssistantTool,
@@ -34,6 +35,7 @@ export type { AssistantEvent } from "./assistant-types";
 
 const DRAFT_TOOLS = new Set(["draft_document", "revise_draft"]);
 const ACTION_TOOLS = new Set(["record_payment", "resend_document"]);
+const SETUP_TOOLS = new Set(["set_default_template", "create_workflow"]);
 
 /** Retries for a reply whose tool input couldn't be parsed or was cut off. */
 const MAX_STREAM_RETRIES = 2;
@@ -193,6 +195,11 @@ export async function runAssistantTurn({
         const { actionId } = result.data as { actionId: string };
         const card = await buildActionCard({ ...context, actionId });
         if (card) emit({ card, id: toolUse.id, type: "action" });
+      }
+      if (result.ok && SETUP_TOOLS.has(toolUse.name)) {
+        const { actionId } = result.data as { actionId: string };
+        const card = await buildSetupCard({ ...context, actionId });
+        if (card) emit({ card, id: toolUse.id, type: "setup" });
       }
       if (result.ok && toolUse.name === "share_document") {
         emit({

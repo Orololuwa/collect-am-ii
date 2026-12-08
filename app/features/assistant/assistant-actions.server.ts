@@ -16,6 +16,15 @@ import {
   resolveSendDocumentPayload,
 } from "./assistant-drafts.server";
 import { updateNote } from "./assistant-prompt.server";
+import type {
+  CreateWorkflowResult,
+  SetDefaultTemplateResult,
+  WorkflowTranslate,
+} from "./assistant-setup.server";
+import {
+  executeCreateWorkflow,
+  executeSetDefaultTemplate,
+} from "./assistant-setup.server";
 import type { AssistantToolContext } from "./assistant-tool";
 import { AssistantToolError } from "./assistant-tool";
 import type { ActionCard, DocumentDelivery } from "./assistant-types";
@@ -193,7 +202,9 @@ export type ResendDocumentResult = {
 export type AssistantActionResult =
   | SendDocumentResult
   | RecordPaymentResult
-  | ResendDocumentResult;
+  | ResendDocumentResult
+  | SetDefaultTemplateResult
+  | CreateWorkflowResult;
 
 type RecordPaymentPayload = {
   dealId: string;
@@ -347,12 +358,15 @@ export async function confirmAssistantAction({
   payloadHash,
   email,
   delivery = "email",
+  translateWorkflow,
 }: AssistantToolContext & {
   actionId: string;
   payloadHash: string;
   email: Email;
   /** For drafts only: email it, or issue it for the member to download. */
   delivery?: DocumentDelivery;
+  /** Names a new workflow's steps in the member's language. */
+  translateWorkflow?: WorkflowTranslate;
 }): Promise<ConfirmOutcome> {
   const context = { organizationId, userId };
   return await confirmPendingAction({
@@ -364,6 +378,14 @@ export async function confirmAssistantAction({
           return await executeRecordPayment(action, context, email);
         case "resendDocument":
           return await executeResendDocument(action, context, email);
+        case "setDefaultTemplate":
+          return await executeSetDefaultTemplate(action, context);
+        case "createWorkflow":
+          return await executeCreateWorkflow(
+            action,
+            context,
+            translateWorkflow,
+          );
       }
     },
     id: actionId,
@@ -456,7 +478,12 @@ export async function buildActionCard({
     organizationId,
     userId,
   });
-  if (!action || action.kind === "sendDocument") return null;
+  if (
+    !action ||
+    (action.kind !== "recordPayment" && action.kind !== "resendDocument")
+  ) {
+    return null;
+  }
   const { dealId } = action.payload as { dealId: string };
   const deal = await prisma.deal.findFirst({
     include: { customer: { select: { email: true, name: true } } },

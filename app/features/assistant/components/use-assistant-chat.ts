@@ -7,6 +7,7 @@ import type {
   ChatItem,
   DraftCard,
   PageContext,
+  SetupCard,
 } from "../assistant-types";
 
 /** Errors that end a turn early, shown as a line in the chat. */
@@ -188,6 +189,12 @@ export function useAssistantChat({
             { card: event.card, id: `document-${event.id}`, kind: "document" },
           ]);
           return;
+        case "setup":
+          setEntries((current) => [
+            ...current,
+            { card: event.card, id: `setup-${event.id}`, kind: "setup" },
+          ]);
+          return;
         case "error":
           setEntries((current) => [
             ...current,
@@ -289,6 +296,16 @@ export function useAssistantChat({
     );
   }, []);
 
+  const updateSetupCard = useCallback((entryId: string, card: SetupCard) => {
+    setEntries((current) =>
+      current.map((entry) =>
+        entry.id === entryId && entry.kind === "setup"
+          ? { ...entry, card }
+          : entry,
+      ),
+    );
+  }, []);
+
   return {
     conversationId,
     entries,
@@ -298,5 +315,6 @@ export function useAssistantChat({
     streaming,
     updateActionCard,
     updateCard,
+    updateSetupCard,
   };
 }

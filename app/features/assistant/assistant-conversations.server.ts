@@ -12,6 +12,7 @@ import type {
   AssistantReply,
 } from "./assistant-model.server";
 import { estimateCostMicros } from "./assistant-model.server";
+import { buildSetupCard } from "./assistant-setup.server";
 import type {
   ChatItem,
   DocumentCard,
@@ -306,6 +307,7 @@ export async function buildDraftCard({
 
 const DRAFT_TOOLS = new Set(["draft_document", "revise_draft"]);
 const ACTION_TOOLS = new Set(["record_payment", "resend_document"]);
+const SETUP_TOOLS = new Set(["set_default_template", "create_workflow"]);
 
 function parseToolResult(content: unknown): unknown {
   const text =
@@ -367,6 +369,26 @@ export async function buildChatItems({
                   userId,
                 });
                 return card ? { card, id: itemId, kind: "action" } : null;
+              },
+            });
+            items.push(null as unknown as ChatItem);
+          }
+        }
+        if (!block.is_error && name && SETUP_TOOLS.has(name)) {
+          const data = parseToolResult(block.content) as {
+            actionId?: string;
+          } | null;
+          const actionId = data?.actionId;
+          if (actionId) {
+            cards.push({
+              index: items.length,
+              resolve: async () => {
+                const card = await buildSetupCard({
+                  actionId,
+                  organizationId,
+                  userId,
+                });
+                return card ? { card, id: itemId, kind: "setup" } : null;
               },
             });
             items.push(null as unknown as ChatItem);

@@ -11,8 +11,20 @@ import {
   getDealForAssistant,
   listDealsForAssistant,
 } from "./assistant-deals.server";
+import {
+  listBusinessDocuments,
+  readBusinessDocument,
+  searchBusinessDocuments,
+} from "./assistant-documents.server";
 import { draftInputSchema } from "./assistant-drafts.server";
 import type { AssistantToolDefinition } from "./assistant-model.server";
+import {
+  createTemplateFromDesign,
+  draftCreateWorkflow,
+  draftSetDefaultTemplate,
+  listTemplateDesigns,
+  listWorkflowSamples,
+} from "./assistant-setup.server";
 import type { AssistantTool, AssistantToolContext } from "./assistant-tool";
 import {
   AssistantToolError,
@@ -26,6 +38,7 @@ import {
   minorUnitsToMajorString,
 } from "~/features/products/products-format";
 import { COMMON_CURRENCIES } from "~/features/templates/shared/common-currencies";
+import { WORKFLOW_SAMPLE_KEYS } from "~/features/workflows/workflow-samples";
 import type { Customer, Product, TemplateType } from "~/generated/client";
 import { prisma } from "~/utils/database.server";
 
@@ -446,6 +459,106 @@ const resendDocument = defineAssistantTool({
   run: async (input, context) => await draftResendDocument(input, context),
 });
 
+const listTemplateDesignsTool = defineAssistantTool({
+  description:
+    "Lists the built-in designs a new template of a type can start from, for create_template.",
+  effect: "read",
+  input: z.object({ type: z.enum(DOCUMENT_TYPES) }),
+  name: "list_template_designs",
+  run: async ({ type }) => ({ designs: listTemplateDesigns(type) }),
+});
+
+const createTemplate = defineAssistantTool({
+  description:
+    "Creates a template of a type from a built-in design (the first one when designId is left out). The business's first template of a type becomes its default. Tell the member it was added; they can restyle it on the Templates page.",
+  effect: "write",
+  input: z.object({
+    designId: z.string().min(1).optional(),
+    name: z.string().trim().min(1).max(120).optional(),
+    type: z.enum(DOCUMENT_TYPES),
+  }),
+  name: "create_template",
+  run: async ({ type, designId, name }, { organizationId }) =>
+    await createTemplateFromDesign({ designId, name, organizationId, type }),
+});
+
+const setDefaultTemplate = defineAssistantTool({
+  description:
+    "Prepares making a template the default for its type, so every future deal uses it unless its workflow step picks another. Nothing changes until the member confirms on the card.",
+  effect: "draft",
+  input: z.object({ templateId: z.string().min(1) }),
+  name: "set_default_template",
+  run: async (input, context) => await draftSetDefaultTemplate(input, context),
+});
+
+const listWorkflowSamplesTool = defineAssistantTool({
+  description:
+    'Lists the built-in workflow samples with their steps, e.g. "Simple invoice" (invoice, payment, receipt) or "Freelance or consulting job" (quote, invoice, payment, receipt). Use it when no existing workflow fits what the member wants to send.',
+  effect: "read",
+  input: z.object({}),
+  name: "list_workflow_samples",
+  run: async () => ({ samples: listWorkflowSamples() }),
+});
+
+const createWorkflow = defineAssistantTool({
+  description:
+    "Prepares creating a workflow from a built-in sample. Nothing is created until the member confirms on the card; a [CollectAm update] then gives its id, and you can draft with it. paymentTermsDays sets when the first invoice is due (null for no due date).",
+  effect: "draft",
+  input: z.object({
+    name: z.string().trim().min(1).max(120).optional(),
+    paymentTermsDays: z.number().int().min(0).max(365).nullable().optional(),
+    sampleKey: z.enum(WORKFLOW_SAMPLE_KEYS as [string, ...string[]]),
+  }),
+  name: "create_workflow",
+  run: async (input, context) => await draftCreateWorkflow(input, context),
+});
+
+const listDocuments = defineAssistantTool({
+  description:
+    "Lists the documents the business uploaded for you (price lists, terms, policies): title, file name and size.",
+  effect: "read",
+  input: z.object({}),
+  name: "list_documents",
+  run: async (_input, { organizationId }) => ({
+    documents: (await listBusinessDocuments(organizationId)).map(
+      (document) => ({
+        characters: document.characters,
+        fileName: document.fileName,
+        id: document.id,
+        pages: document.pageCount,
+        title: document.title,
+        uploaded: document.createdAt.toISOString().slice(0, 10),
+      }),
+    ),
+  }),
+});
+
+const searchDocuments = defineAssistantTool({
+  description:
+    "Searches the business's uploaded documents for passages about something (a price, a policy, terms) and returns the best matches with their document, page and offset. Use specific words. Quote what you use and name the document (and page, if given).",
+  effect: "read",
+  input: z.object({
+    limit: z.number().int().min(1).max(10).optional().default(5),
+    query: z.string().trim().min(1).max(200),
+  }),
+  name: "search_documents",
+  run: async ({ query, limit }, { organizationId }) =>
+    await searchBusinessDocuments({ limit, organizationId, query }),
+});
+
+const readDocument = defineAssistantTool({
+  description:
+    "Reads part of an uploaded document, starting at offset (from search_documents, or 0 for the start). Returns about 8,000 characters and the offset to continue from.",
+  effect: "read",
+  input: z.object({
+    documentId: z.string().min(1),
+    offset: z.number().int().min(0).optional().default(0),
+  }),
+  name: "read_document",
+  run: async ({ documentId, offset }, { organizationId }) =>
+    await readBusinessDocument({ documentId, offset, organizationId }),
+});
+
 /** Every tool the assistant can call, in the order it's shown them. */
 export const ASSISTANT_TOOLS: readonly AssistantTool[] = [
   findCustomers,
@@ -462,6 +575,14 @@ export const ASSISTANT_TOOLS: readonly AssistantTool[] = [
   shareDocument,
   recordPayment,
   resendDocument,
+  listTemplateDesignsTool,
+  createTemplate,
+  setDefaultTemplate,
+  listWorkflowSamplesTool,
+  createWorkflow,
+  listDocuments,
+  searchDocuments,
+  readDocument,
 ];
 
 const TOOLS_BY_NAME = new Map(ASSISTANT_TOOLS.map((tool) => [tool.name, tool]));

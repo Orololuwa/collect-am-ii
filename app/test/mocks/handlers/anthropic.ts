@@ -63,9 +63,23 @@ function toolUse(name: string, input: unknown): Block {
   return { id: `toolu_${createId()}`, input, name, type: "tool_use" };
 }
 
-type Intent = "owing" | "payment" | "resend" | "share" | "templates" | "draft";
+type Intent =
+  | "owing"
+  | "payment"
+  | "resend"
+  | "share"
+  | "templates"
+  | "defaultTemplate"
+  | "createWorkflow"
+  | "documents"
+  | "draft";
 
 function intentOf(text: string): Intent {
+  if (/refund|polic|terms|warranty/i.test(text)) return "documents";
+  if (/default/i.test(text) && /template/i.test(text)) return "defaultTemplate";
+  if (/workflow/i.test(text) && /create|new|add|set up/i.test(text)) {
+    return "createWorkflow";
+  }
   if (/\bowe|outstanding/i.test(text)) return "owing";
   if (/\bpaid\b|payment|transfer/i.test(text)) return "payment";
   if (/resend|send .* again/i.test(text)) return "resend";
@@ -98,6 +112,18 @@ function scriptReply(messages: Message[]): Block[] {
   const intent = intentOf(userText ?? "");
   if (results.length === 0) {
     const text = userText ?? "";
+    if (intent === "documents") {
+      return [
+        { text: "(Mock reply) Let me check your documents.", type: "text" },
+        toolUse("search_documents", { query: text }),
+      ];
+    }
+    if (intent === "defaultTemplate") {
+      return [toolUse("list_templates", {})];
+    }
+    if (intent === "createWorkflow") {
+      return [toolUse("list_workflow_samples", {})];
+    }
     if (intent === "templates") {
       return [
         { text: "(Mock reply) Let me check your templates.", type: "text" },
@@ -149,7 +175,49 @@ function scriptReply(messages: Message[]): Block[] {
     ]),
   );
 
+  const found = byName.get("search_documents");
+  if (found) {
+    const [best] = (found.data.results ?? []) as {
+      title: string;
+      page: number | null;
+      text: string;
+    }[];
+    return [
+      {
+        text: best
+          ? `(Mock reply) From "${best.title}"${best.page ? `, page ${best.page}` : ""}: ${best.text.slice(0, 160)}`
+          : "(Mock reply) Your documents don't cover that.",
+        type: "text",
+      },
+    ];
+  }
+  if (intent === "createWorkflow" && byName.get("list_workflow_samples")) {
+    return [
+      toolUse("create_workflow", {
+        paymentTermsDays: null,
+        sampleKey: "simpleInvoice",
+      }),
+    ];
+  }
+  if (intent === "defaultTemplate" && byName.get("list_templates")) {
+    const templates = (byName.get("list_templates")?.data.templates ?? []) as {
+      id: string;
+      isDefault: boolean;
+    }[];
+    const candidate = templates.find((template) => !template.isDefault);
+    return candidate
+      ? [toolUse("set_default_template", { templateId: candidate.id })]
+      : [
+          {
+            text: "(Mock reply) There's no other template to make the default.",
+            type: "text",
+          },
+        ];
+  }
+
   const finished =
+    byName.get("set_default_template") ??
+    byName.get("create_workflow") ??
     byName.get("record_payment") ??
     byName.get("resend_document") ??
     byName.get("share_document");

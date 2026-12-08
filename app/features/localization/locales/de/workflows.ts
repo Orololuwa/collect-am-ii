@@ -216,6 +216,11 @@ export default {
   newPageTitle: "Neuer Workflow",
   pageTitle: "Workflows",
   samples: {
+    simpleInvoice: {
+      description:
+        "Sofort abrechnen, bezahlt werden, Quittung senden. Für einmalige Verkäufe und Leistungen, die kein Angebot vorab brauchen.",
+      name: "Einfache Rechnung",
+    },
     eventCentreBooking: {
       description:
         "Für Säle und Eventlocations: ein Angebot, dann die Buchungsrechnung mit der erstattbaren Kaution als Position. Nach der Veranstaltung rechnest du die Kaution ab und behältst bei Schäden etwas ein.",

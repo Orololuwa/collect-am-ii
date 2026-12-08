@@ -14,6 +14,7 @@ import type { PageContext, ToolStatus } from "../assistant-types";
 import { ActionCard } from "./action-card";
 import { DocumentCard } from "./document-card";
 import { DraftCard } from "./draft-card";
+import { SetupCard } from "./setup-card";
 import type { ChatEntry } from "./use-assistant-chat";
 import { useAssistantChat } from "./use-assistant-chat";
 import { Button } from "~/components/ui/button";
@@ -26,15 +27,23 @@ const KNOWN_TOOLS = [
   "create_customer",
   "create_product",
   "draft_document",
+  "create_template",
+  "create_workflow",
   "find_customers",
   "get_deal",
   "list_deals",
+  "list_documents",
+  "list_template_designs",
   "list_templates",
+  "list_workflow_samples",
   "list_workflows",
+  "read_document",
   "record_payment",
   "resend_document",
   "revise_draft",
+  "search_documents",
   "search_products",
+  "set_default_template",
   "share_document",
   "update_customer",
 ] as const;
@@ -84,6 +93,7 @@ function EmptyState({
     t("suggestions.invoice"),
     t("suggestions.owing"),
     t("suggestions.quote"),
+    t("suggestions.documents"),
     t("suggestions.templates"),
     t("suggestions.workflows"),
   ];
@@ -234,6 +244,15 @@ export function AssistantChat({
                 <DocumentCard
                   card={entry.card}
                   key={entry.id}
+                  organizationSlug={organizationSlug}
+                />
+              );
+            case "setup":
+              return (
+                <SetupCard
+                  card={entry.card}
+                  key={entry.id}
+                  onCardChange={(card) => chat.updateSetupCard(entry.id, card)}
                   organizationSlug={organizationSlug}
                 />
               );
