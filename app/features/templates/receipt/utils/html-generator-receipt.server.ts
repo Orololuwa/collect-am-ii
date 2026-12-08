@@ -4,6 +4,7 @@ import {
   getSectionColorPalette,
   resolveStyleColors,
 } from "../../shared/utils/color-resolver";
+import { logoStyleAttribute } from "../../shared/utils/logo-size";
 
 function escapeHtml(text: string): string {
   const map: Record<string, string> = {
@@ -56,7 +57,7 @@ function renderReceiptSectionToHTML(
         <section class="section-receipt-header" style="${inlineStyles}">
           <div class="receipt-header-content">
             <div class="receipt-store-info">
-              ${logoUrl ? `<img src="${escapeHtml(logoUrl)}" alt="Store Logo" class="receipt-store-logo" loading="eager" />` : ""}
+              ${logoUrl ? `<img src="${escapeHtml(logoUrl)}" alt="Store Logo" class="receipt-store-logo"${logoStyleAttribute(section.data.logoHeight)} loading="eager" />` : ""}
               <h1 class="receipt-store-name">${escapeHtml(String(section.data.storeName || ""))}</h1>
               ${section.data.storeAddress ? `<div class="receipt-store-address">${escapeHtml(String(section.data.storeAddress)).replace(/\n/g, "<br>")}</div>` : ""}
               ${section.data.storeEmail ? `<div class="receipt-store-contact">${escapeHtml(String(section.data.storeEmail))}</div>` : ""}

@@ -19,6 +19,7 @@ import {
   recalculateFooterFromItems,
 } from "../utils/calculations";
 import { CurrencyInput, NumberInput, QuantityInput } from "./number-input";
+import { LogoSizeControl } from "./resizable-logo";
 import { SectionColorPaletteEditor } from "./section-color-palette-editor";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
@@ -1173,6 +1174,13 @@ export function PropertiesPanel() {
                   />
                 </div>
               )}
+              {Boolean(section.data.companyLogo) && (
+                <LogoSizeControl
+                  id="logoHeight"
+                  onChange={(height) => updateData("logoHeight", height)}
+                  value={section.data.logoHeight}
+                />
+              )}
             </div>
             <div>
               <Label className="text-xs" htmlFor="companyName">
@@ -2063,6 +2071,13 @@ export function PropertiesPanel() {
                   />
                 </div>
               )}
+              {Boolean(section.data.companyLogo) && (
+                <LogoSizeControl
+                  id="logoHeight"
+                  onChange={(height) => updateData("logoHeight", height)}
+                  value={section.data.logoHeight}
+                />
+              )}
             </div>
             <div>
               <Label className="text-xs" htmlFor="companyName">
@@ -2225,6 +2240,13 @@ export function PropertiesPanel() {
                     src={String(section.data.companyLogo)}
                   />
                 </div>
+              )}
+              {Boolean(section.data.companyLogo) && (
+                <LogoSizeControl
+                  id="logoHeight"
+                  onChange={(height) => updateData("logoHeight", height)}
+                  value={section.data.logoHeight}
+                />
               )}
             </div>
             <div>
@@ -2389,6 +2411,13 @@ export function PropertiesPanel() {
                   />
                 </div>
               )}
+              {Boolean(section.data.companyLogo) && (
+                <LogoSizeControl
+                  id="logoHeight"
+                  onChange={(height) => updateData("logoHeight", height)}
+                  value={section.data.logoHeight}
+                />
+              )}
             </div>
             <div>
               <Label className="text-xs" htmlFor="companyName">
@@ -2551,6 +2580,13 @@ export function PropertiesPanel() {
                   />
                 </div>
               )}
+              {Boolean(section.data.companyLogo) && (
+                <LogoSizeControl
+                  id="logoHeight"
+                  onChange={(height) => updateData("logoHeight", height)}
+                  value={section.data.logoHeight}
+                />
+              )}
             </div>
             <div>
               <Label className="text-xs" htmlFor="companyName">
@@ -2701,6 +2737,13 @@ export function PropertiesPanel() {
                   />
                 </div>
               )}
+              {Boolean(section.data.companyLogo) && (
+                <LogoSizeControl
+                  id="logoHeight"
+                  onChange={(height) => updateData("logoHeight", height)}
+                  value={section.data.logoHeight}
+                />
+              )}
             </div>
             <div>
               <Label className="text-xs" htmlFor="companyName">
@@ -2844,6 +2887,13 @@ export function PropertiesPanel() {
                   />
                 </div>
               )}
+              {Boolean(section.data.companyLogo) && (
+                <LogoSizeControl
+                  id="logoHeight"
+                  onChange={(height) => updateData("logoHeight", height)}
+                  value={section.data.logoHeight}
+                />
+              )}
             </div>
             <div>
               <Label className="text-xs" htmlFor="companyName">
@@ -2980,6 +3030,13 @@ export function PropertiesPanel() {
                     src={String(section.data.companyLogo)}
                   />
                 </div>
+              )}
+              {Boolean(section.data.companyLogo) && (
+                <LogoSizeControl
+                  id="logoHeight"
+                  onChange={(height) => updateData("logoHeight", height)}
+                  value={section.data.logoHeight}
+                />
               )}
             </div>
             <div>
@@ -3346,6 +3403,13 @@ export function PropertiesPanel() {
                     src={String(section.data.storeLogo)}
                   />
                 </div>
+              )}
+              {Boolean(section.data.storeLogo) && (
+                <LogoSizeControl
+                  id="logoHeight"
+                  onChange={(height) => updateData("logoHeight", height)}
+                  value={section.data.logoHeight}
+                />
               )}
             </div>
             <div>

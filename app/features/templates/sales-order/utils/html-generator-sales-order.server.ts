@@ -4,6 +4,7 @@ import {
   getSectionColorPalette,
   resolveStyleColors,
 } from "../../shared/utils/color-resolver";
+import { logoStyleAttribute } from "../../shared/utils/logo-size";
 import { sanitizeQuillHtml } from "../../shared/utils/sanitize-quill-html.server";
 
 function escapeHtml(text: string): string {
@@ -55,7 +56,7 @@ function renderSalesOrderSectionToHTML(
         <section class="section-so-header" style="${inlineStyles}">
           <div class="so-header-content">
             <div class="so-company-info">
-              ${logoUrl ? `<img src="${escapeHtml(logoUrl)}" alt="Company Logo" class="so-company-logo" loading="eager" />` : ""}
+              ${logoUrl ? `<img src="${escapeHtml(logoUrl)}" alt="Company Logo" class="so-company-logo"${logoStyleAttribute(section.data.logoHeight)} loading="eager" />` : ""}
               <h1 class="so-company-name">${escapeHtml(String(section.data.companyName || ""))}</h1>
               ${section.data.companyAddress ? `<div class="so-company-address">${escapeHtml(String(section.data.companyAddress)).replace(/\n/g, "<br>")}</div>` : ""}
               ${section.data.companyEmail ? `<div class="so-company-contact">${escapeHtml(String(section.data.companyEmail))}</div>` : ""}
