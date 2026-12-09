@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next";
 import { data, Form, href, Link, useNavigation } from "react-router";
 
 import type { Route } from "./+types/forms.$sourceId";
+import { StickyActionBar } from "~/components/sticky-action-bar";
 import { Button } from "~/components/ui/button";
 import {
   Card,
@@ -327,7 +328,7 @@ export default function BookingFormRoute({
           ) : null}
         </Card>
 
-        <div className="flex flex-wrap items-center gap-3">
+        <StickyActionBar>
           <Button disabled={saving} type="submit">
             {saving ? <Spinner /> : null}
             {saving ? t("saving") : t("save")}
@@ -337,7 +338,7 @@ export default function BookingFormRoute({
               {t("reload")}
             </p>
           ) : null}
-        </div>
+        </StickyActionBar>
       </Form>
 
       <Card>

@@ -5,6 +5,7 @@ import {
   HandshakeIcon,
   LayoutDashboardIcon,
   PackageIcon,
+  ScrollTextIcon,
   SettingsIcon,
   ShoppingCartIcon,
   SparklesIcon,
@@ -105,6 +106,13 @@ export function AppSidebar({
               icon: HandshakeIcon,
               title: t("app.deals"),
               url: href("/organizations/:organizationSlug/deals", {
+                organizationSlug,
+              }),
+            },
+            {
+              icon: ScrollTextIcon,
+              title: t("app.terms"),
+              url: href("/organizations/:organizationSlug/terms", {
                 organizationSlug,
               }),
             },

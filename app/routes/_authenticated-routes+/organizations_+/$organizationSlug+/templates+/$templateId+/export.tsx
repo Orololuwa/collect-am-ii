@@ -7,6 +7,7 @@ import { retrieveTemplateFromDatabaseById } from "~/features/templates/shared/te
 import { generateExportHTML } from "~/features/templates/shared/utils/html-generator.server";
 import { mergeDataIntoTemplate } from "~/features/templates/shared/utils/merge-template-data.server";
 import { generatePDF } from "~/features/templates/shared/utils/pdf-generator.server";
+import { contentDisposition } from "~/utils/content-disposition.server";
 import { validateJson } from "~/utils/validate-json.server";
 
 const exportSchema = z.object({
@@ -68,7 +69,10 @@ export async function action({ request, context, params }: Route.ActionArgs) {
 
     return new Response(pdfBuffer as unknown as BodyInit, {
       headers: {
-        "Content-Disposition": `attachment; filename="${template.name || "template"}.pdf"`,
+        "Content-Disposition": contentDisposition(
+          "attachment",
+          `${template.name || "template"}.pdf`,
+        ),
         "Content-Type": "application/pdf",
         ...Object.fromEntries(headers),
       },

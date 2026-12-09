@@ -2,6 +2,7 @@ import type { Template } from "../types";
 import { generateExportHTML } from "./html-generator.server";
 import { mergeDataIntoTemplate } from "./merge-template-data.server";
 import { generatePDF } from "./pdf-generator.server";
+import { contentDisposition } from "~/utils/content-disposition.server";
 
 export type ExportResponseFormat = "json" | "pdf";
 
@@ -68,7 +69,7 @@ export async function handleExportRequest(
     return {
       response: new Response(pdfBuffer as unknown as BodyInit, {
         headers: {
-          "Content-Disposition": `attachment; filename="${filename}"`,
+          "Content-Disposition": contentDisposition("attachment", filename),
           "Content-Type": "application/pdf",
         },
       }),

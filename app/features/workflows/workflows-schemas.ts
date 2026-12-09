@@ -32,6 +32,7 @@ export const workflowStepSchema = z.object({
   negotiable: z.boolean().optional().default(false),
   requestsPurchaseOrder: z.boolean().optional().default(false),
   templateId: z.string().min(1).nullable(),
+  termsId: z.string().min(1).nullable().optional().default(null),
   validityDays: optionalDays,
 });
 

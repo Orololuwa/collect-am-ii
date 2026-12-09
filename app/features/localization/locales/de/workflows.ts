@@ -122,6 +122,12 @@ export default {
     negotiable: "Verhandeln erlauben",
     negotiableHint:
       "Die Kundschaft kann eigene Mengen, Preise, Steuern und Rabatte vorschlagen. Du nimmst die Vorschläge an oder lehnst sie ab.",
+    terms: "Geschäftsbedingungen",
+    noTerms: "Keine",
+    termsHint:
+      "Kunden akzeptieren sie per Häkchen mit diesem Dokument und erhalten eine Kopie per E-Mail.",
+    manageTerms: "AGB verwalten",
+    writeTerms: "AGB schreiben",
     requestsPurchaseOrder: "Nach ihrer Bestellung fragen",
     requestsPurchaseOrderHint:
       "Beim Annehmen gibt die Kundschaft ihre Bestellnummer an und kann ihre Bestellung als Datei anhängen. Spätere Dokumente zeigen die Nummer.",
@@ -182,6 +188,7 @@ export default {
       "Eine Zahlung braucht davor ein Dokument mit Preisen (seit der letzten Zahlung).",
     receiptMustFollowPayment:
       "Eine Quittung muss direkt auf eine Zahlung folgen.",
+    termsNotFound: "Diese AGB gibt es nicht mehr. Wähle andere oder keine.",
     templateNotFound:
       "Diese Vorlage ist nicht mehr verfügbar. Wähle eine andere.",
     tooFewSteps: "Füge mindestens einen Schritt hinzu.",

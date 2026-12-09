@@ -3,21 +3,19 @@
   "configurations": [
     {
       "name": "dev",
-      "runtimeExecutable": "npx",
-      "runtimeArgs": ["react-router", "dev", "--port", "3001", "--strictPort"],
+      "runtimeExecutable": "bash",
+      "runtimeArgs": [
+        "-c",
+        ". \"$HOME/.nvm/nvm.sh\" && nvm use 22 >/dev/null && npx react-router dev --port 3001 --strictPort"
+      ],
       "port": 3001
     },
     {
       "name": "dev-mocks",
-      "runtimeExecutable": "env",
+      "runtimeExecutable": "bash",
       "runtimeArgs": [
-        "MOCKS=true",
-        "npx",
-        "react-router",
-        "dev",
-        "--port",
-        "3001",
-        "--strictPort"
+        "-c",
+        ". \"$HOME/.nvm/nvm.sh\" && nvm use 22 >/dev/null && MOCKS=true npx react-router dev --port 3001 --strictPort"
       ],
       "port": 3001
     }

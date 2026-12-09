@@ -22,6 +22,7 @@ const documentStep = (
   requestsPurchaseOrder: false,
   requiresAcceptance: true,
   templateId: null,
+  termsId: null,
   validityDays: 30,
   ...overrides,
 });

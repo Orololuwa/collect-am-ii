@@ -13,6 +13,7 @@ import onboarding from "./onboarding";
 import organizations from "./organizations";
 import products from "./products";
 import settings from "./settings";
+import terms from "./terms";
 import translation from "./translation";
 import userAuthentication from "./user-authentication";
 import workflows from "./workflows";
@@ -33,6 +34,7 @@ export default {
   organizations,
   products,
   settings,
+  terms,
   translation,
   userAuthentication,
   workflows,

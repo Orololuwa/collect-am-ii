@@ -8,6 +8,7 @@ import { Button } from "~/components/ui/button";
 import { getConfiguredPaymentProviders } from "~/features/deals/deal-payments.server";
 import { getInstance } from "~/features/localization/i18next-middleware.server";
 import { organizationMembershipContext } from "~/features/organizations/organizations-middleware.server";
+import { retrieveTermsList } from "~/features/terms/terms-model.server";
 import { WorkflowEditor } from "~/features/workflows/components/workflow-editor";
 import type {
   SaveWorkflowIssue,
@@ -36,18 +37,20 @@ export async function loader({ params, context, request }: Route.LoaderArgs) {
   const { organization, headers } = context.get(organizationMembershipContext);
   const i18n = getInstance(context);
 
-  const [workflow, templates, openDeals, workflowView] = await Promise.all([
-    retrieveWorkflowFromDatabaseById({
-      organizationId: organization.id,
-      workflowId: params.workflowId,
-    }),
-    retrieveWorkflowStepTemplatesFromDatabase(organization.id),
-    countOpenDealsForWorkflowInDatabase({
-      organizationId: organization.id,
-      workflowId: params.workflowId,
-    }),
-    resolveWorkflowView({ organization, request }),
-  ]);
+  const [workflow, templates, openDeals, workflowView, terms] =
+    await Promise.all([
+      retrieveWorkflowFromDatabaseById({
+        organizationId: organization.id,
+        workflowId: params.workflowId,
+      }),
+      retrieveWorkflowStepTemplatesFromDatabase(organization.id),
+      countOpenDealsForWorkflowInDatabase({
+        organizationId: organization.id,
+        workflowId: params.workflowId,
+      }),
+      resolveWorkflowView({ organization, request }),
+      retrieveTermsList(organization.id),
+    ]);
   if (!workflow) {
     throw notFound();
   }
@@ -63,6 +66,7 @@ export async function loader({ params, context, request }: Route.LoaderArgs) {
       },
       canSwitchView: workflowView.canSwitch,
       configuredProviders: getConfiguredPaymentProviders(),
+      termsOptions: terms.map(({ id, name }) => ({ id, name })),
       openDeals,
       pageTitle: getPageTitle(i18n.t.bind(i18n), "workflows:pageTitle"),
       templates,
@@ -92,6 +96,7 @@ export async function loader({ params, context, request }: Route.LoaderArgs) {
             requestsPurchaseOrder: step.requestsPurchaseOrder,
             requiresAcceptance: step.requiresAcceptance,
             templateId: step.templateId,
+            termsId: step.termsId,
             validityDays: step.validityDays,
           }),
         ),
@@ -129,6 +134,7 @@ export default function WorkflowRoute({
     canSwitchView,
     openDeals,
     configuredProviders,
+    termsOptions,
   } = loaderData;
   const isArchived = workflow.archivedAt !== null;
   const serverIssues: SaveWorkflowIssue[] =
@@ -156,6 +162,10 @@ export default function WorkflowRoute({
         openDeals={openDeals}
         serverIssues={serverIssues}
         templates={templates}
+        termsOptions={termsOptions}
+        termsUrl={href("/organizations/:organizationSlug/terms", {
+          organizationSlug: params.organizationSlug,
+        })}
         toolbarExtra={
           <>
             {isArchived ? (

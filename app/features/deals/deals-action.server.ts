@@ -111,7 +111,11 @@ async function sendEmails(
   replyTo: string,
 ) {
   // Caution notices go by email too, with no document attached.
-  if (effects.emails.length === 0 && effects.notices.length === 0) {
+  if (
+    effects.emails.length === 0 &&
+    effects.notices.length === 0 &&
+    (effects.termsCopies ?? []).length === 0
+  ) {
     return 0;
   }
   return await deliverDealEffects(effects, {
@@ -340,6 +344,9 @@ export async function dealDetailAction(
             acceptedByName: result.data.acceptedByName,
             actor,
             documentId: result.data.documentId,
+            // Recording an acceptance confirms the customer accepted the
+            // terms too, however they did it.
+            termsAccepted: true,
             purchaseOrder: result.data.purchaseOrderNumber
               ? {
                   fileId: null,

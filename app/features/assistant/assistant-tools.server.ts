@@ -31,6 +31,7 @@ import {
   defineAssistantTool,
   toolInputJsonSchema,
 } from "./assistant-tool";
+import { templateChoices } from "./template-choices.server";
 import {
   retrieveCustomerByPhoneFromDatabase,
   saveCustomerToDatabase,
@@ -47,6 +48,14 @@ import {
   minorUnitsToMajorString,
 } from "~/features/products/products-format";
 import { COMMON_CURRENCIES } from "~/features/templates/shared/common-currencies";
+import {
+  MAX_CLAUSE_BODY,
+  MAX_CLAUSE_HEADING,
+  MAX_KEY_POINTS,
+  MAX_TERMS_CLAUSES,
+  parseClauses,
+} from "~/features/terms/terms";
+import { createTerms } from "~/features/terms/terms-model.server";
 import { WORKFLOW_SAMPLE_KEYS } from "~/features/workflows/workflow-samples";
 import type { Customer, Product, TemplateType } from "~/generated/client";
 import { prisma } from "~/utils/database.server";
@@ -330,7 +339,7 @@ const listWorkflows = defineAssistantTool({
 
 const listTemplates = defineAssistantTool({
   description:
-    "Lists the organization's document templates, optionally of one type, with which one is the default and which workflow steps use each. Use it when the member asks for a template by name or look.",
+    "Lists the organization's document templates, optionally of one type, with which one is the default and which workflow steps use each. With a type it also returns `choices`: every template a document of that type can use, numbered in the order the draft card's picker shows them (the business's templates, then built-in designs). \"The second template\" means choices position 2. Pass a choice's id as templateId; a design is added to the business's templates when used.",
   effect: "read",
   input: z.object({ type: z.enum(DOCUMENT_TYPES).optional() }),
   name: "list_templates",
@@ -350,7 +359,17 @@ const listTemplates = defineAssistantTool({
       },
       where: { organizationId, type: type ?? { in: [...DOCUMENT_TYPES] } },
     });
+    const choices = type
+      ? (await templateChoices(organizationId, type)).map((choice, index) => ({
+          id: choice.id,
+          isDefault: choice.isDefault,
+          kind: choice.kind,
+          name: choice.name,
+          position: index + 1,
+        }))
+      : undefined;
     return {
+      ...(choices ? { choices } : {}),
       templates: templates.map((template) => ({
         id: template.id,
         isDefault: template.isDefault,
@@ -607,6 +626,65 @@ const readDocument = defineAssistantTool({
 });
 
 /** Every tool the assistant can call, in the order it's shown them. */
+const listTermsTool = defineAssistantTool({
+  description:
+    "Lists the business's terms and conditions: name, latest version, number of clauses and the workflows whose steps ask customers to accept them.",
+  effect: "read",
+  input: z.object({}),
+  name: "list_terms",
+  run: async (_input, { organizationId }) => {
+    const terms = await prisma.terms.findMany({
+      include: {
+        versions: { orderBy: { version: "desc" }, take: 1 },
+        workflowSteps: { select: { workflow: { select: { name: true } } } },
+      },
+      orderBy: { name: "asc" },
+      where: { archivedAt: null, organizationId },
+    });
+    return {
+      terms: terms.map((item) => ({
+        clauses: parseClauses(item.versions[0]?.clauses).length,
+        id: item.id,
+        name: item.name,
+        version: item.versions[0]?.version ?? null,
+        workflows: [
+          ...new Set(item.workflowSteps.map((step) => step.workflow.name)),
+        ],
+      })),
+    };
+  },
+});
+
+const createTermsTool = defineAssistantTool({
+  description:
+    "Saves a new set of terms and conditions from text the member pasted or a business document (read it in full with read_document first). Copy every clause word for word, in order: never shorten, reword, merge or invent clauses. keyPoints is a short summary, only if the source has one or the member asks. Tell the member it's saved and that they choose it on a workflow step that needs acceptance.",
+  effect: "write",
+  input: z.object({
+    clauses: z
+      .array(
+        z.object({
+          body: z.string().trim().min(1).max(MAX_CLAUSE_BODY),
+          heading: z.string().trim().max(MAX_CLAUSE_HEADING).default(""),
+        }),
+      )
+      .min(1)
+      .max(MAX_TERMS_CLAUSES),
+    keyPoints: z.string().trim().max(MAX_KEY_POINTS).optional().default(""),
+    name: z.string().trim().min(1).max(100),
+  }),
+  name: "create_terms",
+  run: async (input, { organizationId, userId }) => {
+    const terms = await createTerms({ ...input, organizationId, userId });
+    return {
+      clauses: input.clauses.length,
+      created: true,
+      id: terms.id,
+      name: terms.name,
+      version: 1,
+    };
+  },
+});
+
 export const ASSISTANT_TOOLS: readonly AssistantTool[] = [
   findCustomers,
   createCustomer,
@@ -630,6 +708,8 @@ export const ASSISTANT_TOOLS: readonly AssistantTool[] = [
   listDocuments,
   searchDocuments,
   readDocument,
+  listTermsTool,
+  createTermsTool,
 ];
 
 const TOOLS_BY_NAME = new Map(ASSISTANT_TOOLS.map((tool) => [tool.name, tool]));

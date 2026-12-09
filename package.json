@@ -143,5 +143,8 @@
     "typegen:prisma": "prisma generate",
     "typegen:router": "react-router typegen"
   },
-  "type": "module"
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  }
 }

@@ -31,6 +31,7 @@ model UserAccount {
   assistantUsage            AssistantUsage[]
   businessDocuments         BusinessDocument[]
   createdBookingSources     BookingSource[]               @relation("BookingSourceCreatedBy")
+  createdTermsVersions      TermsVersion[]                @relation("TermsVersionCreatedBy")
   bookingSourceRecipients   BookingSourceRecipient[]      @relation("BookingSourceRecipient")
 }
 
@@ -75,6 +76,7 @@ model Organization {
   businessDocuments           BusinessDocument[]
   bookingSources              BookingSource[]
   bookingRequests             BookingRequest[]
+  terms                       Terms[]
 }
 
 /// The workflow editor's views: a list of steps, or a canvas of who acts when.
@@ -646,6 +648,10 @@ model WorkflowStep {
   validityDays          Int?
   /// Invoices: days until payment is due.
   paymentTermsDays      Int?
+  /// Terms and conditions the customer accepts with the document (steps that
+  /// require acceptance). Deals use the latest version when they start.
+  termsId               String?
+  terms                 Terms?           @relation(fields: [termsId], references: [id], onDelete: SetNull)
 
   @@unique([workflowId, position])
 }
@@ -771,6 +777,9 @@ model DealStep {
   paidAt                DateTime?
   paymentMethod         String                 @default("")
   paymentReference      String                 @default("")
+  /// The terms version the customer accepts with this step's document.
+  termsVersionId        String?
+  termsVersion          TermsVersion?          @relation("DealStepTerms", fields: [termsVersionId], references: [id], onDelete: SetNull)
   document              DealDocument?
   payments              Payment[]
   cautionSettlement     DealCautionSettlement?
@@ -823,6 +832,10 @@ model DealDocument {
   acceptedByName    String                @default("")
   declinedAt        DateTime?
   declineReason     String                @default("")
+  /// The terms version the customer accepted with it, and when.
+  termsVersionId    String?
+  termsVersion      TermsVersion?         @relation("DealDocumentTerms", fields: [termsVersionId], references: [id], onDelete: SetNull)
+  termsAcceptedAt   DateTime?
   versions          DealDocumentVersion[]
 
   @@index([dealId])
@@ -1129,4 +1142,39 @@ model BookingRequest {
 
   @@unique([sourceId, externalId])
   @@index([organizationId, status, submittedAt])
+}
+
+/// A business's terms and conditions, such as "Booking terms". Editing them
+/// adds a version; deals keep the version they started with.
+model Terms {
+  id             String         @id @default(cuid(2))
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+  organizationId String
+  organization   Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  name           String
+  archivedAt     DateTime?
+  versions       TermsVersion[]
+  workflowSteps  WorkflowStep[]
+
+  @@index([organizationId, archivedAt])
+}
+
+/// One published wording of a set of terms. Never changed after it's saved.
+model TermsVersion {
+  id            String         @id @default(cuid(2))
+  createdAt     DateTime       @default(now())
+  termsId       String
+  terms         Terms          @relation(fields: [termsId], references: [id], onDelete: Cascade)
+  version       Int
+  /// A short summary shown before the clauses.
+  keyPoints     String         @default("")
+  /// `[{ heading, body }]`, in order.
+  clauses       Json
+  createdById   String?
+  createdBy     UserAccount?   @relation("TermsVersionCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  dealSteps     DealStep[]     @relation("DealStepTerms")
+  dealDocuments DealDocument[] @relation("DealDocumentTerms")
+
+  @@unique([termsId, version])
 }

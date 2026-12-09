@@ -61,6 +61,7 @@ export default {
     agree:
       "Ich nehme dieses Dokument ({{type}}) mit einer Summe von {{total}} an.",
     agreeRequired: "Setze das Häkchen zur Bestätigung.",
+    agreeTerms: "Ich habe die {{terms}} gelesen und stimme zu.",
     submit: "Annehmen",
     submitting: "Wird angenommen…",
   },
@@ -145,6 +146,7 @@ export default {
       "{{organization}} hat deine Zahlung über {{amount}} erhalten",
     paymentReported:
       "Du hast {{organization}} gemeldet, {{amount}} per Überweisung bezahlt zu haben",
+    termsAccepted: "Du hast {{terms}} mit {{document}} akzeptiert",
     dealWon: "Alle Schritte erledigt",
   },
   refund: {
@@ -201,6 +203,16 @@ export default {
       "Frag {{organization}} nach dem Konto für die Zahlung. Die Quittung kommt, sobald die Zahlung eingegangen ist.",
     orOnline: "Oder online bezahlen:",
   },
+  terms: {
+    readFirst:
+      "Bitte lies sie vor der Annahme. Du kannst eine Kopie herunterladen.",
+    readAll_one: "Die {{count}} Klausel lesen",
+    readAll_other: "Alle {{count}} Klauseln lesen",
+    download: "AGB herunterladen",
+    downloadAccepted: "Deine akzeptierten AGB",
+    acceptedOn:
+      "Du hast die {{name}} am {{date}} akzeptiert. Eine Kopie wurde dir per E-Mail geschickt.",
+  },
   toasts: {
     accountSaved: "Danke. Dein Erstattungskonto wurde gesendet",
     paymentReported: "Danke. Wir haben Bescheid gegeben",
@@ -210,6 +222,7 @@ export default {
     messageSent: "Nachricht gesendet",
   },
   errors: {
+    termsNotAccepted: "Setze das Häkchen, um die AGB zu akzeptieren.",
     changesNotAllowed:
       "Dieses Dokument kann nicht geändert werden. Nimm es an oder lehne es ab.",
     purchaseOrderRequired: "Gib deine Bestellnummer ein.",

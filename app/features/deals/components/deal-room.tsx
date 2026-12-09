@@ -241,6 +241,7 @@ function AcceptForm({
   defaultName,
   organization,
   requestsPurchaseOrder,
+  termsName,
 }: {
   document: RoomDocument;
   currency: string;
@@ -248,8 +249,11 @@ function AcceptForm({
   organization: string;
   /** The step asks for the customer's purchase order with the acceptance. */
   requestsPurchaseOrder: boolean;
+  /** Terms the customer accepts too, when the step has them. */
+  termsName: string | null;
 }) {
   const { t } = useTranslation("dealRoom", { keyPrefix: "accept" });
+  const [agreedTerms, setAgreedTerms] = useState(false);
   const typeName = useTypeName();
   const money = useMoney(currency);
   const fetcher = useFetcher();
@@ -325,8 +329,24 @@ function AcceptForm({
           {t("agree", { total: money(document.current.totalMinor), type })}
         </Label>
       </div>
+      {termsName ? (
+        <div className="flex items-start gap-2">
+          <Checkbox
+            checked={agreedTerms}
+            id={`${id}-agree-terms`}
+            name="agreeTerms"
+            onCheckedChange={(checked) => setAgreedTerms(checked === true)}
+          />
+          <Label
+            className="font-normal leading-snug"
+            htmlFor={`${id}-agree-terms`}
+          >
+            {t("agreeTerms", { terms: termsName })}
+          </Label>
+        </div>
+      ) : null}
       <Button
-        disabled={busy || !agreed}
+        disabled={busy || !agreed || (termsName !== null && !agreedTerms)}
         name="intent"
         type="submit"
         value={ACCEPT_DOCUMENT_INTENT}
@@ -335,6 +355,88 @@ function AcceptForm({
         {busy ? t("submitting") : t("submit", { type })}
       </Button>
     </fetcher.Form>
+  );
+}
+
+type RoomTerms = NonNullable<RoomStep["terms"]>;
+
+/**
+ * The terms that come with the document: key points first, every clause a
+ * tap away, and the PDF. Once accepted, a short note and the stamped copy.
+ */
+function TermsPanel({
+  terms,
+  accepted,
+  pdfUrl,
+}: {
+  terms: RoomTerms;
+  accepted: boolean;
+  pdfUrl: string;
+}) {
+  const { t, i18n } = useTranslation("dealRoom", { keyPrefix: "terms" });
+  const download = (
+    <Button asChild size="sm" variant="outline">
+      <a download href={pdfUrl}>
+        <DownloadIcon aria-hidden="true" />
+        {accepted && terms.acceptedAt ? t("downloadAccepted") : t("download")}
+      </a>
+    </Button>
+  );
+
+  if (accepted && terms.acceptedAt) {
+    return (
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border px-4 py-3 text-sm">
+        <p className="flex items-center gap-2">
+          <CheckCircle2Icon aria-hidden="true" className="size-4 shrink-0" />
+          {t("acceptedOn", {
+            date: new Intl.DateTimeFormat(i18n.language, {
+              dateStyle: "medium",
+            }).format(new Date(terms.acceptedAt)),
+            name: terms.name,
+          })}
+        </p>
+        {download}
+      </div>
+    );
+  }
+
+  return (
+    <section
+      aria-labelledby="deal-terms-title"
+      className="space-y-3 rounded-xl border p-4"
+    >
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="space-y-0.5">
+          <h3 className="font-semibold" id="deal-terms-title">
+            {terms.name}
+          </h3>
+          <p className="text-muted-foreground text-sm">{t("readFirst")}</p>
+        </div>
+        {download}
+      </div>
+      {terms.keyPoints ? (
+        <div className="whitespace-pre-line rounded-lg bg-muted/60 px-3 py-2 text-sm">
+          {terms.keyPoints}
+        </div>
+      ) : null}
+      <details className="group text-sm">
+        <summary className="cursor-pointer font-medium text-primary">
+          {t("readAll", { count: terms.clauses.length })}
+        </summary>
+        <ol className="mt-3 space-y-3">
+          {terms.clauses.map((clause, index) => (
+            <li key={`${index}-${clause.heading}`}>
+              <p className="font-medium">
+                {index + 1}.{clause.heading ? ` ${clause.heading}` : ""}
+              </p>
+              <p className="whitespace-pre-line text-muted-foreground">
+                {clause.body}
+              </p>
+            </li>
+          ))}
+        </ol>
+      </details>
+    </section>
   );
 }
 
@@ -817,10 +919,12 @@ function AnswerPanel({
   room,
   requestsPurchaseOrder,
   negotiable,
+  termsName,
 }: {
   document: RoomDocument;
   room: DealRoomView;
   requestsPurchaseOrder: boolean;
+  termsName: string | null;
   /** The customer may suggest changes; otherwise they accept or decline. */
   negotiable: boolean;
 }) {
@@ -864,6 +968,7 @@ function AnswerPanel({
           document={document}
           organization={room.organization.name}
           requestsPurchaseOrder={requestsPurchaseOrder}
+          termsName={termsName}
         />
       ) : tab === "changes" ? (
         <ChangesForm
@@ -1255,12 +1360,20 @@ function CurrentStep({
             </p>
           </div>
         ) : null}
+        {active.terms ? (
+          <TermsPanel
+            accepted={document.status === "accepted"}
+            pdfUrl={`/d/${token}/documents/${document.id}/terms`}
+            terms={active.terms}
+          />
+        ) : null}
         {awaiting ? (
           <AnswerPanel
             document={document}
             negotiable={active.negotiable}
             requestsPurchaseOrder={active.requestsPurchaseOrder}
             room={room}
+            termsName={active.terms?.name ?? null}
           />
         ) : null}
       </CardContent>
@@ -1449,6 +1562,7 @@ const TIMELINE_KEYS = {
   documentSent: "timeline.documentSent",
   paymentRecorded: "timeline.paymentRecorded",
   paymentReported: "timeline.paymentReported",
+  termsAccepted: "timeline.termsAccepted",
   proposalApproved: "timeline.proposalApproved",
   proposalRejected: "timeline.proposalRejected",
   purchaseOrderReceived: "timeline.purchaseOrderReceived",
@@ -1486,6 +1600,7 @@ function Timeline({ room }: { room: DealRoomView }) {
                     : "",
                   number: String(event.payload.number ?? ""),
                   organization: room.organization.name,
+                  terms: String(event.payload.name ?? ""),
                 })}
               </p>
               <p className="text-muted-foreground text-xs">

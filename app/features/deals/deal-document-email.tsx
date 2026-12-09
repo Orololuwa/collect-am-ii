@@ -20,6 +20,8 @@ type DealDocumentEmailProps = {
   buttonText: string;
   /** What the customer can do with it online, after the attachment. */
   onlineNote: string;
+  /** Said when the terms and conditions are attached as well. */
+  termsNote?: string;
   appName: string;
 };
 
@@ -37,6 +39,7 @@ export function DealDocumentEmail({
   shareUrl,
   buttonText,
   onlineNote,
+  termsNote,
   appName,
 }: DealDocumentEmailProps) {
   return (
@@ -51,6 +54,7 @@ export function DealDocumentEmail({
         Please find attached <strong>{documentLabel}</strong> for {dealTitle}.
       </EmailText>
       <EmailHighlight label={totalLabel} value={total} />
+      {termsNote ? <EmailText>{termsNote}</EmailText> : null}
       <EmailText>{onlineNote}</EmailText>
       <EmailButton href={shareUrl}>{buttonText}</EmailButton>
     </EmailLayout>

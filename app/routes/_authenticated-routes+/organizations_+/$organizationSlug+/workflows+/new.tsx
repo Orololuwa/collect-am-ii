@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { data, Form, href, useNavigation } from "react-router";
 
 import type { Route } from "./+types/new";
+import { StickyActionBar } from "~/components/sticky-action-bar";
 import { Button } from "~/components/ui/button";
 import { getInstance } from "~/features/localization/i18next-middleware.server";
 import { organizationMembershipContext } from "~/features/organizations/organizations-middleware.server";
@@ -186,17 +187,19 @@ export default function NewWorkflowRoute() {
         </section>
       ))}
 
-      <section className="space-y-3">
-        <div className="flex flex-col gap-4 rounded-xl border border-dashed p-5 sm:flex-row sm:items-center sm:justify-between">
-          <div className="space-y-1">
-            <h2 className="font-semibold">{t("gallery.blankTitle")}</h2>
-            <p className="text-muted-foreground text-sm">
-              {t("gallery.blankDescription")}
-            </p>
-          </div>
-          <div className="sm:w-56">{renderUseButton(BLANK_WORKFLOW_KEY)}</div>
+      {/* Floats at the bottom while the samples scroll past. */}
+      <StickyActionBar className="justify-between gap-4 sm:flex-nowrap">
+        {/* On phones the button says it all. */}
+        <div className="hidden min-w-0 space-y-0.5 sm:block">
+          <h2 className="font-semibold">{t("gallery.blankTitle")}</h2>
+          <p className="text-muted-foreground text-sm">
+            {t("gallery.blankDescription")}
+          </p>
         </div>
-      </section>
+        <div className="w-full sm:w-56 sm:shrink-0">
+          {renderUseButton(BLANK_WORKFLOW_KEY)}
+        </div>
+      </StickyActionBar>
     </div>
   );
 }

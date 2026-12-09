@@ -1,9 +1,11 @@
 import { render } from "@react-email/components";
 import { describe, expect, test } from "vitest";
 
+import { BookingRequestEmail } from "~/features/bookings/booking-request-email";
 import { ReceiptEmail } from "~/features/checkout/components/receipt-email";
 import { DealDocumentEmail } from "~/features/deals/deal-document-email";
 import { DocumentEmail } from "~/features/templates/shared/components/document-email";
+import { AcceptedTermsEmail } from "~/features/terms/accepted-terms-email";
 
 describe("app emails", () => {
   test("given: a sender's message, should: render it inside the layout with the logo", async () => {
@@ -91,5 +93,41 @@ describe("app emails", () => {
     expect(await render(email, { plainText: true })).toContain(
       "https://example.com/receipts/abc",
     );
+  });
+
+  test("given: accepted terms, should: come from the business and point to the attached copy", async () => {
+    const text = await render(
+      <AcceptedTermsEmail
+        acceptedOn="9 December 2026"
+        appName="CollectAm"
+        customerName="Tolu"
+        documentLabel="quote QUO-0004"
+        sender={{ logoUrl: null, name: "Mascot 'N' Momentz" }}
+        termsName="Booking terms"
+      />,
+      { plainText: true },
+    );
+
+    expect(text).toContain("Mascot 'N' Momentz");
+    expect(text).toContain(
+      "Please find attached your copy of the Booking terms you accepted on 9 December 2026",
+    );
+    expect(text).toContain("Powered by");
+  });
+
+  test("given: a new booking, should: show the business at the top and the app at the bottom", async () => {
+    const html = await render(
+      <BookingRequestEmail
+        appName="CollectAm"
+        bookingUrl="https://app.example.com/b/1"
+        details={[{ label: "Customer", value: "Tolu" }]}
+        formName="Booking form"
+        organizationLogoUrl="https://res.cloudinary.com/demo/mascot.png"
+        organizationName="Mascot 'N' Momentz"
+      />,
+    );
+
+    expect(html).toContain("https://res.cloudinary.com/demo/mascot.png");
+    expect(html).toContain("Powered by");
   });
 });

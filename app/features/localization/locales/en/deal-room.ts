@@ -58,6 +58,7 @@ export default {
     nameRequired: "Type your full name to accept.",
     agree: "I accept this {{type}} and its total of {{total}}.",
     agreeRequired: "Tick the box to confirm.",
+    agreeTerms: "I have read and agree to the {{terms}}.",
     submit: "Accept {{type}}",
     submitting: "Accepting…",
   },
@@ -138,6 +139,7 @@ export default {
     paymentRecorded: "{{organization}} received your payment of {{amount}}",
     paymentReported:
       "You told {{organization}} you'd paid {{amount}} by bank transfer",
+    termsAccepted: "You accepted {{terms}} with {{document}}",
     dealWon: "All steps done",
   },
   refund: {
@@ -194,6 +196,15 @@ export default {
       "Ask {{organization}} for the account to pay into. They'll send your receipt once the payment arrives.",
     orOnline: "Or pay online:",
   },
+  terms: {
+    readFirst: "Please read these before accepting. You can download a copy.",
+    readAll_one: "Read the {{count}} clause",
+    readAll_other: "Read all {{count}} clauses",
+    download: "Download terms",
+    downloadAccepted: "Your accepted terms",
+    acceptedOn:
+      "You accepted the {{name}} on {{date}}. A copy was emailed to you.",
+  },
   toasts: {
     accountSaved: "Thanks. Your refund account was sent",
     paymentReported: "Thanks. We've let them know",
@@ -203,6 +214,7 @@ export default {
     messageSent: "Message sent",
   },
   errors: {
+    termsNotAccepted: "Tick the box to accept the terms and conditions.",
     changesNotAllowed: "This document can't be changed. Accept or decline it.",
     purchaseOrderRequired: "Enter your purchase order number.",
     generic: "Something went wrong. Refresh the page and try again.",

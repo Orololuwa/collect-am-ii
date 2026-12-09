@@ -10,6 +10,7 @@ import { START_DEAL_INTENT } from "../deals-constants";
 import { startDealFormSchema } from "../deals-schemas";
 import type { DealProductOption } from "./deal-items-editor";
 import { DealItemsEditor } from "./deal-items-editor";
+import { stickyActionBarClassName } from "~/components/sticky-action-bar";
 import { Button } from "~/components/ui/button";
 import { Card, CardContent, CardFooter } from "~/components/ui/card";
 import {
@@ -218,7 +219,12 @@ export function NewDealForm({
           </FieldSet>
         </Form>
       </CardContent>
-      <CardFooter className="justify-end gap-2 border-t">
+      <CardFooter
+        className={cn(
+          stickyActionBarClassName,
+          "mx-3 justify-end gap-2 sm:mx-6",
+        )}
+      >
         <Button asChild variant="ghost">
           <Link
             to={href("/organizations/:organizationSlug/deals", {

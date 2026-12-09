@@ -4,6 +4,7 @@ import { maskAccountNumber, parseCautionDeductions } from "./deal-caution";
 import { CautionEmail } from "./deal-caution-email";
 import { DealDocumentEmail } from "./deal-document-email";
 import type { DealDocumentType } from "./deal-documents";
+import { DOCUMENT_TYPE_NAMES } from "./deal-documents";
 import type { DealEffects } from "./deal-engine.server";
 import { renderDealDocument } from "./deal-rendering.server";
 import { createDealShareUrl } from "./deal-share-link.server";
@@ -13,19 +14,12 @@ import {
   sendDocumentEmail,
 } from "~/features/templates/shared/utils/email-sender.server";
 import { generatePDF } from "~/features/templates/shared/utils/pdf-generator.server";
+import { AcceptedTermsEmail } from "~/features/terms/accepted-terms-email";
+import { renderDealTermsPdf } from "~/features/terms/terms-pdf.server";
 import { prisma } from "~/utils/database.server";
 import { sendEmail } from "~/utils/email.server";
 
-/** Customer-facing names, used in the email and the PDF's file name. */
-export const DOCUMENT_TYPE_NAMES = {
-  estimate: "Estimate",
-  invoice: "Invoice",
-  orderConfirmation: "Order confirmation",
-  purchaseOrder: "Purchase order",
-  quote: "Quote",
-  receipt: "Receipt",
-  salesOrder: "Sales order",
-} as const satisfies Record<DealDocumentType, string>;
+export { DOCUMENT_TYPE_NAMES } from "./deal-documents";
 
 /**
  * Emails a sent document to the deal's customer with the PDF attached.
@@ -52,7 +46,7 @@ export async function emailDealDocument({
           },
         },
       },
-      step: { select: { requiresAcceptance: true } },
+      step: { select: { requiresAcceptance: true, termsVersionId: true } },
       versions: { where: { state: "current" } },
     },
     where: { id: documentId },
@@ -69,6 +63,9 @@ export async function emailDealDocument({
 
   const { deal } = document;
   const shareUrl = createDealShareUrl(deal);
+  // Terms waiting to be accepted go with the document.
+  const sendsTerms =
+    Boolean(document.step.termsVersionId) && document.status !== "accepted";
   const typeName = DOCUMENT_TYPE_NAMES[document.type as DealDocumentType];
   const total = formatMoney({
     amountMinor: version.totalMinor,
@@ -107,6 +104,11 @@ export async function emailDealDocument({
         name: deal.organization.name,
       }}
       shareUrl={shareUrl}
+      termsNote={
+        sendsTerms
+          ? "The terms and conditions are attached too. Please read them before accepting."
+          : undefined
+      }
       total={total}
       totalLabel={document.type === "receipt" ? "Amount paid" : "Total"}
     />
@@ -118,7 +120,11 @@ export async function emailDealDocument({
 
   try {
     const pdfBuffer = await generatePDF(rendered.html);
+    const terms = sendsTerms ? await renderDealTermsPdf(document.id) : null;
     const result = await sendDocumentEmail({
+      extraAttachments: terms
+        ? [{ content: terms.pdf, filename: terms.filename }]
+        : [],
       from: getDocumentSender({
         appName,
         organizationName: deal.organization.name,
@@ -140,6 +146,89 @@ export async function emailDealDocument({
   }
 }
 
+/**
+ * Emails the customer their copy of the terms they just accepted, stamped
+ * with their name and the date. Returns false if it couldn't be sent.
+ */
+export async function emailAcceptedTerms({
+  documentId,
+  appName,
+  replyTo,
+}: {
+  documentId: string;
+  appName: string;
+  replyTo?: string;
+}) {
+  const document = await prisma.dealDocument.findUnique({
+    include: {
+      deal: {
+        include: {
+          customer: true,
+          organization: {
+            select: { billingEmail: true, imageUrl: true, name: true },
+          },
+        },
+      },
+      termsVersion: { include: { terms: { select: { name: true } } } },
+    },
+    where: { id: documentId },
+  });
+  const customerEmail = document?.deal.customer.email;
+  if (
+    !document?.termsVersion ||
+    !document.termsAcceptedAt ||
+    !document.number ||
+    !customerEmail
+  ) {
+    return false;
+  }
+  const { deal } = document;
+  const typeName = DOCUMENT_TYPE_NAMES[document.type as DealDocumentType];
+  const termsName = document.termsVersion.terms.name;
+  const email = (
+    <AcceptedTermsEmail
+      acceptedOn={new Intl.DateTimeFormat("en-GB", {
+        dateStyle: "long",
+        timeZone: "Africa/Lagos",
+      }).format(document.termsAcceptedAt)}
+      appName={appName}
+      customerName={deal.customer.name}
+      documentLabel={`${typeName.toLowerCase()} ${document.number}`}
+      sender={{
+        logoUrl: deal.organization.imageUrl,
+        name: deal.organization.name,
+      }}
+      termsName={termsName}
+    />
+  );
+  try {
+    const rendered = await renderDealTermsPdf(document.id);
+    if (!rendered) return false;
+    const [html, text] = await Promise.all([
+      render(email),
+      render(email, { plainText: true }),
+    ]);
+    const result = await sendDocumentEmail({
+      from: getDocumentSender({
+        appName,
+        organizationName: deal.organization.name,
+      }),
+      html,
+      idempotencyKey: `terms-accepted-${document.id}-${document.termsVersion.id}`,
+      pdfBuffer: rendered.pdf,
+      pdfFilename: rendered.filename,
+      replyTo: replyTo ?? (deal.organization.billingEmail || undefined),
+      subject: `Your accepted ${termsName} from ${deal.organization.name}`,
+      text,
+      to: customerEmail,
+    });
+    return result.success;
+  } catch (error) {
+    console.error("Failed to email accepted terms", documentId, error);
+    return false;
+  }
+}
+
 /** Sends the emails a transition queued. Returns how many failed. */
 export async function deliverDealEffects(
   effects: DealEffects,
@@ -152,6 +241,10 @@ export async function deliverDealEffects(
   }
   for (const notice of effects.notices) {
     const sent = await emailCautionNotice({ ...notice, ...options });
+    if (!sent) failed += 1;
+  }
+  for (const copy of effects.termsCopies ?? []) {
+    const sent = await emailAcceptedTerms({ ...copy, ...options });
     if (!sent) failed += 1;
   }
   return failed;

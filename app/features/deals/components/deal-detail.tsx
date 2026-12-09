@@ -1452,6 +1452,7 @@ function Activity({ deal }: { deal: DealView }) {
                               locale: i18n.language,
                             })
                           : "",
+                      terms: String(event.payload.name ?? ""),
                       version: String(event.payload.version ?? ""),
                     },
                   )}

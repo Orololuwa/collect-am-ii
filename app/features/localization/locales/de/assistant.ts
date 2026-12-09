@@ -108,6 +108,8 @@ export default {
     subtotal: "Zwischensumme",
     tax: "Steuer",
     template: "Vorlage",
+    yourTemplates: "Deine Vorlagen",
+    builtInDesigns: "Integrierte Designs",
     templateChangeFailed:
       "Die Vorlage konnte nicht gewechselt werden. Versuch es noch einmal.",
     to: "An",

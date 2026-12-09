@@ -122,7 +122,7 @@ export function AssistantWorkspace({
     <div className="mx-auto flex min-h-0 w-full max-w-[1200px] flex-1 gap-6 px-2 py-2 sm:px-4 sm:py-6 lg:px-6">
       <nav
         aria-label={t("history.title")}
-        className="hidden w-64 shrink-0 overflow-y-auto md:block"
+        className="hidden w-64 shrink-0 overflow-y-auto md:block md:max-h-[calc(100dvh-var(--header-height,3rem)-4rem)]"
       >
         <WorkspaceNavigation
           conversations={conversations}
@@ -130,7 +130,9 @@ export function AssistantWorkspace({
         />
       </nav>
 
-      <section className="bg-card flex h-[calc(100dvh-var(--header-height,3.5rem)-1rem)] min-w-0 flex-1 flex-col rounded-xl border md:h-auto md:min-h-[32rem]">
+      {/* The chat fills the screen and scrolls inside itself, so the chats
+          beside it never scroll away. */}
+      <section className="bg-card flex h-[calc(100dvh-var(--header-height,3.5rem)-1rem)] min-w-0 flex-1 flex-col rounded-xl border md:h-[calc(100dvh-var(--header-height,3rem)-4rem)] md:min-h-[28rem]">
         <div className="flex items-center gap-1 border-b px-2 py-1.5 md:hidden">
           <Sheet onOpenChange={setDrawerOpen} open={drawerOpen}>
             <Button

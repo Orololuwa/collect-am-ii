@@ -213,6 +213,8 @@ export const customerAcceptFormSchema = z.object({
     .min(2, { message: "dealRoom:accept.nameRequired" })
     .max(120),
   agree: z.literal("on", { message: "dealRoom:accept.agreeRequired" }),
+  /** Ticked to accept the step's terms; checked by the engine. */
+  agreeTerms: z.literal("on").optional(),
   documentId: z.string().min(1),
   intent: z.literal(ACCEPT_DOCUMENT_INTENT),
   purchaseOrderFile: optionalFile(

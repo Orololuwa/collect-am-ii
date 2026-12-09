@@ -10,6 +10,7 @@ import {
 import type { DealEventType } from "./deals-constants";
 import { LINK_NOTIFICATION_TYPE } from "~/features/notifications/notification-constants";
 import { createNotificationForUsersInDatabaseById } from "~/features/notifications/notifications-model.server";
+import { parseClauses } from "~/features/terms/terms";
 import { prisma } from "~/utils/database.server";
 
 /** Events the customer sees on their trail; the rest are internal. */
@@ -22,6 +23,7 @@ export const CUSTOMER_EVENT_TYPES = [
   "proposalRejected",
   "paymentRecorded",
   "paymentReported",
+  "termsAccepted",
   "dealWon",
   "purchaseOrderReceived",
   "cautionSettlementSent",
@@ -74,6 +76,7 @@ export async function retrieveDealRoomFromDatabase(dealId: string) {
       steps: {
         include: {
           cautionSettlement: true,
+          termsVersion: { include: { terms: { select: { name: true } } } },
           document: {
             include: {
               versions: {
@@ -234,6 +237,15 @@ export function toDealRoomView({ deal, products }: DealRoomData) {
           : null,
         requiresAcceptance: step.requiresAcceptance,
         status: step.status,
+        terms: step.termsVersion
+          ? {
+              acceptedAt: document?.termsAcceptedAt ?? null,
+              clauses: parseClauses(step.termsVersion.clauses),
+              keyPoints: step.termsVersion.keyPoints,
+              name: step.termsVersion.terms.name,
+              version: step.termsVersion.version,
+            }
+          : null,
       };
     }),
     cautionSettleAfter: deal.cautionSettleAfter,

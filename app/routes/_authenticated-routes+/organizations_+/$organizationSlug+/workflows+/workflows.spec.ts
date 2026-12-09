@@ -73,6 +73,7 @@ const step = (overrides: Partial<WorkflowStepInput>): WorkflowStepInput => ({
   requestsPurchaseOrder: false,
   requiresAcceptance: false,
   templateId: null,
+  termsId: null,
   validityDays: null,
   ...overrides,
 });
