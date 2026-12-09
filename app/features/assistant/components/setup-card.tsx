@@ -158,6 +158,18 @@ export function SetupCard({
               ))}
             </ol>
             <p className="text-muted-foreground text-xs">
+              {t("workflow.paysBy", {
+                options: workflow.paymentOptions
+                  .map((option) =>
+                    tWorkflows(
+                      `payment.options.${option}` as "payment.options.bankTransfer",
+                    ),
+                  )
+                  .join(", "),
+              })}
+              {workflow.bankAccount ? ` (${workflow.bankAccount})` : ""}
+            </p>
+            <p className="text-muted-foreground text-xs">
               {workflow.paymentTermsDays === null
                 ? t("workflow.noTerms")
                 : t("workflow.terms", {

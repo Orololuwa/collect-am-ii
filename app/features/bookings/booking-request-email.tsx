@@ -1,0 +1,60 @@
+import { Section, Text } from "@react-email/components";
+
+import {
+  EmailButton,
+  EmailLayout,
+  EmailLinkFallback,
+  EmailText,
+} from "~/components/email/email-layout";
+
+type BookingRequestEmailProps = {
+  appName: string;
+  organizationName: string;
+  formName: string;
+  /** Label and answer pairs, already in display order; empty answers left out. */
+  details: { label: string; value: string }[];
+  bookingUrl: string;
+};
+
+/**
+ * Tells a member, or an address the business added, that a booking form was
+ * filled in. Shows the details the business acts on; the rest is in the app.
+ */
+export function BookingRequestEmail({
+  appName,
+  organizationName,
+  formName,
+  details,
+  bookingUrl,
+}: BookingRequestEmailProps) {
+  const customer =
+    details.find((detail) => detail.label === "Customer")?.value ?? "someone";
+  return (
+    <EmailLayout
+      appName={appName}
+      footer={`Sent by ${appName} because this address is set to hear about new bookings for ${organizationName}.`}
+      preview={`New booking from ${customer} on ${formName}`}
+    >
+      <EmailText>
+        <strong>{customer}</strong> filled in {formName} for {organizationName}.
+      </EmailText>
+      <Section style={{ margin: "8px 0 24px" }}>
+        {details.map((detail) => (
+          <Text
+            key={detail.label}
+            style={{ fontSize: "14px", margin: "0 0 8px" }}
+          >
+            <span style={{ color: "#6b7280" }}>{detail.label}: </span>
+            {detail.value}
+          </Text>
+        ))}
+      </Section>
+      <EmailButton href={bookingUrl}>Open the booking</EmailButton>
+      <EmailText muted>
+        Every answer from the form is on the booking page. You'll need to sign
+        in to {appName} to see it.
+      </EmailText>
+      <EmailLinkFallback href={bookingUrl} />
+    </EmailLayout>
+  );
+}

@@ -3,6 +3,7 @@ import {
   encryptApiKey,
   generateApiKey,
   getApiKeyPrefix,
+  hashApiKey,
 } from "./api-key-utils.server";
 import { prisma } from "~/utils/database.server";
 
@@ -74,6 +75,7 @@ export async function createOrRegenerateApiKey(
   const plainKey = generateApiKey();
   const encryptedKey = encryptApiKey(plainKey);
   const keyPrefix = getApiKeyPrefix(plainKey);
+  const keyHash = hashApiKey(plainKey);
 
   // Upsert: create if doesn't exist, update if it does
   await prisma.organizationApiKey.upsert({
@@ -81,11 +83,13 @@ export async function createOrRegenerateApiKey(
     create: {
       organizationId,
       encryptedKey,
+      keyHash,
       keyPrefix,
       createdById,
     },
     update: {
       encryptedKey,
+      keyHash,
       keyPrefix,
       createdById,
       updatedAt: new Date(),

@@ -1,5 +1,6 @@
 import type { WorkflowStepInput } from "./workflow-steps";
 import { WORKFLOW_DOCUMENT_TYPES } from "./workflow-steps";
+import type { PaymentSettings } from "~/features/deals/payment-options";
 import type { Prisma } from "~/generated/client";
 import { prisma } from "~/utils/database.server";
 
@@ -38,15 +39,19 @@ export async function saveWorkflowWithStepsToDatabase({
   description,
   sampleKey,
   steps,
+  payment,
 }: {
   organizationId: string;
   name: string;
   description: string;
   sampleKey: string | null;
   steps: WorkflowStepInput[];
+  /** Left out, the workflow takes every payment option and no bank account. */
+  payment?: Partial<PaymentSettings>;
 }) {
   return await prisma.workflow.create({
     data: {
+      ...payment,
       description,
       name,
       organizationId,
@@ -68,16 +73,19 @@ export async function replaceWorkflowStepsInDatabase({
   name,
   description,
   steps,
+  payment,
 }: {
   workflowId: string;
   organizationId: string;
   name: string;
   description: string;
   steps: WorkflowStepInput[];
+  /** Left out, the workflow's payment settings stay as they are. */
+  payment?: PaymentSettings;
 }) {
   return await prisma.$transaction(async (tx) => {
     const { count } = await tx.workflow.updateMany({
-      data: { description, name },
+      data: { ...payment, description, name },
       where: { id: workflowId, organizationId },
     });
     if (count === 0) {

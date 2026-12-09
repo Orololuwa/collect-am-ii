@@ -67,6 +67,29 @@ export async function loader({ params, request, context }: Route.LoaderArgs) {
       step.status === "active" &&
       (step.kind === "payment" || step.kind === "caution"),
   );
+  const { paymentOptions } = room.deal;
+  // The bank transfer's reference: the latest numbered document before the
+  // payment, usually the invoice it pays.
+  const rawPaymentStep = room.deal.steps.find(
+    (step) => step.id === paymentStep?.id,
+  );
+  const reference =
+    room.deal.steps
+      .filter(
+        (step) =>
+          rawPaymentStep &&
+          step.position < rawPaymentStep.position &&
+          step.document?.number,
+      )
+      .at(-1)?.document?.number ?? "";
+  const reported = room.deal.events.find(
+    (event) =>
+      event.type === "paymentReported" &&
+      typeof event.payload === "object" &&
+      event.payload !== null &&
+      "stepId" in event.payload &&
+      event.payload.stepId === paymentStep?.id,
+  );
   return data(
     {
       appName: i18n.t("translation:appName"),
@@ -78,7 +101,22 @@ export async function loader({ params, request, context }: Route.LoaderArgs) {
         processing:
           Boolean(paymentStep) &&
           new URL(request.url).searchParams.get("payment") === "processing",
-        providers: paymentStep ? getDealPaymentProviders(view.currency) : [],
+        providers: paymentStep
+          ? getDealPaymentProviders(view.currency).filter((provider) =>
+              paymentOptions.includes(provider),
+            )
+          : [],
+        bankTransfer:
+          paymentStep && paymentOptions.includes("bankTransfer")
+            ? {
+                accountName: room.deal.bankAccountName,
+                accountNumber: room.deal.bankAccountNumber,
+                bankName: room.deal.bankName,
+                reference,
+                reportedAt: reported?.createdAt.toISOString() ?? null,
+                stepId: paymentStep.id,
+              }
+            : null,
       },
       room: view,
     },

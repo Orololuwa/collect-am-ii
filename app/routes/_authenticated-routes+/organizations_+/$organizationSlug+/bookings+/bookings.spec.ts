@@ -1,0 +1,285 @@
+import { describe, expect, test } from "vitest";
+
+import { loader as listLoader } from "./_index";
+import { action as bookingAction, loader as bookingLoader } from "./$bookingId";
+import { action as formsAction } from "./forms._index";
+import { action as formAction, loader as formLoader } from "./forms.$sourceId";
+import {
+  ARCHIVE_BOOKING_FORM_INTENT,
+  CREATE_BOOKING_FORM_INTENT,
+  SAVE_BOOKING_FORM_INTENT,
+  SET_BOOKING_STATUS_INTENT,
+} from "~/features/bookings/bookings-constants";
+import type { UserAccount } from "~/generated/client";
+import { auth0Handlers } from "~/test/mocks/handlers/auth0";
+import { setupMockServerLifecycle } from "~/test/msw-test-utils";
+import { setupUserWithOrgAndAddAsMember } from "~/test/server-test-utils";
+import {
+  createAuthenticatedRequest,
+  createOrganizationMembershipTestContextProvider,
+} from "~/test/test-utils";
+import { prisma } from "~/utils/database.server";
+
+setupMockServerLifecycle(...auth0Handlers);
+
+async function callRoute<T>({
+  handler,
+  pattern,
+  params,
+  path,
+  user,
+  formData,
+}: {
+  handler: (args: never) => Promise<T>;
+  pattern: string;
+  params: Record<string, string>;
+  path: string;
+  user: UserAccount;
+  formData?: FormData;
+}) {
+  const request = await createAuthenticatedRequest({
+    formData,
+    method: formData ? "POST" : "GET",
+    url: `http://localhost:3000${path}`,
+    user,
+  });
+  return await handler({
+    context: await createOrganizationMembershipTestContextProvider({
+      params,
+      pattern,
+      request,
+    }),
+    params,
+    request,
+    unstable_pattern: pattern,
+  } as never);
+}
+
+function form(entries: [string, string][]) {
+  const formData = new FormData();
+  for (const [key, value] of entries) formData.append(key, value);
+  return formData;
+}
+
+async function setupFormWithBooking() {
+  const { organization, user } = await setupUserWithOrgAndAddAsMember();
+  const source = await prisma.bookingSource.create({
+    data: {
+      fieldMap: { customerName: "1" },
+      name: "Booking form",
+      organizationId: organization.id,
+      questions: [
+        { itemId: "1", question: "Customer full name" },
+        { itemId: "2", question: "Phone / WhatsApp" },
+      ],
+    },
+  });
+  const booking = await prisma.bookingRequest.create({
+    data: {
+      answers: [
+        { answer: "Tolu Adeyemi", itemId: "1", question: "Customer full name" },
+        { answer: "08128743495", itemId: "2", question: "Phone / WhatsApp" },
+      ],
+      customerName: "Tolu Adeyemi",
+      externalId: "response-1",
+      organizationId: organization.id,
+      phone: "08128743495",
+      sourceId: source.id,
+      submittedAt: new Date("2026-12-09T10:15:00.000Z"),
+    },
+  });
+  return { booking, organization, source, user };
+}
+
+describe("bookings routes", () => {
+  test("given: a new booking, should: list it under New with its count", async () => {
+    const { organization, user, booking } = await setupFormWithBooking();
+
+    const result = (await callRoute({
+      handler: listLoader,
+      params: { organizationSlug: organization.slug },
+      path: `/organizations/${organization.slug}/bookings`,
+      pattern: "/organizations/:organizationSlug/bookings",
+      user,
+    })) as { data: { bookings: { id: string }[]; newCount: number } };
+
+    expect(result.data.newCount).toEqual(1);
+    expect(result.data.bookings.map(({ id }) => id)).toEqual([booking.id]);
+  });
+
+  test("given: a booking marked as spam, should: drop it from New", async () => {
+    const { organization, user, booking } = await setupFormWithBooking();
+    const params = {
+      bookingId: booking.id,
+      organizationSlug: organization.slug,
+    };
+    const path = `/organizations/${organization.slug}/bookings/${booking.id}`;
+    const pattern = "/organizations/:organizationSlug/bookings/:bookingId";
+
+    await callRoute({
+      formData: form([
+        ["intent", SET_BOOKING_STATUS_INTENT],
+        ["status", "spam"],
+      ]),
+      handler: bookingAction,
+      params,
+      path,
+      pattern,
+      user,
+    });
+
+    const saved = await prisma.bookingRequest.findUniqueOrThrow({
+      where: { id: booking.id },
+    });
+    expect(saved.status).toEqual("spam");
+    const detail = (await callRoute({
+      handler: bookingLoader,
+      params,
+      path,
+      pattern,
+      user,
+    })) as { data: { booking: { answers: unknown[] } } };
+    expect(detail.data.booking.answers).toHaveLength(2);
+  });
+
+  test("given: another organization's booking, should: return 404", async () => {
+    const { booking } = await setupFormWithBooking();
+    const { organization, user } = await setupUserWithOrgAndAddAsMember();
+
+    await expect(
+      callRoute({
+        handler: bookingLoader,
+        params: { bookingId: booking.id, organizationSlug: organization.slug },
+        path: `/organizations/${organization.slug}/bookings/${booking.id}`,
+        pattern: "/organizations/:organizationSlug/bookings/:bookingId",
+        user,
+      }),
+    ).rejects.toMatchObject({ init: { status: 404 } });
+  });
+
+  test("given: a new form, should: connect it with the member who added it as recipient", async () => {
+    const { organization, user } = await setupUserWithOrgAndAddAsMember();
+
+    const response = (await callRoute({
+      formData: form([
+        ["intent", CREATE_BOOKING_FORM_INTENT],
+        ["name", "Corporate form"],
+      ]),
+      handler: formsAction,
+      params: { organizationSlug: organization.slug },
+      path: `/organizations/${organization.slug}/bookings/forms`,
+      pattern: "/organizations/:organizationSlug/bookings/forms",
+      user,
+    })) as Response;
+
+    expect(response.status).toEqual(302);
+    const source = await prisma.bookingSource.findFirstOrThrow({
+      include: { recipients: true },
+      where: { organizationId: organization.id },
+    });
+    expect(source.name).toEqual("Corporate form");
+    expect(source.recipients.map((r) => r.userId)).toEqual([user.id]);
+    expect(response.headers.get("Location")).toEqual(
+      `/organizations/${organization.slug}/bookings/forms/${source.id}`,
+    );
+  });
+
+  test("given: settings for a form, should: save recipients, extra emails, the field map and the pause", async () => {
+    const { organization, user, source } = await setupFormWithBooking();
+    const params = { organizationSlug: organization.slug, sourceId: source.id };
+    const path = `/organizations/${organization.slug}/bookings/forms/${source.id}`;
+    const pattern = "/organizations/:organizationSlug/bookings/forms/:sourceId";
+
+    await callRoute({
+      formData: form([
+        ["intent", SAVE_BOOKING_FORM_INTENT],
+        ["name", "Surprise booking form"],
+        ["recipientIds", user.id],
+        ["notifyEmails", "Bookings@Example.com\nops@example.com"],
+        ["paused", "on"],
+        ["fieldMap.customerName", "1"],
+        ["fieldMap.phone", "2"],
+        ["fieldMap.venue", "not-a-question"],
+      ]),
+      handler: formAction,
+      params,
+      path,
+      pattern,
+      user,
+    });
+
+    const saved = await prisma.bookingSource.findUniqueOrThrow({
+      include: { recipients: true },
+      where: { id: source.id },
+    });
+    expect(saved).toMatchObject({
+      fieldMap: { customerName: "1", phone: "2" },
+      name: "Surprise booking form",
+      notifyEmails: ["bookings@example.com", "ops@example.com"],
+    });
+    expect(saved.pausedAt).not.toBeNull();
+    expect(saved.recipients.map((r) => r.userId)).toEqual([user.id]);
+
+    const page = (await callRoute({
+      handler: formLoader,
+      params,
+      path,
+      pattern,
+      user,
+    })) as { data: { script: string } };
+    expect(page.data.script).toContain(
+      `/api/v1/booking-sources/${source.id}/responses`,
+    );
+    expect(page.data.script).toContain("collect-am-api-key");
+  });
+
+  test("given: more than five extra emails, should: refuse to save", async () => {
+    const { organization, user, source } = await setupFormWithBooking();
+
+    const result = (await callRoute({
+      formData: form([
+        ["intent", SAVE_BOOKING_FORM_INTENT],
+        ["name", "Booking form"],
+        [
+          "notifyEmails",
+          ["a", "b", "c", "d", "e", "f"]
+            .map((x) => `${x}@example.com`)
+            .join("\n"),
+        ],
+      ]),
+      handler: formAction,
+      params: { organizationSlug: organization.slug, sourceId: source.id },
+      path: `/organizations/${organization.slug}/bookings/forms/${source.id}`,
+      pattern: "/organizations/:organizationSlug/bookings/forms/:sourceId",
+      user,
+    })) as { init: { status?: number } | null };
+
+    expect(result.init?.status).toEqual(400);
+    const saved = await prisma.bookingSource.findUniqueOrThrow({
+      where: { id: source.id },
+    });
+    expect(saved.notifyEmails).toEqual([]);
+  });
+
+  test("given: a form being disconnected, should: archive it and keep its bookings", async () => {
+    const { organization, user, source } = await setupFormWithBooking();
+
+    const response = (await callRoute({
+      formData: form([["intent", ARCHIVE_BOOKING_FORM_INTENT]]),
+      handler: formAction,
+      params: { organizationSlug: organization.slug, sourceId: source.id },
+      path: `/organizations/${organization.slug}/bookings/forms/${source.id}`,
+      pattern: "/organizations/:organizationSlug/bookings/forms/:sourceId",
+      user,
+    })) as Response;
+
+    expect(response.status).toEqual(302);
+    const saved = await prisma.bookingSource.findUniqueOrThrow({
+      where: { id: source.id },
+    });
+    expect(saved.archivedAt).not.toBeNull();
+    expect(
+      await prisma.bookingRequest.count({ where: { sourceId: source.id } }),
+    ).toEqual(1);
+  });
+});

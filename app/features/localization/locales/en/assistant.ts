@@ -155,6 +155,7 @@ export default {
   empty: {
     body: "I can draft quotes and invoices, find and add customers and products, and explain your workflows and templates. You check every draft and send it yourself.",
     contextSuggestions: {
+      booking: "Draft the quote or invoice for this booking",
       customer: "Invoice this customer",
       deal: "What's happening with this deal?",
       template: "Which workflows use this template?",
@@ -232,6 +233,7 @@ export default {
       title: "Change default template",
     },
     workflow: {
+      paysBy: "Customers pay by {{options}}",
       confirm: "Create workflow",
       done: "Created. You can rename or change it on the Workflows page.",
       noTerms: "The invoice has no due date.",

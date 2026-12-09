@@ -30,6 +30,8 @@ model UserAccount {
   assistantConversations    AssistantConversation[]
   assistantUsage            AssistantUsage[]
   businessDocuments         BusinessDocument[]
+  createdBookingSources     BookingSource[]               @relation("BookingSourceCreatedBy")
+  bookingSourceRecipients   BookingSourceRecipient[]      @relation("BookingSourceRecipient")
 }
 
 model Organization {
@@ -71,6 +73,8 @@ model Organization {
   assistantConversations      AssistantConversation[]
   assistantUsage              AssistantUsage[]
   businessDocuments           BusinessDocument[]
+  bookingSources              BookingSource[]
+  bookingRequests             BookingRequest[]
 }
 
 /// The workflow editor's views: a list of steps, or a canvas of who acts when.
@@ -406,6 +410,9 @@ model OrganizationApiKey {
   encryptedKey   String
   /// First 8 characters of the key for display purposes (e.g., "sk_live_")
   keyPrefix      String
+  /// SHA-256 of the key, so a request can find its key without decrypting
+  /// every one. Null for keys made before it existed until they're next used.
+  keyHash        String?      @unique
   createdById    String?
   createdBy      UserAccount? @relation(fields: [createdById], references: [id])
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
@@ -516,24 +523,30 @@ model Product {
 
 /// Someone an organization sells to.
 model Customer {
-  id              String       @id @default(cuid(2))
-  createdAt       DateTime     @default(now())
-  updatedAt       DateTime     @updatedAt
+  id              String           @id @default(cuid(2))
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
   organizationId  String
-  organization    Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  organization    Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   name            String
-  /// Stored lower-case.
-  email           String
-  phone           String       @default("")
-  companyName     String       @default("")
-  billingAddress  String       @default("")
-  shippingAddress String       @default("")
-  notes           String       @default("")
+  /// Stored lower-case. Null when the business only has a phone number;
+  /// unique per organization when set.
+  email           String?
+  phone           String           @default("")
+  /// The phone number as +<country code><number>, for matching bookings to
+  /// customers. Set from `phone` whenever it's saved.
+  phoneNormalized String?
+  companyName     String           @default("")
+  billingAddress  String           @default("")
+  shippingAddress String           @default("")
+  notes           String           @default("")
   archivedAt      DateTime?
   deals           Deal[]
+  bookingRequests BookingRequest[]
 
   @@unique([organizationId, email])
   @@index([organizationId, name])
+  @@index([organizationId, phoneNormalized])
 }
 
 /// What a workflow step does: send a document, collect a payment, or issue a
@@ -573,21 +586,37 @@ enum StepCarryForward {
   balance
 }
 
+/// A way a customer can pay a deal.
+enum PaymentOption {
+  /// Into the bank account set on the workflow; the business records it.
+  bankTransfer
+  paystack
+  stripe
+}
+
 /// A reusable sequence of documents and payments, usually started from a
 /// sample, that deals follow.
 model Workflow {
-  id             String         @id @default(cuid(2))
-  createdAt      DateTime       @default(now())
-  updatedAt      DateTime       @updatedAt
-  organizationId String
-  organization   Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  name           String
-  description    String         @default("")
+  id                String          @id @default(cuid(2))
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+  organizationId    String
+  organization      Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  name              String
+  description       String          @default("")
   /// The sample it was created from, if any.
-  sampleKey      String?
-  archivedAt     DateTime?
-  steps          WorkflowStep[]
-  deals          Deal[]
+  sampleKey         String?
+  /// How customers pay deals on this workflow. Online options also need the
+  /// provider set up on the server.
+  paymentOptions    PaymentOption[] @default([bankTransfer, paystack, stripe])
+  /// The account bank transfers go to.
+  bankName          String          @default("")
+  bankAccountNumber String          @default("")
+  bankAccountName   String          @default("")
+  archivedAt        DateTime?
+  steps             WorkflowStep[]
+  deals             Deal[]
+  bookingSources    BookingSource[]
 
   @@index([organizationId, archivedAt])
 }
@@ -666,36 +695,41 @@ enum DealVersionState {
 
 /// One run of a workflow for one customer.
 model Deal {
-  id                      String         @id @default(cuid(2))
-  createdAt               DateTime       @default(now())
-  updatedAt               DateTime       @updatedAt
+  id                      String          @id @default(cuid(2))
+  createdAt               DateTime        @default(now())
+  updatedAt               DateTime        @updatedAt
   organizationId          String
-  organization            Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  organization            Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   workflowId              String?
-  workflow                Workflow?      @relation(fields: [workflowId], references: [id], onDelete: SetNull)
+  workflow                Workflow?       @relation(fields: [workflowId], references: [id], onDelete: SetNull)
   /// The workflow's name when the deal started.
   workflowName            String
   customerId              String
-  customer                Customer       @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  customer                Customer        @relation(fields: [customerId], references: [id], onDelete: Restrict)
   title                   String
   currency                String
-  status                  DealStatus     @default(open)
+  status                  DealStatus      @default(open)
   closedAt                DateTime?
   /// Signed into the share link. Changing it makes old links stop working.
-  shareNonce              String         @default(cuid(2))
+  shareNonce              String          @default(cuid(2))
   shareRevokedAt          DateTime?
   /// The customer's purchase order, given when they accepted a document.
-  purchaseOrderNumber     String         @default("")
+  purchaseOrderNumber     String          @default("")
   /// Their PO file in private storage, and its original name.
   purchaseOrderFileId     String?
-  purchaseOrderFileName   String         @default("")
+  purchaseOrderFileName   String          @default("")
   purchaseOrderReceivedAt DateTime?
   /// The refundable caution fee for this deal, if its workflow takes one.
   cautionAmountMinor      Int?
   /// When the caution can be settled: the event, or the check-out date.
   cautionSettleAfter      DateTime?
+  /// Copied from the workflow when the deal started.
+  paymentOptions          PaymentOption[] @default([bankTransfer, paystack, stripe])
+  bankName                String          @default("")
+  bankAccountNumber       String          @default("")
+  bankAccountName         String          @default("")
   createdById             String?
-  createdBy               UserAccount?   @relation("DealCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  createdBy               UserAccount?    @relation("DealCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
   steps                   DealStep[]
   documents               DealDocument[]
   messages                DealMessage[]
@@ -1004,4 +1038,95 @@ model BusinessDocument {
   text           String
 
   @@index([organizationId, createdAt])
+}
+
+/// Where booking requests come from.
+enum BookingSourceKind {
+  /// A Google Form whose Apps Script posts each response.
+  googleForm
+}
+
+enum BookingRequestStatus {
+  /// Nobody has acted on it yet.
+  new
+  /// A document has been drafted from it.
+  drafted
+  declined
+  spam
+}
+
+/// A booking form connected to CollectAm, such as a Google Form that posts
+/// its responses here.
+model BookingSource {
+  id             String                   @id @default(cuid(2))
+  createdAt      DateTime                 @default(now())
+  updatedAt      DateTime                 @updatedAt
+  organizationId String
+  organization   Organization             @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  name           String
+  kind           BookingSourceKind        @default(googleForm)
+  /// The workflow bookings from this form follow.
+  workflowId     String?
+  workflow       Workflow?                @relation(fields: [workflowId], references: [id], onDelete: SetNull)
+  /// Which question holds each detail CollectAm uses, by the form's item id:
+  /// `{ customerName?, phone?, email?, eventDate?, eventTime?, venue?, package? }`
+  fieldMap       Json                     @default("{}")
+  /// The questions seen in the latest response: `[{ itemId, question }]`.
+  questions      Json                     @default("[]")
+  /// People outside the organization told about new bookings (up to five).
+  notifyEmails   String[]                 @default([])
+  /// While paused, new responses are refused.
+  pausedAt       DateTime?
+  archivedAt     DateTime?
+  lastReceivedAt DateTime?
+  createdById    String?
+  createdBy      UserAccount?             @relation("BookingSourceCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  recipients     BookingSourceRecipient[]
+  requests       BookingRequest[]
+
+  @@index([organizationId, archivedAt])
+}
+
+/// A member told about new bookings from a form. A form with none tells
+/// every member.
+model BookingSourceRecipient {
+  id       String        @id @default(cuid(2))
+  sourceId String
+  source   BookingSource @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+  userId   String
+  user     UserAccount   @relation("BookingSourceRecipient", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([sourceId, userId])
+}
+
+/// One response to a booking form, before it becomes a deal.
+model BookingRequest {
+  id              String               @id @default(cuid(2))
+  createdAt       DateTime             @default(now())
+  updatedAt       DateTime             @updatedAt
+  organizationId  String
+  organization    Organization         @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  sourceId        String
+  source          BookingSource        @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+  /// The form's own id for the response, so a re-sent response is ignored.
+  externalId      String
+  submittedAt     DateTime
+  /// Every question and answer as sent: `[{ itemId, question, answer }]`.
+  answers         Json
+  /// The Google account email, when the form collects verified emails.
+  respondentEmail String?
+  customerName    String               @default("")
+  phone           String               @default("")
+  email           String?
+  /// As the form sent them: "2026-12-19" and "19:30".
+  eventDate       String               @default("")
+  eventTime       String               @default("")
+  venue           String               @default("")
+  packageAnswer   String               @default("")
+  status          BookingRequestStatus @default(new)
+  customerId      String?
+  customer        Customer?            @relation(fields: [customerId], references: [id], onDelete: SetNull)
+
+  @@unique([sourceId, externalId])
+  @@index([organizationId, status, submittedAt])
 }

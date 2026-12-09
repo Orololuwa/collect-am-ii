@@ -2,6 +2,7 @@ import type { ResourceLanguage } from "i18next";
 
 import assistant from "./assistant";
 import billing from "./billing";
+import bookings from "./bookings";
 import colorScheme from "./color-scheme";
 import customers from "./customers";
 import dealRoom from "./deal-room";
@@ -21,6 +22,7 @@ import workflows from "./workflows";
 export default {
   assistant,
   billing,
+  bookings,
   colorScheme,
   customers,
   dealRoom,

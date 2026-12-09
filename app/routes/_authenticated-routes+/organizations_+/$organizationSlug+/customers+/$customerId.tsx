@@ -114,7 +114,7 @@ export default function EditCustomerRoute({
         defaults={{
           billingAddress: customer.billingAddress,
           companyName: customer.companyName,
-          email: customer.email,
+          email: customer.email ?? "",
           name: customer.name,
           notes: customer.notes,
           phone: customer.phone,

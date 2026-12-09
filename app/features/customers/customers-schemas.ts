@@ -21,11 +21,18 @@ const optionalText = (max: number, tooLong: string) =>
 export const saveCustomerFormSchema = z.object({
   billingAddress: optionalText(500, "customers:form.addressTooLong"),
   companyName: optionalText(200, "customers:form.companyTooLong"),
+  // Optional: some customers only have a phone number. Saved as null then.
   email: z
-    .email({ message: "customers:form.emailInvalid" })
+    .string()
     .trim()
     .toLowerCase()
-    .max(254, { message: "customers:form.emailInvalid" }),
+    .max(254, { message: "customers:form.emailInvalid" })
+    .optional()
+    .default("")
+    .refine((value) => value === "" || z.email().safeParse(value).success, {
+      message: "customers:form.emailInvalid",
+    })
+    .transform((value) => value || null),
   intent: z.literal(SAVE_CUSTOMER_INTENT),
   name: z
     .string({ message: "customers:form.nameRequired" })

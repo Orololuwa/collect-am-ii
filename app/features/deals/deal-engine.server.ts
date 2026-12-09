@@ -47,7 +47,8 @@ export type DealErrorCode =
   | "cautionHeldRequired"
   | "notCautionRefundStep"
   | "deductionsTooHigh"
-  | "refundAccountMissing";
+  | "refundAccountMissing"
+  | "customerHasNoEmail";
 
 /** A transition that isn't allowed in the deal's current state. */
 export class DealTransitionError extends Error {
@@ -422,11 +423,15 @@ async function sendDocumentInTransaction(
     data: { dueAt, issuedAt, number, sentAt: new Date(), status: "sent" },
     where: { id: document.id },
   });
+  // A customer without an email address gets the document from its link or
+  // as a download instead.
+  const sentBy =
+    delivery === "email" && fresh.customer.email ? "email" : "download";
   await recordEvent(tx, fresh.id, "documentSent", actor, {
     documentId: document.id,
-    payload: { delivery, number, version: version.version },
+    payload: { delivery: sentBy, number, version: version.version },
   });
-  if (delivery === "email") {
+  if (sentBy === "email") {
     effects.emails.push({
       documentId: document.id,
       idempotencyKey: `deal-document-${version.id}`,
@@ -594,10 +599,15 @@ export async function startDeal({
         cautionSettleAfter: refundsCaution
           ? (cautionSettleAfter ?? null)
           : null,
+        // How the customer pays is fixed when the deal starts.
+        bankAccountName: workflow.bankAccountName,
+        bankAccountNumber: workflow.bankAccountNumber,
+        bankName: workflow.bankName,
         createdById: actor.userId,
         currency,
         customerId,
         organizationId,
+        paymentOptions: workflow.paymentOptions,
         steps: {
           create: workflow.steps.map((step, index) => ({
             advanceMode: step.advanceMode,
@@ -698,6 +708,9 @@ export async function resendDealDocument({
     }
     if (!document.sentAt || document.status === "draft") {
       throw new DealTransitionError("documentNotSent");
+    }
+    if (!deal.customer.email) {
+      throw new DealTransitionError("customerHasNoEmail");
     }
     await recordEvent(tx, deal.id, "documentResent", actor, { documentId });
     effects.emails.push({ documentId });
@@ -925,7 +938,7 @@ export async function recordDealPayment({
       data: {
         amountMinor,
         currency: deal.currency,
-        customerEmail: deal.customer.email,
+        customerEmail: deal.customer.email ?? "",
         customerName: deal.customer.name,
         dealId: deal.id,
         dealStepId: step.id,
@@ -1502,6 +1515,50 @@ export async function giveCautionRefundAccount({
     await recordEvent(tx, deal.id, "refundAccountGiven", actor, {
       payload: { bankName },
     });
+  });
+}
+
+/**
+ * The customer saying they've paid the current payment by bank transfer. Only
+ * tells the business to check; the business still records the payment. Saying
+ * it again for the same step does nothing new.
+ */
+export async function reportDealPayment({
+  organizationId,
+  dealId,
+  stepId,
+  actor,
+}: {
+  organizationId: string;
+  dealId: string;
+  stepId: string;
+  actor: Actor;
+}) {
+  return await runTransition(async (tx) => {
+    const deal = await loadDealForUpdate(tx, organizationId, dealId);
+    const step = activeStep(deal);
+    if (
+      step.id !== stepId ||
+      (step.kind !== "payment" && step.kind !== "caution") ||
+      step.paidAt
+    ) {
+      throw new DealTransitionError("notPaymentStep");
+    }
+    const already = await tx.dealEvent.findFirst({
+      select: { id: true },
+      where: {
+        dealId: deal.id,
+        payload: { equals: step.id, path: ["stepId"] },
+        type: "paymentReported",
+      },
+    });
+    if (already) {
+      return { alreadyReported: true, amountMinor: step.amountDueMinor ?? 0 };
+    }
+    await recordEvent(tx, deal.id, "paymentReported", actor, {
+      payload: { amountMinor: step.amountDueMinor ?? 0, stepId: step.id },
+    });
+    return { alreadyReported: false, amountMinor: step.amountDueMinor ?? 0 };
   });
 }
 

@@ -10,6 +10,8 @@ import {
 import type { DealDocumentType } from "~/features/deals/deal-documents";
 import { BUILDER_TEMPLATE_TYPES } from "~/features/deals/deal-documents";
 import { DOCUMENT_TYPE_NAMES } from "~/features/deals/deal-emails.server";
+import type { PaymentSettings } from "~/features/deals/payment-options";
+import { PAYMENT_OPTIONS } from "~/features/deals/payment-options";
 import englishWorkflows from "~/features/localization/locales/en/workflows";
 import {
   createTemplateFromStarterInDatabase,
@@ -26,7 +28,11 @@ import {
   STEP_NAME_KEYS,
 } from "~/features/workflows/workflows-constants";
 import { saveWorkflowWithStepsToDatabase } from "~/features/workflows/workflows-model.server";
-import type { AssistantPendingAction, Prisma } from "~/generated/client";
+import type {
+  AssistantPendingAction,
+  PaymentOption,
+  Prisma,
+} from "~/generated/client";
 import { prisma } from "~/utils/database.server";
 
 /**
@@ -137,6 +143,8 @@ type CreateWorkflowPayload = {
   name: string | null;
   /** For the first invoice step; null for no due date, undefined to keep. */
   paymentTermsDays?: number | null;
+  /** Left out, every option and no bank account. */
+  payment?: Partial<PaymentSettings>;
 };
 
 const confirmNote =
@@ -191,10 +199,18 @@ export async function draftCreateWorkflow(
     sampleKey,
     name,
     paymentTermsDays,
+    paymentOptions,
+    bankName,
+    bankAccountNumber,
+    bankAccountName,
   }: {
     sampleKey: string;
     name?: string;
     paymentTermsDays?: number | null;
+    paymentOptions?: PaymentOption[];
+    bankName?: string;
+    bankAccountNumber?: string;
+    bankAccountName?: string;
   },
   { organizationId, userId, conversationId }: AssistantToolContext,
 ) {
@@ -216,6 +232,18 @@ export async function draftCreateWorkflow(
   }
   const payload: CreateWorkflowPayload = {
     name: name ?? null,
+    payment: {
+      ...(paymentOptions
+        ? {
+            paymentOptions: PAYMENT_OPTIONS.filter((option) =>
+              paymentOptions.includes(option),
+            ),
+          }
+        : {}),
+      ...(bankName && bankAccountNumber && bankAccountName
+        ? { bankAccountName, bankAccountNumber, bankName }
+        : {}),
+    },
     paymentTermsDays,
     sampleKey,
   };
@@ -283,7 +311,7 @@ export async function executeCreateWorkflow(
   { organizationId }: AssistantToolContext,
   translate: WorkflowTranslate = englishWorkflowText,
 ) {
-  const { sampleKey, name, paymentTermsDays } =
+  const { sampleKey, name, paymentTermsDays, payment } =
     action.payload as unknown as CreateWorkflowPayload;
   let termsApplied = false;
   const steps = WORKFLOW_SAMPLES[sampleKey].map(({ stepName, ...settings }) => {
@@ -305,6 +333,7 @@ export async function executeCreateWorkflow(
     description: translate(SAMPLE_TEXT_KEYS[sampleKey].description),
     name: name ?? translate(SAMPLE_TEXT_KEYS[sampleKey].name),
     organizationId,
+    payment,
     sampleKey,
     steps,
   });
@@ -402,6 +431,11 @@ export async function buildSetupCard({
     workflow: {
       createdId: result?.workflowId ?? null,
       name: result?.name ?? payload.name,
+      paymentOptions: payload.payment?.paymentOptions ?? [...PAYMENT_OPTIONS],
+      bankAccount:
+        payload.payment?.bankName && payload.payment.bankAccountNumber
+          ? `${payload.payment.bankName} · ${payload.payment.bankAccountNumber}`
+          : null,
       paymentTermsDays:
         payload.paymentTermsDays === undefined
           ? (WORKFLOW_SAMPLES[payload.sampleKey].find(

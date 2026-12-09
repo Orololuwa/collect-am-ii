@@ -128,6 +128,7 @@ export function AssistantChat({
   organizationSlug,
   conversationId,
   pageContext,
+  initialMessage,
   onConversationStarted,
   onTurnFinished,
   className,
@@ -135,6 +136,8 @@ export function AssistantChat({
   organizationSlug: string;
   conversationId?: string | null;
   pageContext?: PageContext | null;
+  /** Sent as soon as the chat opens, once. */
+  initialMessage?: string | null;
   onConversationStarted?: (id: string) => void;
   onTurnFinished?: (conversationId: string) => void;
   className?: string;
@@ -150,6 +153,20 @@ export function AssistantChat({
   const [draft, setDraft] = useState("");
   const endRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+
+  const sendRef = useRef(chat.send);
+  sendRef.current = chat.send;
+  const sentInitial = useRef(false);
+  useEffect(() => {
+    if (!initialMessage || sentInitial.current) return;
+    // Waits a tick so a mount that's immediately undone (React's strict
+    // mode does this in development) doesn't send and then cancel it.
+    const timer = setTimeout(() => {
+      sentInitial.current = true;
+      void sendRef.current(initialMessage);
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [initialMessage]);
 
   const lastEntry = chat.entries.at(-1);
   // Scroll along as the reply grows.

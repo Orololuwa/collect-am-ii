@@ -11,6 +11,7 @@ import {
   giveCautionRefundAccount,
   postDealMessage,
   proposeDealChanges,
+  reportDealPayment,
 } from "./deal-engine.server";
 import {
   documentName,
@@ -24,6 +25,7 @@ import {
   POST_MESSAGE_INTENT,
   PROPOSE_CHANGES_INTENT,
   PURCHASE_ORDER_MAX_FILE_SIZE,
+  REPORT_PAYMENT_INTENT,
 } from "./deals-constants";
 import {
   customerAcceptFormSchema,
@@ -31,8 +33,10 @@ import {
   postMessageFormSchema,
   proposeChangesFormSchema,
   refundAccountFormSchema,
+  reportPaymentFormSchema,
 } from "./deals-schemas";
 import { getInstance } from "~/features/localization/i18next-middleware.server";
+import { formatMoney } from "~/features/organizations/dashboard/dashboard-format";
 import { combineHeaders } from "~/utils/combine-headers.server";
 import { prisma } from "~/utils/database.server";
 import { checkHoneypot } from "~/utils/honeypot.server";
@@ -68,6 +72,7 @@ const ERROR_KEYS = {
   deductionsTooHigh: "errors.generic",
   notCautionRefundStep: "errors.alreadyAnswered",
   refundAccountMissing: "errors.generic",
+  customerHasNoEmail: "errors.generic",
   versionChanged: "errors.versionChanged",
   workflowNotFound: "errors.generic",
 } as const;
@@ -78,6 +83,7 @@ const SUCCESS_KEYS = {
   [POST_MESSAGE_INTENT]: "toasts.messageSent",
   [PROPOSE_CHANGES_INTENT]: "toasts.changesSent",
   [GIVE_REFUND_ACCOUNT_INTENT]: "toasts.accountSaved",
+  [REPORT_PAYMENT_INTENT]: "toasts.paymentReported",
 } as const;
 
 type RoomIntent = keyof typeof SUCCESS_KEYS;
@@ -134,6 +140,7 @@ export async function dealRoomAction({
   const target = { dealId: deal.id, organizationId: deal.organizationId };
   const customer = await prisma.deal.findUnique({
     select: {
+      currency: true,
       customer: { select: { name: true } },
       steps: {
         select: {
@@ -223,6 +230,27 @@ export async function dealRoomAction({
           notification: `${customerName} gave the account for their caution refund`,
         };
       }
+      case REPORT_PAYMENT_INTENT: {
+        const result = await validateFormData(request, reportPaymentFormSchema);
+        if (!result.success) return { invalid: result.response };
+        const { result: reported } = await reportDealPayment({
+          ...target,
+          actor,
+          stepId: result.data.stepId,
+        });
+        const amount = formatMoney({
+          amountMinor: reported.amountMinor,
+          currency: customer?.currency ?? "NGN",
+          locale: "en",
+        });
+        return {
+          effects: { emails: [], notices: [] } satisfies DealEffects,
+          // Said once is enough; a second tap doesn't notify again.
+          notification: reported.alreadyReported
+            ? null
+            : `${customerName} says they've paid ${amount} by bank transfer. Check your account, then record it.`,
+        };
+      }
       case PROPOSE_CHANGES_INTENT: {
         const result = await validateFormData(
           request,
@@ -291,7 +319,9 @@ export async function dealRoomAction({
     return outcome.invalid;
   }
 
-  await notifyDealMembers({ ...target, text: outcome.notification });
+  if (outcome.notification) {
+    await notifyDealMembers({ ...target, text: outcome.notification });
+  }
   const failed = await deliverEffects(context, outcome.effects);
   if (failed > 0) {
     console.error(`Deal ${deal.id}: ${failed} document email(s) failed`);

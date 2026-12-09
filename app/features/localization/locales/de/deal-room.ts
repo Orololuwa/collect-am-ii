@@ -143,6 +143,8 @@ export default {
     proposalRejected: "{{organization}} hat {{document}} unverändert gelassen",
     paymentRecorded:
       "{{organization}} hat deine Zahlung über {{amount}} erhalten",
+    paymentReported:
+      "Du hast {{organization}} gemeldet, {{amount}} per Überweisung bezahlt zu haben",
     dealWon: "Alle Schritte erledigt",
   },
   refund: {
@@ -180,8 +182,28 @@ export default {
     submit: "Kontodaten senden",
     toRefund: "Zu erstatten",
   },
+  bank: {
+    title: "Per Überweisung bezahlen",
+    description:
+      "Überweise den Betrag unten auf das Konto von {{organization}} und gib dann Bescheid.",
+    accountNumber: "Kontonummer",
+    bankName: "Bank",
+    accountName: "Kontoinhaber",
+    amount: "Betrag",
+    reference: "Verwendungszweck",
+    copy: "{{label}} kopieren",
+    paid: "Ich habe bezahlt",
+    paidHint:
+      "{{organization}} prüft das Konto und schickt dir die Quittung, sobald die Zahlung eingegangen ist.",
+    reported:
+      "Du hast {{organization}} am {{date}} gemeldet, dass du bezahlt hast. Die Quittung kommt, sobald sie es bestätigt haben.",
+    noAccount:
+      "Frag {{organization}} nach dem Konto für die Zahlung. Die Quittung kommt, sobald die Zahlung eingegangen ist.",
+    orOnline: "Oder online bezahlen:",
+  },
   toasts: {
     accountSaved: "Danke. Dein Erstattungskonto wurde gesendet",
+    paymentReported: "Danke. Wir haben Bescheid gegeben",
     accepted: "Angenommen. Vielen Dank!",
     declined: "Deine Antwort wurde gesendet",
     changesSent: "Dein Vorschlag wurde gesendet",

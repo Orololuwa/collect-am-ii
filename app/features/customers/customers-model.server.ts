@@ -1,3 +1,4 @@
+import { normalizePhone } from "./phone";
 import type { Prisma } from "~/generated/client";
 import { prisma } from "~/utils/database.server";
 
@@ -95,7 +96,32 @@ export async function saveCustomerToDatabase(
   customer: Prisma.CustomerUncheckedCreateInput,
 ) {
   return await prisma.customer.create({
-    data: { ...customer, email: customer.email.toLowerCase() },
+    data: {
+      ...customer,
+      email: customer.email?.trim().toLowerCase() || null,
+      phoneNormalized: normalizePhone(customer.phone ?? ""),
+    },
+  });
+}
+
+/**
+ * The organization's customer with this phone number, however it was typed.
+ * The most recently updated one wins if several share it.
+ */
+export async function retrieveCustomerByPhoneFromDatabase({
+  organizationId,
+  phone,
+}: {
+  organizationId: string;
+  phone: string;
+}) {
+  const phoneNormalized = normalizePhone(phone);
+  if (!phoneNormalized) {
+    return null;
+  }
+  return await prisma.customer.findFirst({
+    orderBy: { updatedAt: "desc" },
+    where: { archivedAt: null, organizationId, phoneNormalized },
   });
 }
 
@@ -113,7 +139,15 @@ export async function updateCustomerInDatabaseById({
   data: Prisma.CustomerUpdateInput;
 }) {
   const { count } = await prisma.customer.updateMany({
-    data,
+    data: {
+      ...data,
+      ...(typeof data.phone === "string"
+        ? { phoneNormalized: normalizePhone(data.phone) }
+        : {}),
+      ...(typeof data.email === "string"
+        ? { email: data.email.trim().toLowerCase() || null }
+        : {}),
+    },
     where: { id: customerId, organizationId },
   });
   return count === 0

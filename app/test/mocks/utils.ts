@@ -48,7 +48,11 @@ export async function requireEmail(recipient: string) {
   return email;
 }
 
-export async function readEmail(recipient: string) {
+/** The last email sent to this address, or null (also for no address). */
+export async function readEmail(recipient: string | null) {
+  if (!recipient) {
+    return null;
+  }
   try {
     const email = await readFixture("email", recipient);
     return EmailSchema.parse(email);

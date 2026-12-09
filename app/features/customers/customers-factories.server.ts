@@ -1,6 +1,7 @@
 import { faker } from "@faker-js/faker";
 import { createId } from "@paralleldrive/cuid2";
 
+import { normalizePhone } from "./phone";
 import type { Customer } from "~/generated/client";
 import type { Factory } from "~/utils/types";
 
@@ -18,6 +19,7 @@ export const createPopulatedCustomer: Factory<Customer> = ({
   name = faker.person.fullName(),
   email = faker.internet.email().toLowerCase(),
   phone = faker.phone.number(),
+  phoneNormalized = normalizePhone(phone),
   companyName = faker.company.name(),
   billingAddress = faker.location.streetAddress({ useFullAddress: true }),
   shippingAddress = "",
@@ -34,6 +36,7 @@ export const createPopulatedCustomer: Factory<Customer> = ({
   notes,
   organizationId,
   phone,
+  phoneNormalized,
   shippingAddress,
   updatedAt,
 });

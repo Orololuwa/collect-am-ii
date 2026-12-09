@@ -59,10 +59,12 @@ export async function saveCustomerAction(
     throw notFound();
   }
 
-  const sameEmail = await retrieveCustomerByEmailFromDatabase({
-    email: result.data.email,
-    organizationId: organization.id,
-  });
+  const sameEmail = result.data.email
+    ? await retrieveCustomerByEmailFromDatabase({
+        email: result.data.email,
+        organizationId: organization.id,
+      })
+    : null;
   if (sameEmail && sameEmail.id !== customerId) {
     return badRequest(
       {

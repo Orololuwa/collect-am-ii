@@ -7,6 +7,7 @@ export const DEAL_EVENT_TYPES = [
   "documentAccepted",
   "documentDeclined",
   "paymentRecorded",
+  "paymentReported",
   "dealWon",
   "dealLost",
   "dealCancelled",
@@ -38,6 +39,7 @@ export const PROPOSE_CHANGES_INTENT = "proposeChanges";
 export const SEND_CAUTION_SETTLEMENT_INTENT = "sendCautionSettlement";
 export const MARK_CAUTION_REFUNDED_INTENT = "markCautionRefunded";
 export const GIVE_REFUND_ACCOUNT_INTENT = "giveRefundAccount";
+export const REPORT_PAYMENT_INTENT = "reportPayment";
 export const UPLOAD_CAUTION_EVIDENCE_INTENT = "uploadCautionEvidence";
 
 export const DEALS_PAGE_SIZE = 25;
@@ -98,6 +100,7 @@ export const EVENT_KEYS = {
   documentRevised: "events.documentRevised",
   documentSent: "events.documentSent",
   paymentRecorded: "events.paymentRecorded",
+  paymentReported: "events.paymentReported",
   documentViewed: "events.documentViewed",
   changesProposed: "events.changesProposed",
   proposalApproved: "events.proposalApproved",
@@ -129,6 +132,7 @@ export const ERROR_KEYS = {
   notCautionRefundStep: "errors.notCautionRefundStep",
   deductionsTooHigh: "errors.deductionsTooHigh",
   refundAccountMissing: "errors.refundAccountMissing",
+  customerHasNoEmail: "errors.customerHasNoEmail",
 } as const;
 
 /** A customer's purchase order file, attached when they accept. */

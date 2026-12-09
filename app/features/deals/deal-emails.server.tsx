@@ -56,8 +56,12 @@ export async function emailDealDocument({
     where: { id: documentId },
   });
   const version = document?.versions[0];
+  const customerEmail = document?.deal.customer.email;
+  if (!document || !version || !document.number || !customerEmail) {
+    return false;
+  }
   const rendered = await renderDealDocument({ documentId, mode: "export" });
-  if (!document || !version || !rendered || !document.number) {
+  if (!rendered) {
     return false;
   }
 
@@ -120,7 +124,7 @@ export async function emailDealDocument({
       // Automatic sends have no person behind them; replies go to the business.
       replyTo: replyTo ?? (deal.organization.billingEmail || undefined),
       subject: `${typeName} ${document.number} from ${deal.organization.name}`,
-      to: deal.customer.email,
+      to: customerEmail,
     });
     return result.success;
   } catch (error) {
@@ -176,7 +180,8 @@ export async function emailCautionNotice({
     },
     where: { stepId },
   });
-  if (!settlement) {
+  const customerEmail = settlement?.step.deal.customer.email;
+  if (!settlement || !customerEmail) {
     return false;
   }
   const { deal } = settlement.step;
@@ -230,7 +235,7 @@ export async function emailCautionNotice({
             ? `${deal.organization.name} settled your caution for ${deal.title}`
             : `${deal.organization.name} sent your caution refund`,
       text,
-      to: deal.customer.email,
+      to: customerEmail,
     });
     return result.status === "success";
   } catch (error) {

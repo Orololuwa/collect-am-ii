@@ -21,7 +21,7 @@ const chatRequestSchema = z.object({
   context: z
     .object({
       id: z.string().min(1).max(64),
-      type: z.enum(["deal", "customer", "template", "workflow"]),
+      type: z.enum(["deal", "customer", "template", "workflow", "booking"]),
     })
     .nullable()
     .optional(),

@@ -1,4 +1,5 @@
 import {
+  CalendarCheckIcon,
   CircleHelpIcon,
   HammerIcon,
   HandshakeIcon,
@@ -104,6 +105,13 @@ export function AppSidebar({
               icon: HandshakeIcon,
               title: t("app.deals"),
               url: href("/organizations/:organizationSlug/deals", {
+                organizationSlug,
+              }),
+            },
+            {
+              icon: CalendarCheckIcon,
+              title: t("app.bookings"),
+              url: href("/organizations/:organizationSlug/bookings", {
                 organizationSlug,
               }),
             },

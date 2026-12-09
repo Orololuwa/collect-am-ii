@@ -4,6 +4,8 @@ import { useTranslation } from "react-i18next";
 import { href, Link, useParams } from "react-router";
 
 import type { PageContext } from "../assistant-types";
+import type { AskAssistantDetail } from "./ask-assistant";
+import { ASK_ASSISTANT_EVENT } from "./ask-assistant";
 import { AssistantChat } from "./assistant-chat";
 import { Button } from "~/components/ui/button";
 import {
@@ -37,7 +39,8 @@ function writeStored(organizationSlug: string, id: string | null) {
 
 /** What the member has open, from the current route's params. */
 export function usePageContext(): PageContext | null {
-  const { dealId, customerId, templateId, workflowId } = useParams();
+  const { bookingId, dealId, customerId, templateId, workflowId } = useParams();
+  if (bookingId) return { id: bookingId, type: "booking" };
   if (dealId) return { id: dealId, type: "deal" };
   if (customerId) return { id: customerId, type: "customer" };
   if (templateId) return { id: templateId, type: "template" };
@@ -62,6 +65,8 @@ export function AssistantPanel({
   // Changing it starts a fresh chat component; a new conversation id from
   // the server doesn't, so a streaming reply isn't cut off.
   const [chatKey, setChatKey] = useState(0);
+  // A message a button on the page asked the panel to send in a new chat.
+  const [pendingMessage, setPendingMessage] = useState<string | null>(null);
 
   useEffect(() => {
     setConversationId(readStored(organizationSlug));
@@ -79,6 +84,19 @@ export function AssistantPanel({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
+  useEffect(() => {
+    const onAsk = (event: Event) => {
+      const { message } = (event as CustomEvent<AskAssistantDetail>).detail;
+      setConversationId(null);
+      writeStored(organizationSlug, null);
+      setPendingMessage(message);
+      setChatKey((key) => key + 1);
+      setOpen(true);
+    };
+    window.addEventListener(ASK_ASSISTANT_EVENT, onAsk);
+    return () => window.removeEventListener(ASK_ASSISTANT_EVENT, onAsk);
+  }, [organizationSlug]);
+
   const onConversationStarted = useCallback(
     (id: string) => {
       setConversationId(id);
@@ -88,6 +106,7 @@ export function AssistantPanel({
   );
 
   const startNewChat = () => {
+    setPendingMessage(null);
     setConversationId(null);
     writeStored(organizationSlug, null);
     setChatKey((key) => key + 1);
@@ -141,6 +160,7 @@ export function AssistantPanel({
           </SheetHeader>
           <AssistantChat
             conversationId={conversationId}
+            initialMessage={pendingMessage}
             key={chatKey}
             onConversationStarted={onConversationStarted}
             organizationSlug={organizationSlug}

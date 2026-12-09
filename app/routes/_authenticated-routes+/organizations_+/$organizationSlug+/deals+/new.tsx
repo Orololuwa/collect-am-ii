@@ -12,7 +12,7 @@ import { getInstance } from "~/features/localization/i18next-middleware.server";
 import { organizationMembershipContext } from "~/features/organizations/organizations-middleware.server";
 import { getPageTitle } from "~/utils/get-page-title.server";
 
-export async function loader({ params, context }: Route.LoaderArgs) {
+export async function loader({ request, params, context }: Route.LoaderArgs) {
   const { organization, headers } = context.get(organizationMembershipContext);
   const i18n = getInstance(context);
   const options = await retrieveNewDealOptionsFromDatabase(organization.id);
@@ -25,6 +25,19 @@ export async function loader({ params, context }: Route.LoaderArgs) {
       (currencyCounts.get(product.currency) ?? 0) + 1,
     );
   }
+  // A link from elsewhere, such as a booking, can pick the customer and
+  // workflow; anything that isn't one of the options is ignored.
+  const searchParams = new URL(request.url).searchParams;
+  const pick = (value: string | null, ids: { id: string }[]) =>
+    value && ids.some((option) => option.id === value) ? value : "";
+  const defaultCustomerId = pick(
+    searchParams.get("customerId"),
+    options.customers,
+  );
+  const defaultWorkflowId = pick(
+    searchParams.get("workflowId"),
+    options.workflows,
+  );
   const defaultCurrency =
     [...currencyCounts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? "NGN";
 
@@ -37,6 +50,8 @@ export async function loader({ params, context }: Route.LoaderArgs) {
         }),
       },
       defaultCurrency,
+      defaultCustomerId,
+      defaultWorkflowId,
       pageTitle: getPageTitle(i18n.t.bind(i18n), "deals:newPageTitle"),
       ...options,
     },
@@ -117,6 +132,8 @@ export default function NewDealRoute({
         <NewDealForm
           customers={customers}
           defaultCurrency={defaultCurrency}
+          defaultCustomerId={loaderData.defaultCustomerId}
+          defaultWorkflowId={loaderData.defaultWorkflowId}
           isSaving={navigation.state === "submitting"}
           lastResult={
             actionData && "result" in actionData
