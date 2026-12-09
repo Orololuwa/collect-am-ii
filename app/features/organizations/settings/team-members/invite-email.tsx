@@ -2,7 +2,6 @@ import {
   EmailButton,
   EmailHeading,
   EmailLayout,
-  EmailLinkFallback,
   EmailText,
 } from "~/components/email/email-layout";
 
@@ -38,7 +37,6 @@ export function InviteEmail({
       <EmailText>{description}</EmailText>
       <EmailText muted>{callToAction}</EmailText>
       <EmailButton href={buttonUrl}>{buttonText}</EmailButton>
-      <EmailLinkFallback href={buttonUrl} />
     </EmailLayout>
   );
 }

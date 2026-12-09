@@ -97,6 +97,7 @@ export async function action({ request, context, params }: Route.ActionArgs) {
       <DocumentEmail
         appName={appName}
         bodyHtml={sanitizeQuillHtml(body.body)}
+        organizationLogoUrl={organization.imageUrl}
         organizationName={organization.name}
         subject={body.subject}
       />

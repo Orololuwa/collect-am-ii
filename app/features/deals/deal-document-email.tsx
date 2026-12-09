@@ -1,52 +1,58 @@
+import type { EmailSender } from "~/components/email/email-layout";
 import {
   EmailButton,
   EmailHighlight,
   EmailLayout,
-  EmailLinkFallback,
   EmailText,
 } from "~/components/email/email-layout";
 
 type DealDocumentEmailProps = {
   customerName: string;
-  organizationName: string;
-  /** e.g. "estimate EST-0004". */
+  /** The business, shown at the top of the email with its logo. */
+  sender: EmailSender;
+  /** e.g. "invoice INV-0004". */
   documentLabel: string;
   dealTitle: string;
+  /** "Total", or "Amount paid" on a receipt. */
+  totalLabel: string;
   total: string;
   shareUrl: string;
   buttonText: string;
-  /** What the customer can do on the share page. */
-  nextSteps: string;
+  /** What the customer can do with it online, after the attachment. */
+  onlineNote: string;
   appName: string;
 };
 
-/** The email a customer gets with each deal document, linking to the share page. */
+/**
+ * The email a customer gets with each deal document: the PDF attached, and
+ * the deal's page to view it online.
+ */
 export function DealDocumentEmail({
   customerName,
-  organizationName,
+  sender,
   documentLabel,
   dealTitle,
+  totalLabel,
   total,
   shareUrl,
   buttonText,
-  nextSteps,
+  onlineNote,
   appName,
 }: DealDocumentEmailProps) {
   return (
     <EmailLayout
       appName={appName}
-      footer={`Sent by ${organizationName} with ${appName}. Reply to this email to reach ${organizationName}.`}
-      preview={`${organizationName} sent you ${documentLabel} · ${total}`}
+      footer={`Reply to this email to reach ${sender.name}.`}
+      preview={`${documentLabel} from ${sender.name} · ${total}`}
+      sender={sender}
     >
       <EmailText>Hi {customerName},</EmailText>
       <EmailText>
-        {organizationName} sent you <strong>{documentLabel}</strong> for{" "}
-        {dealTitle}.
+        Please find attached <strong>{documentLabel}</strong> for {dealTitle}.
       </EmailText>
-      <EmailHighlight label="Total" value={total} />
+      <EmailHighlight label={totalLabel} value={total} />
+      <EmailText>{onlineNote}</EmailText>
       <EmailButton href={shareUrl}>{buttonText}</EmailButton>
-      <EmailText muted>{nextSteps} The PDF is attached too.</EmailText>
-      <EmailLinkFallback href={shareUrl} />
     </EmailLayout>
   );
 }

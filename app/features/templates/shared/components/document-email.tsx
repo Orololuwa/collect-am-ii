@@ -8,18 +8,22 @@ export function DocumentEmail({
   bodyHtml,
   subject,
   organizationName,
+  organizationLogoUrl,
   appName,
 }: {
   bodyHtml: string;
   subject: string;
   organizationName: string;
+  /** The business's logo, shown at the top. */
+  organizationLogoUrl?: string | null;
   appName: string;
 }) {
   return (
     <EmailLayout
       appName={appName}
-      footer={`Sent by ${organizationName} with ${appName}. The document is attached as a PDF. Reply to this email to reach ${organizationName}.`}
+      footer={`The document is attached as a PDF. Reply to this email to reach ${organizationName}.`}
       preview={subject}
+      sender={{ logoUrl: organizationLogoUrl, name: organizationName }}
     >
       <div
         // biome-ignore lint/security/noDangerouslySetInnerHtml: the sender's rich-text message, sanitized by the caller

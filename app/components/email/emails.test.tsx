@@ -2,6 +2,7 @@ import { render } from "@react-email/components";
 import { describe, expect, test } from "vitest";
 
 import { ReceiptEmail } from "~/features/checkout/components/receipt-email";
+import { DealDocumentEmail } from "~/features/deals/deal-document-email";
 import { DocumentEmail } from "~/features/templates/shared/components/document-email";
 
 describe("app emails", () => {
@@ -16,8 +17,61 @@ describe("app emails", () => {
     );
 
     expect(html).toContain("<strong>invoice</strong>");
+    // No logo: the business's initials at the top, the app's logo at the bottom.
+    expect(html).toContain(">S</p>");
+    expect(html).toContain("Powered by");
     expect(html).toContain("collectam-logo-email");
-    expect(html).toContain("Sent by Studio with CollectAm");
+    expect(html).toContain("Reply to this email to reach Studio");
+  });
+
+  test("given: a deal document from a business with a logo, should: show its logo, point to the attachment and leave out the raw link", async () => {
+    const email = (
+      <DealDocumentEmail
+        appName="CollectAm"
+        buttonText="View receipt online"
+        customerName="Emmanuel"
+        dealTitle="End-of-Year Staff Appreciation"
+        documentLabel="receipt RCP-0020"
+        onlineNote="You can also view it online, along with every document for this deal."
+        sender={{
+          logoUrl: "https://res.cloudinary.com/demo/mascot-logo.png",
+          name: "Mascot 'N' Momentz",
+        }}
+        shareUrl="https://app.example.com/d/abc"
+        total="₦432,500.00"
+        totalLabel="Amount paid"
+      />
+    );
+    const html = await render(email);
+    const text = await render(email, { plainText: true });
+
+    expect(html).toContain("https://res.cloudinary.com/demo/mascot-logo.png");
+    expect(text).toContain("Please find attached receipt RCP-0020");
+    expect(text).toContain("Amount paid");
+    expect(text).toContain("Powered by");
+    expect(text).not.toContain("doesn't work");
+    // Plain text still needs the link once, next to the button's words.
+    expect(text.match(/https:\/\/app\.example\.com\/d\/abc/g)).toHaveLength(1);
+  });
+
+  test("given: a logo that isn't an https address, should: fall back to initials", async () => {
+    const html = await render(
+      <DealDocumentEmail
+        appName="CollectAm"
+        buttonText="View invoice and pay"
+        customerName="Tolu"
+        dealTitle="Surprise"
+        documentLabel="invoice INV-0001"
+        onlineNote="You can also view it online, where you'll find how to pay."
+        sender={{ logoUrl: "/uploads/logo.png", name: "Mascot Moments" }}
+        shareUrl="https://app.example.com/d/abc"
+        total="₦295,000.00"
+        totalLabel="Total"
+      />,
+    );
+
+    expect(html).not.toContain("/uploads/logo.png");
+    expect(html).toContain(">MM</p>");
   });
 
   test("given: a receipt, should: link to it with a button and in plain text", async () => {

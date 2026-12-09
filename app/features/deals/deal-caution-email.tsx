@@ -4,7 +4,6 @@ import {
   EmailButton,
   EmailHighlight,
   EmailLayout,
-  EmailLinkFallback,
   EmailText,
 } from "~/components/email/email-layout";
 
@@ -13,6 +12,8 @@ type CautionEmailProps = {
   kind: "cautionSettlement" | "cautionRefunded";
   customerName: string;
   organizationName: string;
+  /** The business's logo, shown at the top. */
+  organizationLogoUrl?: string | null;
   dealTitle: string;
   held: string;
   deductions: Array<{ reason: string; amount: string }>;
@@ -33,6 +34,7 @@ export function CautionEmail({
   kind,
   customerName,
   organizationName,
+  organizationLogoUrl,
   dealTitle,
   held,
   deductions,
@@ -48,7 +50,7 @@ export function CautionEmail({
   return (
     <EmailLayout
       appName={appName}
-      footer={`Sent by ${organizationName} with ${appName}. Reply to this email to reach ${organizationName}.`}
+      footer={`Reply to this email to reach ${organizationName}.`}
       preview={
         settling
           ? `${organizationName} will refund ${refund} of your caution`
@@ -56,6 +58,7 @@ export function CautionEmail({
             ? `${organizationName} settled your caution`
             : `${organizationName} sent your caution refund of ${refund}`
       }
+      sender={{ logoUrl: organizationLogoUrl, name: organizationName }}
     >
       <EmailText>Hi {customerName},</EmailText>
       <EmailText>
@@ -110,7 +113,6 @@ export function CautionEmail({
         If anything looks wrong, reply to this email or send a message from the
         same page.
       </EmailText>
-      <EmailLinkFallback href={shareUrl} />
     </EmailLayout>
   );
 }

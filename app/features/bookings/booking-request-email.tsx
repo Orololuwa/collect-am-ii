@@ -3,7 +3,6 @@ import { Section, Text } from "@react-email/components";
 import {
   EmailButton,
   EmailLayout,
-  EmailLinkFallback,
   EmailText,
 } from "~/components/email/email-layout";
 
@@ -54,7 +53,6 @@ export function BookingRequestEmail({
         Every answer from the form is on the booking page. You'll need to sign
         in to {appName} to see it.
       </EmailText>
-      <EmailLinkFallback href={bookingUrl} />
     </EmailLayout>
   );
 }

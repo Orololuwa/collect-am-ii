@@ -7,7 +7,6 @@ import {
   Hr,
   Html,
   Img,
-  Link,
   Preview,
   Row,
   Section,
@@ -33,20 +32,151 @@ const colors = {
 const fontFamily =
   "Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
 
+/** The business an email is sent on behalf of. */
+export type EmailSender = {
+  name: string;
+  /** The organization's logo; left out when it isn't a full https address. */
+  logoUrl?: string | null;
+};
+
+/** Only absolute https images load in email clients. */
+function usableLogo(url: string | null | undefined) {
+  return url && /^https:\/\//i.test(url) ? url : null;
+}
+
+/** "Mascot 'N' Momentz" → "MM", for businesses without a logo. */
+function initials(name: string) {
+  const letters = name
+    .split(/\s+/)
+    .map((word) => word.replace(/[^\p{L}\p{N}]/gu, "")[0])
+    .filter(Boolean);
+  return (letters.slice(0, 2).join("") || "?").toUpperCase();
+}
+
+function HeaderMark({
+  name,
+  logoUrl,
+}: {
+  name: string;
+  logoUrl: string | null;
+}) {
+  return (
+    <Section style={{ marginBottom: "24px" }}>
+      <Row>
+        <Column style={{ width: "52px" }}>
+          {logoUrl ? (
+            <Img
+              alt=""
+              height="40"
+              src={logoUrl}
+              style={{
+                borderRadius: "10px",
+                display: "block",
+                objectFit: "contain",
+              }}
+              width="40"
+            />
+          ) : (
+            <Text
+              style={{
+                backgroundColor: colors.text,
+                borderRadius: "10px",
+                color: "#ffffff",
+                fontSize: "15px",
+                fontWeight: 600,
+                height: "40px",
+                lineHeight: "40px",
+                margin: 0,
+                textAlign: "center",
+                width: "40px",
+              }}
+            >
+              {initials(name)}
+            </Text>
+          )}
+        </Column>
+        <Column>
+          <Text
+            style={{
+              color: colors.text,
+              fontSize: "17px",
+              fontWeight: 600,
+              margin: 0,
+            }}
+          >
+            {name}
+          </Text>
+        </Column>
+      </Row>
+    </Section>
+  );
+}
+
+/** "Powered by", then the app's logo and name, under a business's email. */
+function PoweredBy({ appName }: { appName: string }) {
+  return (
+    <Section style={{ marginTop: "24px", textAlign: "center" }}>
+      <Text
+        style={{ color: colors.faint, fontSize: "11px", margin: "0 0 6px" }}
+      >
+        Powered by
+      </Text>
+      <table
+        align="center"
+        cellPadding={0}
+        cellSpacing={0}
+        role="presentation"
+        style={{ margin: "0 auto" }}
+      >
+        <tbody>
+          <tr>
+            <td style={{ paddingRight: "6px", verticalAlign: "middle" }}>
+              <Img
+                alt=""
+                height="20"
+                src={LOGO_URL}
+                style={{ borderRadius: "5px", display: "block" }}
+                width="20"
+              />
+            </td>
+            <td style={{ verticalAlign: "middle" }}>
+              <Text
+                style={{
+                  color: colors.muted,
+                  fontSize: "13px",
+                  fontWeight: 600,
+                  margin: 0,
+                }}
+              >
+                {appName}
+              </Text>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </Section>
+  );
+}
+
 /**
- * The frame every email the app sends sits in: the logo, a white card for the
- * content and a short footer.
+ * The frame every email the app sends sits in: a logo, a white card for the
+ * content and a short footer. Emails a business sends its customers pass
+ * `sender`: its logo and name go at the top, and "Powered by" the app at the
+ * bottom.
  */
 export function EmailLayout({
   preview,
   appName,
   footer,
+  sender,
   children,
 }: {
   /** The line inboxes show next to the subject. */
   preview: string;
   appName: string;
   footer?: ReactNode;
+  /** The business the email is from, when it isn't from the app itself. */
+  sender?: EmailSender;
   children: ReactNode;
 }) {
   return (
@@ -70,31 +200,14 @@ export function EmailLayout({
             padding: "32px",
           }}
         >
-          <Section style={{ marginBottom: "24px" }}>
-            <Row>
-              <Column style={{ width: "48px" }}>
-                <Img
-                  alt=""
-                  height="40"
-                  src={LOGO_URL}
-                  style={{ borderRadius: "10px", display: "block" }}
-                  width="40"
-                />
-              </Column>
-              <Column>
-                <Text
-                  style={{
-                    color: colors.text,
-                    fontSize: "17px",
-                    fontWeight: 600,
-                    margin: 0,
-                  }}
-                >
-                  {appName}
-                </Text>
-              </Column>
-            </Row>
-          </Section>
+          {sender ? (
+            <HeaderMark
+              logoUrl={usableLogo(sender.logoUrl)}
+              name={sender.name}
+            />
+          ) : (
+            <HeaderMark logoUrl={LOGO_URL} name={appName} />
+          )}
 
           {children}
 
@@ -115,6 +228,7 @@ export function EmailLayout({
               </Text>
             </>
           ) : null}
+          {sender ? <PoweredBy appName={appName} /> : null}
         </Container>
       </Body>
     </Html>
@@ -221,24 +335,5 @@ export function EmailButton({
     >
       {children}
     </Button>
-  );
-}
-
-export function EmailLinkFallback({ href }: { href: string }) {
-  return (
-    <Text
-      style={{
-        color: colors.faint,
-        fontSize: "12px",
-        lineHeight: "18px",
-        margin: "16px 0 0",
-        wordBreak: "break-all",
-      }}
-    >
-      If the button doesn't work, open this link:{" "}
-      <Link href={href} style={{ color: colors.subtle }}>
-        {href}
-      </Link>
-    </Text>
   );
 }
