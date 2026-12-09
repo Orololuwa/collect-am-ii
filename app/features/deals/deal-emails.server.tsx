@@ -47,7 +47,9 @@ export async function emailDealDocument({
       deal: {
         include: {
           customer: true,
-          organization: { select: { billingEmail: true, name: true } },
+          organization: {
+            select: { billingEmail: true, imageUrl: true, name: true },
+          },
         },
       },
       step: { select: { requiresAcceptance: true } },
@@ -75,21 +77,22 @@ export async function emailDealDocument({
   });
   const documentLabel = `${typeName.toLowerCase()} ${document.number}`;
   const lowerType = typeName.toLowerCase();
-  const { buttonText, nextSteps } = document.step.requiresAcceptance
+  const { buttonText, onlineNote } = document.step.requiresAcceptance
     ? {
-        buttonText: `Review ${lowerType}`,
-        nextSteps:
-          "On that page you can accept it, ask for changes or send a question.",
+        buttonText: `Review ${lowerType} online`,
+        onlineNote:
+          "You can also review it online, where you can accept it, ask for changes or send a question.",
       }
     : document.type === "invoice"
       ? {
-          buttonText: "View and pay invoice",
-          nextSteps:
-            "On that page you can see how to pay and download every document for this deal.",
+          buttonText: "View invoice and pay",
+          onlineNote:
+            "You can also view it online, where you'll find how to pay.",
         }
       : {
-          buttonText: `View ${lowerType}`,
-          nextSteps: "Every document for this deal is on the same page.",
+          buttonText: `View ${lowerType} online`,
+          onlineNote:
+            "You can also view it online, along with every document for this deal.",
         };
   const email = (
     <DealDocumentEmail
@@ -98,10 +101,14 @@ export async function emailDealDocument({
       customerName={deal.customer.name}
       dealTitle={deal.title}
       documentLabel={documentLabel}
-      nextSteps={nextSteps}
-      organizationName={deal.organization.name}
+      onlineNote={onlineNote}
+      sender={{
+        logoUrl: deal.organization.imageUrl,
+        name: deal.organization.name,
+      }}
       shareUrl={shareUrl}
       total={total}
+      totalLabel={document.type === "receipt" ? "Amount paid" : "Total"}
     />
   );
   const [html, text] = await Promise.all([
@@ -172,7 +179,9 @@ export async function emailCautionNotice({
           deal: {
             include: {
               customer: true,
-              organization: { select: { billingEmail: true, name: true } },
+              organization: {
+                select: { billingEmail: true, imageUrl: true, name: true },
+              },
             },
           },
         },
@@ -204,6 +213,7 @@ export async function emailCautionNotice({
       held={money(settlement.heldMinor)}
       kind={kind}
       nothingToRefund={settlement.refundMinor === 0}
+      organizationLogoUrl={deal.organization.imageUrl}
       organizationName={deal.organization.name}
       reference={settlement.refundReference || undefined}
       refund={money(settlement.refundMinor)}

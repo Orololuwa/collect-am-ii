@@ -272,7 +272,9 @@ export async function sendReceiptEmailForReceiptInDatabaseById({
   const receipt = await prisma.receipt.findUnique({
     where: { id: receiptId },
     include: {
-      payment: { include: { organization: { select: { name: true } } } },
+      payment: {
+        include: { organization: { select: { imageUrl: true, name: true } } },
+      },
       template: true,
     },
   });
@@ -305,6 +307,7 @@ export async function sendReceiptEmailForReceiptInDatabaseById({
     appName: translation.appName,
     receiptNumber: receipt.receiptNumber,
     receiptUrl: `${appUrl}/receipts/${receipt.id}`,
+    storeLogoUrl: receipt.payment.organization.imageUrl,
     storeName,
   });
   const [emailHtml, emailText] = await Promise.all([
