@@ -177,7 +177,7 @@ export function DraftCard({
           <p>
             {summary.customer.name}{" "}
             <span className="text-muted-foreground">
-              · {summary.customer.email}
+              {summary.customer.email ? ` · ${summary.customer.email}` : ""}
             </span>
           </p>
         </div>
@@ -323,22 +323,27 @@ export function DraftCard({
           >
             <input name="payloadHash" type="hidden" value={card.payloadHash} />
             <div className="flex flex-wrap gap-2">
-              <Button
-                disabled={busy}
-                name="delivery"
-                size="sm"
-                type="submit"
-                value="email"
-              >
-                {submittingDelivery === "email" ? (
-                  <>
-                    <Loader2Icon aria-hidden="true" className="animate-spin" />
-                    {t("sending")}
-                  </>
-                ) : (
-                  t("send", { name: summary.customer.name })
-                )}
-              </Button>
+              {summary.customer.email ? (
+                <Button
+                  disabled={busy}
+                  name="delivery"
+                  size="sm"
+                  type="submit"
+                  value="email"
+                >
+                  {submittingDelivery === "email" ? (
+                    <>
+                      <Loader2Icon
+                        aria-hidden="true"
+                        className="animate-spin"
+                      />
+                      {t("sending")}
+                    </>
+                  ) : (
+                    t("send", { name: summary.customer.name })
+                  )}
+                </Button>
+              ) : null}
               <Button
                 disabled={busy}
                 name="delivery"

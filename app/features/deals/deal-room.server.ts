@@ -21,6 +21,7 @@ export const CUSTOMER_EVENT_TYPES = [
   "proposalApproved",
   "proposalRejected",
   "paymentRecorded",
+  "paymentReported",
   "dealWon",
   "purchaseOrderReceived",
   "cautionSettlementSent",

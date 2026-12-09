@@ -109,3 +109,11 @@ export function verifyApiKey(key: string, encryptedKey: string): boolean {
 export function getApiKeyPrefix(key: string): string {
   return key.substring(0, 8);
 }
+
+/**
+ * SHA-256 of an API key, as hex. Stored beside the encrypted key so a request
+ * can find its key directly.
+ */
+export function hashApiKey(key: string): string {
+  return createHash("sha256").update(key).digest("hex");
+}

@@ -191,7 +191,7 @@ export type DealView = {
   customer: {
     id: string;
     name: string;
-    email: string;
+    email: string | null;
     phone: string;
     companyName: string;
   };
@@ -629,7 +629,9 @@ function CurrentDocument({
         <DocumentMeta document={document} />
         {isDraft ? (
           <p className="rounded-lg bg-muted/60 px-3 py-2 text-sm">
-            {t("draftHint", { email: deal.customer.email })}
+            {deal.customer.email
+              ? t("draftHint", { email: deal.customer.email })
+              : t("draftHintNoEmail")}
           </p>
         ) : null}
         {awaitingAnswer && !document.proposal ? (
@@ -1589,7 +1591,9 @@ export function DealDetail({
               {deal.customer.companyName ? (
                 <p>{deal.customer.companyName}</p>
               ) : null}
-              <p className="text-muted-foreground">{deal.customer.email}</p>
+              {deal.customer.email ? (
+                <p className="text-muted-foreground">{deal.customer.email}</p>
+              ) : null}
               {deal.customer.phone ? (
                 <p className="text-muted-foreground">{deal.customer.phone}</p>
               ) : null}

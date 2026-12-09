@@ -6,7 +6,7 @@
 export type DraftSummary = {
   title: string;
   currency: string;
-  customer: { id: string; name: string; email: string };
+  customer: { id: string; name: string; email: string | null };
   document: { type: string; label: string };
   /** YYYY-MM-DD: due (invoices) or valid until (quotes, estimates). */
   dueDate: string | null;
@@ -69,7 +69,7 @@ export type ActionCard = {
   payloadHash: string;
   dealId: string;
   dealTitle: string;
-  customer: { name: string; email: string };
+  customer: { name: string; email: string | null };
   /** Payments: what's paid, how, and for which document. */
   payment: {
     amount: string;
@@ -107,6 +107,10 @@ export type SetupCard = {
     /** Document types and step kinds, in order. */
     steps: string[];
     paymentTermsDays: number | null;
+    /** How customers pay deals on it. */
+    paymentOptions: string[];
+    /** "GTBank · 0123456789", or null when none was given. */
+    bankAccount: string | null;
     /** Set once it's been created. */
     createdId: string | null;
   } | null;
@@ -120,7 +124,7 @@ export type DocumentCard = {
   label: string;
   number: string | null;
   status: string;
-  customer: { name: string; email: string };
+  customer: { name: string; email: string | null };
   currency: string;
   total: string;
   dueDate: string | null;
@@ -159,6 +163,6 @@ export type AssistantEvent =
 
 /** What the member is looking at, sent with each message. */
 export type PageContext = {
-  type: "deal" | "customer" | "template" | "workflow";
+  type: "deal" | "customer" | "template" | "workflow" | "booking";
   id: string;
 };

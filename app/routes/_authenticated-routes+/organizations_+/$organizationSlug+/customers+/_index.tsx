@@ -280,7 +280,7 @@ export default function CustomersRoute({
                     </Link>
                   </TableCell>
                   <TableCell className="text-muted-foreground">
-                    {customer.email}
+                    {customer.email ?? "—"}
                   </TableCell>
                   <TableCell className="text-muted-foreground">
                     {customer.phone || "—"}

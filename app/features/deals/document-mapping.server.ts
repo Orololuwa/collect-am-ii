@@ -68,7 +68,7 @@ export type DocumentParties = {
   organization: { name: string; imageUrl: string; billingEmail: string };
   customer: {
     name: string;
-    email: string;
+    email: string | null;
     phone: string;
     companyName: string;
     billingAddress: string;

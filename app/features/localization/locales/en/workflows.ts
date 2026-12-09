@@ -208,6 +208,34 @@ export default {
   newBreadcrumb: "New workflow",
   newPageTitle: "New workflow",
   pageTitle: "Workflows",
+  payment: {
+    title: "How customers pay",
+    description:
+      "What the deal page offers when a payment is due. New deals use these; deals already running keep theirs.",
+    options: {
+      bankTransfer: "Bank transfer",
+      paystack: "Paystack",
+      stripe: "Stripe",
+    },
+    hints: {
+      bankTransfer:
+        "Customers see your account details and tell you when they've paid. You record the payment.",
+      paystack: "Card, bank or USSD online. Recorded for you.",
+      stripe: "Card online. Recorded for you.",
+    },
+    notSetUp: "Not set up on this CollectAm yet.",
+    account: "Account customers pay into",
+    bankName: "Bank",
+    accountNumber: "Account number",
+    accountName: "Account name",
+    noAccountYet:
+      "Until you add an account, customers are asked to contact you for payment details.",
+    issues: {
+      bankDetailsIncomplete:
+        "Fill in the bank, account number and account name.",
+      noPaymentOption: "Choose at least one way to pay.",
+    },
+  },
   samples: {
     simpleInvoice: {
       description:

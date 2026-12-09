@@ -7,7 +7,7 @@ export default {
     cancel: "Abbrechen",
     company: "Firma",
     companyTooLong: "Der Firmenname darf höchstens 200 Zeichen lang sein.",
-    email: "E-Mail",
+    email: "E-Mail (optional)",
     emailInvalid: "Gib eine gültige E-Mail-Adresse ein.",
     emailTaken: "Du hast bereits einen Kunden mit dieser E-Mail-Adresse.",
     name: "Name",

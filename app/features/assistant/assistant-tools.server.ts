@@ -31,8 +31,17 @@ import {
   defineAssistantTool,
   toolInputJsonSchema,
 } from "./assistant-tool";
+import {
+  retrieveCustomerByPhoneFromDatabase,
+  saveCustomerToDatabase,
+} from "~/features/customers/customers-model.server";
+import { normalizePhone } from "~/features/customers/phone";
 import { DOCUMENT_TYPE_NAMES } from "~/features/deals/deal-emails.server";
 import { PAYMENT_METHODS } from "~/features/deals/deals-constants";
+import {
+  hasBankDetails,
+  PAYMENT_OPTIONS,
+} from "~/features/deals/payment-options";
 import {
   majorToMinorUnits,
   minorUnitsToMajorString,
@@ -118,32 +127,39 @@ const findCustomers = defineAssistantTool({
 
 const createCustomer = defineAssistantTool({
   description:
-    "Adds a customer the member named who isn't in find_customers yet. An email is required because documents are sent by email; ask for it if you don't have it. Tell the member you added them.",
+    "Adds a customer the member named who isn't in find_customers yet. Needs an email or a phone number; ask for one if you have neither. Without an email, documents are shared by link or download instead of emailed. Tell the member you added them.",
   effect: "write",
-  input: z.object({
-    billingAddress: optionalText(500),
-    companyName: optionalText(200),
-    email: z.email().trim().toLowerCase().max(254),
-    name: z.string().trim().min(1).max(200),
-    phone: optionalText(40),
-  }),
+  input: z
+    .object({
+      billingAddress: optionalText(500),
+      companyName: optionalText(200),
+      email: z.email().trim().toLowerCase().max(254).optional(),
+      name: z.string().trim().min(1).max(200),
+      phone: optionalText(40),
+    })
+    .refine((input) => input.email || normalizePhone(input.phone ?? ""), {
+      message: "Give an email or a phone number.",
+    }),
   name: "create_customer",
   run: async (input, { organizationId }) => {
-    const existing = await prisma.customer.findFirst({
-      where: { email: input.email, organizationId },
-    });
+    const existing = input.email
+      ? await prisma.customer.findFirst({
+          where: { email: input.email, organizationId },
+        })
+      : await retrieveCustomerByPhoneFromDatabase({
+          organizationId,
+          phone: input.phone ?? "",
+        });
     if (existing) {
       throw new AssistantToolError(
         "customerExists",
         existing.archivedAt
-          ? "A customer with that email exists but is archived. Ask the member to restore them on the Customers page."
-          : "A customer with that email already exists. Use them instead.",
+          ? "A customer with that email or phone exists but is archived. Ask the member to restore them on the Customers page."
+          : "A customer with that email or phone already exists. Use them instead.",
         { customer: customerView(existing) },
       );
     }
-    const customer = await prisma.customer.create({
-      data: { ...input, organizationId },
-    });
+    const customer = await saveCustomerToDatabase({ ...input, organizationId });
     return { created: true, customer: customerView(customer) };
   },
 });
@@ -180,7 +196,12 @@ const updateCustomer = defineAssistantTool({
       }
     }
     const { count } = await prisma.customer.updateMany({
-      data: changes,
+      data: {
+        ...changes,
+        ...(changes.phone === undefined
+          ? {}
+          : { phoneNormalized: normalizePhone(changes.phone) }),
+      },
       where: { archivedAt: null, id: customerId, organizationId },
     });
     if (count === 0) {
@@ -285,6 +306,10 @@ const listWorkflows = defineAssistantTool({
           description: workflow.description,
           id: workflow.id,
           name: workflow.name,
+          paymentOptions: workflow.paymentOptions,
+          bankAccount: hasBankDetails(workflow)
+            ? `${workflow.bankName}, ${workflow.bankAccountNumber}, ${workflow.bankAccountName}`
+            : null,
           startsWith:
             first?.kind === "document" ? (first.documentType ?? null) : null,
           steps: workflow.steps.map((step) => ({
@@ -502,13 +527,35 @@ const listWorkflowSamplesTool = defineAssistantTool({
 
 const createWorkflow = defineAssistantTool({
   description:
-    "Prepares creating a workflow from a built-in sample. Nothing is created until the member confirms on the card; a [CollectAm update] then gives its id, and you can draft with it. paymentTermsDays sets when the first invoice is due (null for no due date).",
+    "Prepares creating a workflow from a built-in sample. Nothing is created until the member confirms on the card; a [CollectAm update] then gives its id, and you can draft with it. paymentTermsDays sets when the first invoice is due (null for no due date). paymentOptions limits how customers pay (default: all); the bank account is where bank transfers go, all three parts or none.",
   effect: "draft",
-  input: z.object({
-    name: z.string().trim().min(1).max(120).optional(),
-    paymentTermsDays: z.number().int().min(0).max(365).nullable().optional(),
-    sampleKey: z.enum(WORKFLOW_SAMPLE_KEYS as [string, ...string[]]),
-  }),
+  input: z
+    .object({
+      bankAccountName: z.string().trim().min(1).max(120).optional(),
+      bankAccountNumber: z
+        .string()
+        .trim()
+        .regex(/^[0-9A-Za-z -]{4,40}$/)
+        .optional(),
+      bankName: z.string().trim().min(1).max(100).optional(),
+      name: z.string().trim().min(1).max(120).optional(),
+      paymentOptions: z
+        .array(z.enum(PAYMENT_OPTIONS))
+        .min(1)
+        .max(PAYMENT_OPTIONS.length)
+        .optional(),
+      paymentTermsDays: z.number().int().min(0).max(365).nullable().optional(),
+      sampleKey: z.enum(WORKFLOW_SAMPLE_KEYS as [string, ...string[]]),
+    })
+    .refine(
+      (input) =>
+        [input.bankName, input.bankAccountNumber, input.bankAccountName].filter(
+          Boolean,
+        ).length %
+          3 ===
+        0,
+      { message: "Give the bank, account number and account name together." },
+    ),
   name: "create_workflow",
   run: async (input, context) => await draftCreateWorkflow(input, context),
 });

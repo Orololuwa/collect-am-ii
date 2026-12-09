@@ -136,6 +136,8 @@ export default {
     proposalApproved: "{{organization}} approved your changes to {{document}}",
     proposalRejected: "{{organization}} kept {{document}} as it was",
     paymentRecorded: "{{organization}} received your payment of {{amount}}",
+    paymentReported:
+      "You told {{organization}} you'd paid {{amount}} by bank transfer",
     dealWon: "All steps done",
   },
   refund: {
@@ -173,8 +175,28 @@ export default {
     submit: "Send account details",
     toRefund: "To refund",
   },
+  bank: {
+    title: "Pay by bank transfer",
+    description:
+      "Transfer the amount below to {{organization}}'s account, then tell them you've paid.",
+    accountNumber: "Account number",
+    bankName: "Bank",
+    accountName: "Account name",
+    amount: "Amount",
+    reference: "Reference",
+    copy: "Copy {{label}}",
+    paid: "I've paid",
+    paidHint:
+      "{{organization}} checks their account and sends your receipt once it arrives.",
+    reported:
+      "You told {{organization}} you paid on {{date}}. Your receipt comes once they've confirmed it.",
+    noAccount:
+      "Ask {{organization}} for the account to pay into. They'll send your receipt once the payment arrives.",
+    orOnline: "Or pay online:",
+  },
   toasts: {
     accountSaved: "Thanks. Your refund account was sent",
+    paymentReported: "Thanks. We've let them know",
     accepted: "Accepted. Thank you!",
     declined: "Your answer was sent",
     changesSent: "Your suggestion was sent",

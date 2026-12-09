@@ -5,6 +5,7 @@ import { data, href, useFetcher, useNavigation } from "react-router";
 import type { Route } from "./+types/$workflowId";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
+import { getConfiguredPaymentProviders } from "~/features/deals/deal-payments.server";
 import { getInstance } from "~/features/localization/i18next-middleware.server";
 import { organizationMembershipContext } from "~/features/organizations/organizations-middleware.server";
 import { WorkflowEditor } from "~/features/workflows/components/workflow-editor";
@@ -61,6 +62,7 @@ export async function loader({ params, context, request }: Route.LoaderArgs) {
         }),
       },
       canSwitchView: workflowView.canSwitch,
+      configuredProviders: getConfiguredPaymentProviders(),
       openDeals,
       pageTitle: getPageTitle(i18n.t.bind(i18n), "workflows:pageTitle"),
       templates,
@@ -70,6 +72,12 @@ export async function loader({ params, context, request }: Route.LoaderArgs) {
         description: workflow.description,
         id: workflow.id,
         name: workflow.name,
+        payment: {
+          bankAccountName: workflow.bankAccountName,
+          bankAccountNumber: workflow.bankAccountNumber,
+          bankName: workflow.bankName,
+          paymentOptions: workflow.paymentOptions,
+        },
         steps: workflow.steps.map(
           (step): WorkflowStepInput => ({
             advanceMode: step.advanceMode,
@@ -114,7 +122,14 @@ export default function WorkflowRoute({
   const { t } = useTranslation("workflows");
   const navigation = useNavigation();
   const statusFetcher = useFetcher();
-  const { workflow, templates, view, canSwitchView, openDeals } = loaderData;
+  const {
+    workflow,
+    templates,
+    view,
+    canSwitchView,
+    openDeals,
+    configuredProviders,
+  } = loaderData;
   const isArchived = workflow.archivedAt !== null;
   const serverIssues: SaveWorkflowIssue[] =
     actionData && "issues" in actionData
@@ -132,6 +147,7 @@ export default function WorkflowRoute({
         backHref={href("/organizations/:organizationSlug/workflows", {
           organizationSlug: params.organizationSlug,
         })}
+        configuredProviders={configuredProviders}
         isSaving={
           navigation.state === "submitting" &&
           navigation.formData?.get("intent") === SAVE_WORKFLOW_INTENT

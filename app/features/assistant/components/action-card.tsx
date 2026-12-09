@@ -174,7 +174,7 @@ export function ActionCard({
             </div>
             <div className="flex justify-between gap-3">
               <dt className="text-muted-foreground">{t("resend.to")}</dt>
-              <dd className="truncate">{card.customer.email}</dd>
+              <dd className="truncate">{card.customer.email ?? "—"}</dd>
             </div>
           </>
         )}

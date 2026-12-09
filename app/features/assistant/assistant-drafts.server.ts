@@ -133,6 +133,13 @@ export const draftInputSchema = z.object({
     .describe(
       "From list_workflows. Its first step must send a document; that document is the one drafted.",
     ),
+  bookingId: z
+    .string()
+    .min(1)
+    .optional()
+    .describe(
+      "When drafting for a booking request: its bookingId from [Page context].",
+    ),
 });
 
 export type DraftInput = z.output<typeof draftInputSchema>;

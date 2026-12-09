@@ -222,6 +222,8 @@ export default {
     needsAcceptance: "Wartet auf die Annahme durch den Kunden",
     draftHint:
       "Dieses Dokument wurde noch nicht gesendet. Prüfe die Positionen und sende es dann an {{email}}.",
+    draftHintNoEmail:
+      "Dieses Dokument wurde noch nicht gesendet. Die Kundschaft hat keine E-Mail-Adresse; teile nach dem Senden den Link zum Deal.",
     awaitingHint:
       "Wartet auf die Antwort von {{name}} über den Freigabelink. Antwortet er anders, erfasse es hier.",
     preview: "Vorschau",
@@ -315,6 +317,8 @@ export default {
     documentAccepted: "{{document}} angenommen von {{name}}",
     documentDeclined: "{{document}} abgelehnt",
     paymentRecorded: "{{actor}} hat eine Zahlung über {{amount}} erfasst",
+    paymentReported:
+      "{{actor}} hat gemeldet, {{amount}} per Überweisung bezahlt zu haben. Prüfe dein Konto und erfasse die Zahlung.",
     paymentReceivedOnline: "{{amount}} online bezahlt mit {{method}}",
     documentViewed: "{{actor}} hat {{document}} angesehen",
     changesProposed: "{{actor}} hat Änderungen an {{document}} vorgeschlagen",
@@ -381,5 +385,7 @@ export default {
       "Abzüge können nicht höher sein als die einbehaltene Kaution.",
     refundAccountMissing:
       "Warte zuerst auf das Erstattungskonto der Kundschaft.",
+    customerHasNoEmail:
+      "Diese Kundschaft hat keine E-Mail-Adresse. Teile stattdessen den Link zum Deal.",
   },
 } satisfies typeof import("../en/deals").default;

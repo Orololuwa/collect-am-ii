@@ -312,6 +312,11 @@ export const markCautionRefundedFormSchema = z.object({
 });
 
 /** The customer saying where their caution refund should go. */
+/** The customer saying they've paid the current step by bank transfer. */
+export const reportPaymentFormSchema = z.object({
+  stepId: z.string().min(1).max(64),
+});
+
 export const refundAccountFormSchema = z.object({
   accountName: z
     .string({ message: "dealRoom:refund.accountNameRequired" })

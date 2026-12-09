@@ -17,12 +17,15 @@ import {
 } from "../workflow-steps";
 import { SAVE_WORKFLOW_INTENT, STEP_ISSUE_KEYS } from "../workflows-constants";
 import { WorkflowCanvas } from "./workflow-canvas";
+import { WorkflowPaymentSettings } from "./workflow-payment-settings";
 import type { EditorStep } from "./workflow-step-meta";
 import type { WorkflowTemplateOption } from "./workflow-step-settings";
 import { WorkflowStepSettings } from "./workflow-step-settings";
 import { WorkflowStepsList } from "./workflow-steps-list";
 import { Button } from "~/components/ui/button";
 import { Spinner } from "~/components/ui/spinner";
+import type { PaymentSettings } from "~/features/deals/payment-options";
+import { validatePaymentSettings } from "~/features/deals/payment-options";
 import type { WorkflowStepKind, WorkflowView } from "~/generated/browser";
 import { cn } from "~/lib/utils";
 
@@ -38,12 +41,16 @@ export function WorkflowEditor({
   backHref,
   openDeals,
   toolbarExtra,
+  configuredProviders,
 }: {
   workflow: {
     name: string;
     description: string;
     steps: WorkflowStepInput[];
+    payment: PaymentSettings;
   };
+  /** Online payment providers this server has keys for. */
+  configuredProviders: { paystack: boolean; stripe: boolean };
   templates: WorkflowTemplateOption[];
   serverIssues: SaveWorkflowIssue[];
   isSaving: boolean;
@@ -65,6 +72,13 @@ export function WorkflowEditor({
     steps[0]?.key ?? null,
   );
   const [isDirty, setIsDirty] = useState(false);
+  const [payment, setPayment] = useState<PaymentSettings>(workflow.payment);
+  const paymentIssues = validatePaymentSettings({
+    ...payment,
+    bankAccountName: payment.bankAccountName.trim(),
+    bankAccountNumber: payment.bankAccountNumber.trim(),
+    bankName: payment.bankName.trim(),
+  });
 
   const normalizedSteps = useMemo(
     () =>
@@ -178,6 +192,7 @@ export function WorkflowEditor({
         type="hidden"
         value={JSON.stringify(normalizedSteps)}
       />
+      <input name="payment" type="hidden" value={JSON.stringify(payment)} />
 
       <div className="flex flex-wrap items-center gap-x-5 gap-y-3 border-b bg-background px-4 py-3 lg:px-5">
         <Button
@@ -281,7 +296,7 @@ export function WorkflowEditor({
             </span>
           ) : null}
           <Button
-            disabled={isSaving || issues.length > 0}
+            disabled={isSaving || issues.length > 0 || paymentIssues.length > 0}
             name="intent"
             type="submit"
             value={SAVE_WORKFLOW_INTENT}
@@ -335,6 +350,15 @@ export function WorkflowEditor({
           aria-label={t("editor.stepSettings")}
           className="border-t bg-background lg:w-[360px] lg:shrink-0 lg:overflow-y-auto lg:border-t-0 lg:border-l"
         >
+          <WorkflowPaymentSettings
+            configuredProviders={configuredProviders}
+            issues={paymentIssues}
+            onChange={(next) => {
+              setIsDirty(true);
+              setPayment(next);
+            }}
+            value={payment}
+          />
           {selected ? (
             <WorkflowStepSettings
               index={selectedIndex}

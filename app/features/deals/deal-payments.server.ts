@@ -27,6 +27,14 @@ const PAYSTACK_CURRENCIES = new Set([
   "EGP",
 ]);
 
+/** The payment providers this server has keys for, whatever the currency. */
+export function getConfiguredPaymentProviders() {
+  return {
+    paystack: Boolean(process.env.PAYSTACK_SECRET_KEY),
+    stripe: Boolean(process.env.STRIPE_SECRET_KEY),
+  } satisfies Record<DealPaymentProvider, boolean>;
+}
+
 /** The ways a customer can pay online in this currency, from the keys set up. */
 export function getDealPaymentProviders(
   currency: string,
@@ -83,14 +91,22 @@ export async function startDealOnlinePayment({
   ) {
     throw new DealPaymentError("notPayable");
   }
-  if (!getDealPaymentProviders(deal.currency).includes(provider)) {
+  if (
+    !getDealPaymentProviders(deal.currency).includes(provider) ||
+    !deal.paymentOptions.includes(provider)
+  ) {
+    throw new DealPaymentError("providerUnavailable");
+  }
+  // Paystack needs an email address to start a payment.
+  const customerEmail = deal.customer.email ?? "";
+  if (provider === "paystack" && !customerEmail) {
     throw new DealPaymentError("providerUnavailable");
   }
 
   const appUrl = (process.env.APP_URL ?? "").replace(/\/$/, "");
   const roomUrl = `${appUrl}/d/${createDealShareToken(deal)}`;
   const metadata = {
-    customerEmail: deal.customer.email,
+    customerEmail,
     dealId: deal.id,
     dealStepId: step.id,
     organizationId: deal.organizationId,
@@ -103,7 +119,7 @@ export async function startDealOnlinePayment({
     try {
       session = await stripeAdmin.checkout.sessions.create({
         cancel_url: roomUrl,
-        customer_email: deal.customer.email,
+        customer_email: customerEmail || undefined,
         line_items: [
           {
             price_data: {
@@ -118,7 +134,7 @@ export async function startDealOnlinePayment({
         payment_intent_data: {
           description,
           metadata,
-          receipt_email: deal.customer.email,
+          receipt_email: customerEmail || undefined,
         },
         success_url: `${roomUrl}?payment=processing`,
       });
@@ -139,7 +155,7 @@ export async function startDealOnlinePayment({
       amountMinor,
       callbackUrl: `${roomUrl}?payment=processing`,
       currency: deal.currency,
-      email: deal.customer.email,
+      email: customerEmail,
       metadata,
       reference,
     }));
@@ -151,7 +167,7 @@ export async function startDealOnlinePayment({
     data: {
       amountMinor,
       currency: deal.currency,
-      customerEmail: deal.customer.email,
+      customerEmail,
       customerName: deal.customer.name,
       dealId: deal.id,
       dealStepId: step.id,
@@ -191,7 +207,7 @@ export async function upsertDealPaymentFromStripePaymentIntent(
     create: {
       amountMinor: pi.amount,
       currency: pi.currency.toUpperCase(),
-      customerEmail: step.deal.customer.email,
+      customerEmail: step.deal.customer.email ?? "",
       customerName: step.deal.customer.name,
       dealId,
       dealStepId,

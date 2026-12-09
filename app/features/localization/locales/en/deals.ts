@@ -220,6 +220,8 @@ export default {
     needsAcceptance: "Waits for the customer to accept",
     draftHint:
       "This document hasn't been sent. Check the lines, then send it to {{email}}.",
+    draftHintNoEmail:
+      "This document hasn't been sent. The customer has no email address, so after sending, share the deal's link with them.",
     awaitingHint:
       "Waiting for {{name}} to answer on the share link. If they answer another way, record it here.",
     preview: "Preview",
@@ -311,6 +313,8 @@ export default {
     documentAccepted: "{{document}} accepted by {{name}}",
     documentDeclined: "{{document}} declined",
     paymentRecorded: "{{actor}} recorded a payment of {{amount}}",
+    paymentReported:
+      "{{actor}} said they've paid {{amount}} by bank transfer. Check your account, then record it.",
     paymentReceivedOnline: "{{amount}} paid online with {{method}}",
     documentViewed: "{{actor}} viewed {{document}}",
     changesProposed: "{{actor}} suggested changes to {{document}}",
@@ -371,5 +375,7 @@ export default {
     notCautionRefundStep: "The caution isn't at that stage. Refresh the page.",
     deductionsTooHigh: "Deductions can't be more than the caution held.",
     refundAccountMissing: "Wait for the customer's refund account first.",
+    customerHasNoEmail:
+      "This customer has no email address. Share the deal's link instead.",
   },
 };

@@ -161,6 +161,7 @@ export default {
   empty: {
     body: "Ich erstelle Angebote und Rechnungen als Entwurf, finde und lege Kunden und Produkte an und erkläre deine Workflows und Vorlagen. Du prüfst jeden Entwurf und sendest ihn selbst.",
     contextSuggestions: {
+      booking: "Angebot oder Rechnung für diese Buchung entwerfen",
       customer: "Diesem Kunden eine Rechnung stellen",
       deal: "Was ist bei diesem Deal los?",
       template: "Welche Workflows nutzen diese Vorlage?",
@@ -242,6 +243,7 @@ export default {
       title: "Standardvorlage ändern",
     },
     workflow: {
+      paysBy: "Kunden zahlen per {{options}}",
       confirm: "Workflow erstellen",
       done: "Erstellt. Du kannst ihn auf der Workflows-Seite umbenennen oder ändern.",
       noTerms: "Die Rechnung hat kein Fälligkeitsdatum.",

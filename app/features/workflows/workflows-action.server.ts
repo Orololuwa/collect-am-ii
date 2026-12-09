@@ -22,6 +22,8 @@ import {
   saveWorkflowFormSchema,
   workflowIdFormSchema,
 } from "./workflows-schemas";
+import type { PaymentSettingsIssue } from "~/features/deals/payment-options";
+import { validatePaymentSettings } from "~/features/deals/payment-options";
 import { getInstance } from "~/features/localization/i18next-middleware.server";
 import { organizationMembershipContext } from "~/features/organizations/organizations-middleware.server";
 import { combineHeaders } from "~/utils/combine-headers.server";
@@ -137,14 +139,18 @@ export async function saveWorkflowAction(
     ...validateWorkflowSteps(steps),
     ...(await findTemplateIssues(organization.id, steps)),
   ];
-  if (issues.length > 0) {
-    return badRequest({ issues }, { headers });
+  const paymentIssues = result.data.payment
+    ? validatePaymentSettings(result.data.payment)
+    : [];
+  if (issues.length > 0 || paymentIssues.length > 0) {
+    return badRequest({ issues, paymentIssues }, { headers });
   }
 
   const saved = await replaceWorkflowStepsInDatabase({
     description: result.data.description,
     name: result.data.name,
     organizationId: organization.id,
+    payment: result.data.payment,
     steps,
     workflowId,
   });
@@ -153,7 +159,10 @@ export async function saveWorkflowAction(
   }
 
   return data(
-    { issues: [] as SaveWorkflowIssue[] },
+    {
+      issues: [] as SaveWorkflowIssue[],
+      paymentIssues: [] as PaymentSettingsIssue[],
+    },
     {
       headers: combineHeaders(
         headers,

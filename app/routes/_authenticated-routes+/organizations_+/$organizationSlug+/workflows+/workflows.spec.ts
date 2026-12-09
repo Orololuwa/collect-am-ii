@@ -290,4 +290,71 @@ describe("workflows routes", () => {
       expect(error).toMatchObject({ init: { status: 404 } });
     }
   });
+  test("given: payment settings, should: save how customers pay and the account", async () => {
+    const { user, organization } = await setupUserWithOrgAndAddAsMember();
+    const workflow = await createWorkflow(organization.id);
+    const formData = saveForm([quote, payment]);
+    formData.set(
+      "payment",
+      JSON.stringify({
+        bankAccountName: " Mascot N Momentz ",
+        bankAccountNumber: "0123456789",
+        bankName: "GTBank",
+        paymentOptions: ["stripe", "bankTransfer", "bankTransfer"],
+      }),
+    );
+
+    const response = await callRoute({
+      formData,
+      handler: editAction,
+      params: { organizationSlug: organization.slug, workflowId: workflow.id },
+      pattern: "/organizations/:organizationSlug/workflows/:workflowId",
+      url: `${baseUrl(organization.slug)}/${workflow.id}`,
+      user,
+    });
+
+    expect(response).toMatchObject({ data: { issues: [] } });
+    const saved = await prisma.workflow.findUniqueOrThrow({
+      where: { id: workflow.id },
+    });
+    expect(saved).toMatchObject({
+      bankAccountName: "Mascot N Momentz",
+      bankAccountNumber: "0123456789",
+      bankName: "GTBank",
+      paymentOptions: ["bankTransfer", "stripe"],
+    });
+  });
+
+  test("given: half a bank account or no way to pay, should: refuse to save", async () => {
+    const { user, organization } = await setupUserWithOrgAndAddAsMember();
+    const workflow = await createWorkflow(organization.id);
+    const formData = saveForm([quote, payment]);
+    formData.set(
+      "payment",
+      JSON.stringify({
+        bankAccountName: "",
+        bankAccountNumber: "0123456789",
+        bankName: "",
+        paymentOptions: [],
+      }),
+    );
+
+    const response = await callRoute({
+      formData,
+      handler: editAction,
+      params: { organizationSlug: organization.slug, workflowId: workflow.id },
+      pattern: "/organizations/:organizationSlug/workflows/:workflowId",
+      url: `${baseUrl(organization.slug)}/${workflow.id}`,
+      user,
+    });
+
+    expect(response).toMatchObject({
+      data: { paymentIssues: ["noPaymentOption", "bankDetailsIncomplete"] },
+      init: { status: 400 },
+    });
+    const saved = await prisma.workflow.findUniqueOrThrow({
+      where: { id: workflow.id },
+    });
+    expect(saved.bankAccountNumber).toEqual("");
+  });
 });

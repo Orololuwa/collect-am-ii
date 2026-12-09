@@ -215,6 +215,33 @@ export default {
   newBreadcrumb: "Neuer Workflow",
   newPageTitle: "Neuer Workflow",
   pageTitle: "Workflows",
+  payment: {
+    title: "Wie Kunden bezahlen",
+    description:
+      "Was die Deal-Seite anbietet, wenn eine Zahlung fällig ist. Neue Deals übernehmen das; laufende Deals behalten ihre Einstellungen.",
+    options: {
+      bankTransfer: "Banküberweisung",
+      paystack: "Paystack",
+      stripe: "Stripe",
+    },
+    hints: {
+      bankTransfer:
+        "Kunden sehen deine Kontodaten und melden, wenn sie bezahlt haben. Du erfasst die Zahlung.",
+      paystack: "Karte, Bank oder USSD online. Wird automatisch erfasst.",
+      stripe: "Karte online. Wird automatisch erfasst.",
+    },
+    notSetUp: "In diesem CollectAm noch nicht eingerichtet.",
+    account: "Konto für Zahlungen",
+    bankName: "Bank",
+    accountNumber: "Kontonummer",
+    accountName: "Kontoinhaber",
+    noAccountYet:
+      "Solange kein Konto hinterlegt ist, werden Kunden gebeten, dich nach den Zahlungsdaten zu fragen.",
+    issues: {
+      bankDetailsIncomplete: "Fülle Bank, Kontonummer und Kontoinhaber aus.",
+      noPaymentOption: "Wähle mindestens eine Zahlungsart.",
+    },
+  },
   samples: {
     simpleInvoice: {
       description:

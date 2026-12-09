@@ -7,7 +7,7 @@ export default {
     cancel: "Cancel",
     company: "Company",
     companyTooLong: "Keep the company name under 200 characters.",
-    email: "Email",
+    email: "Email (optional)",
     emailInvalid: "Enter a valid email address.",
     emailTaken: "You already have a customer with this email.",
     name: "Name",

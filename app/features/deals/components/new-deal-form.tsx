@@ -33,6 +33,8 @@ export function NewDealForm({
   workflows,
   products,
   defaultCurrency,
+  defaultCustomerId = "",
+  defaultWorkflowId = "",
   lastResult,
   isSaving,
   organizationSlug,
@@ -40,7 +42,7 @@ export function NewDealForm({
   customers: Array<{
     id: string;
     name: string;
-    email: string;
+    email: string | null;
     companyName: string;
   }>;
   workflows: Array<{
@@ -50,6 +52,9 @@ export function NewDealForm({
   }>;
   products: DealProductOption[];
   defaultCurrency: string;
+  /** Picked in advance, e.g. when coming from a booking. */
+  defaultCustomerId?: string;
+  defaultWorkflowId?: string;
   lastResult?: SubmissionResult;
   isSaving: boolean;
   organizationSlug: string;
@@ -59,7 +64,9 @@ export function NewDealForm({
     lastResult,
   });
   const [currency, setCurrency] = useState(defaultCurrency);
-  const [workflowId, setWorkflowId] = useState(workflows[0]?.id ?? "");
+  const [workflowId, setWorkflowId] = useState(
+    defaultWorkflowId || (workflows[0]?.id ?? ""),
+  );
   const [itemsValid, setItemsValid] = useState(false);
   const workflow = workflows.find((candidate) => candidate.id === workflowId);
   const refundsCaution =
@@ -96,7 +103,7 @@ export function NewDealForm({
                 <select
                   {...fields.customerId.inputProps}
                   className={selectClassName}
-                  defaultValue=""
+                  defaultValue={defaultCustomerId}
                 >
                   <option disabled value="">
                     {t("customerPlaceholder")}
@@ -105,7 +112,9 @@ export function NewDealForm({
                     <option key={customer.id} value={customer.id}>
                       {customer.companyName
                         ? `${customer.name} (${customer.companyName})`
-                        : `${customer.name} · ${customer.email}`}
+                        : customer.email
+                          ? `${customer.name} · ${customer.email}`
+                          : customer.name}
                     </option>
                   ))}
                 </select>

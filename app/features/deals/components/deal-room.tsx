@@ -1,9 +1,12 @@
 import {
   CheckCircle2Icon,
+  CheckIcon,
   ClockIcon,
+  CopyIcon,
   CreditCardIcon,
   DownloadIcon,
   EyeIcon,
+  LandmarkIcon,
   PlusIcon,
   SendIcon,
   Undo2Icon,
@@ -30,6 +33,7 @@ import {
   POST_MESSAGE_INTENT,
   PROPOSE_CHANGES_INTENT,
   PURCHASE_ORDER_FILE_TYPES,
+  REPORT_PAYMENT_INTENT,
 } from "../deals-constants";
 import { DealStatusBadge, DocumentStatusBadge } from "./deal-badges";
 import { StepsProgress } from "./deal-detail";
@@ -74,6 +78,17 @@ export type RoomPayment = {
   providers: DealPaymentProvider[];
   /** The customer just came back from the payment provider. */
   processing: boolean;
+  /** The account to transfer to, when the deal takes bank transfers. */
+  bankTransfer: {
+    bankName: string;
+    accountNumber: string;
+    accountName: string;
+    /** What to put as the transfer's reference, e.g. the invoice number. */
+    reference: string;
+    stepId: string;
+    /** When the customer said they'd paid this step. */
+    reportedAt: string | null;
+  } | null;
 };
 type RoomDocument = NonNullable<RoomStep["document"]>;
 type Links = {
@@ -863,6 +878,119 @@ function AnswerPanel({
   );
 }
 
+function CopyValue({ label, value }: { label: string; value: string }) {
+  const { t } = useTranslation("dealRoom", { keyPrefix: "bank" });
+  const [copied, setCopied] = useState(false);
+  return (
+    <div className="flex items-center justify-between gap-3 py-2">
+      <div className="min-w-0">
+        <p className="text-muted-foreground text-xs">{label}</p>
+        <p className="break-words font-medium tabular-nums">{value}</p>
+      </div>
+      <Button
+        aria-label={t("copy", { label })}
+        onClick={() => {
+          navigator.clipboard.writeText(value).then(
+            () => setCopied(true),
+            () => setCopied(false),
+          );
+        }}
+        size="icon"
+        type="button"
+        variant="ghost"
+      >
+        {copied ? (
+          <CheckIcon aria-hidden="true" />
+        ) : (
+          <CopyIcon aria-hidden="true" />
+        )}
+      </Button>
+    </div>
+  );
+}
+
+/**
+ * The business's account, what to pay and the reference to use, and a button
+ * for the customer to say they've paid so the business knows to check.
+ */
+function BankTransferPanel({
+  bank,
+  amount,
+  organization,
+}: {
+  bank: NonNullable<RoomPayment["bankTransfer"]>;
+  amount: string;
+  organization: string;
+}) {
+  const { t, i18n } = useTranslation("dealRoom", { keyPrefix: "bank" });
+  const fetcher = useFetcher();
+  const hasAccount = Boolean(bank.accountNumber);
+  const reportedAt =
+    bank.reportedAt ??
+    (fetcher.state === "idle" && fetcher.data && !("error" in fetcher.data)
+      ? new Date().toISOString()
+      : null);
+
+  if (!hasAccount) {
+    return (
+      <p className="rounded-lg bg-muted/60 px-3 py-2 text-sm">
+        {t("noAccount", { organization })}
+      </p>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="rounded-lg border px-3">
+        <div className="flex items-center gap-2 border-b py-2 font-medium text-sm">
+          <LandmarkIcon aria-hidden="true" className="size-4" />
+          {t("title")}
+        </div>
+        <div className="divide-y">
+          <CopyValue label={t("accountNumber")} value={bank.accountNumber} />
+          <CopyValue label={t("bankName")} value={bank.bankName} />
+          <CopyValue label={t("accountName")} value={bank.accountName} />
+          <CopyValue label={t("amount")} value={amount} />
+          {bank.reference ? (
+            <CopyValue label={t("reference")} value={bank.reference} />
+          ) : null}
+        </div>
+      </div>
+      {reportedAt ? (
+        <output className="flex items-start gap-2 rounded-lg bg-muted/60 px-3 py-2 text-sm">
+          <CheckCircle2Icon
+            aria-hidden="true"
+            className="mt-0.5 size-4 shrink-0"
+          />
+          {t("reported", {
+            date: new Intl.DateTimeFormat(i18n.language, {
+              dateStyle: "medium",
+            }).format(new Date(reportedAt)),
+            organization,
+          })}
+        </output>
+      ) : (
+        <fetcher.Form className="flex flex-col gap-2" method="POST">
+          <HoneypotInputs />
+          <input name="intent" type="hidden" value={REPORT_PAYMENT_INTENT} />
+          <input name="stepId" type="hidden" value={bank.stepId} />
+          <Button
+            className="self-start"
+            disabled={fetcher.state !== "idle"}
+            type="submit"
+          >
+            {fetcher.state !== "idle" ? <Spinner /> : null}
+            {t("paid")}
+          </Button>
+          <p className="text-muted-foreground text-xs">
+            {t("paidHint", { organization })}
+          </p>
+        </fetcher.Form>
+      )}
+    </div>
+  );
+}
+
 const PROVIDER_KEYS = {
   paystack: "payment.payWithPaystack",
   stripe: "payment.payWithStripe",
@@ -914,13 +1042,25 @@ function PaymentStep({
             ? t("refund.cautionDescription", { organization })
             : canPayOnline
               ? t("payment.onlineDescription", { organization })
-              : t("current.paymentDescription", { organization })}
+              : payment.bankTransfer
+                ? t("bank.description", { organization })
+                : t("current.paymentDescription", { organization })}
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         <p className="font-semibold text-3xl tabular-nums tracking-tight">
           {money(amountMinor)}
         </p>
+        {payment.bankTransfer ? (
+          <BankTransferPanel
+            amount={money(amountMinor)}
+            bank={payment.bankTransfer}
+            organization={organization}
+          />
+        ) : null}
+        {canPayOnline && payment.bankTransfer ? (
+          <p className="text-muted-foreground text-sm">{t("bank.orOnline")}</p>
+        ) : null}
         {payment.processing ? (
           <output className="flex items-center gap-2 rounded-lg bg-muted/60 px-3 py-2 text-sm">
             <Spinner />
@@ -1308,6 +1448,7 @@ const TIMELINE_KEYS = {
   documentDeclined: "timeline.documentDeclined",
   documentSent: "timeline.documentSent",
   paymentRecorded: "timeline.paymentRecorded",
+  paymentReported: "timeline.paymentReported",
   proposalApproved: "timeline.proposalApproved",
   proposalRejected: "timeline.proposalRejected",
   purchaseOrderReceived: "timeline.purchaseOrderReceived",

@@ -90,6 +90,13 @@ export async function draftSendDocument(
     payload: asJson(payload),
     userId,
   });
+  if (input.bookingId) {
+    // Shows on the booking that someone has started on it.
+    await prisma.bookingRequest.updateMany({
+      data: { status: "drafted" },
+      where: { id: input.bookingId, organizationId, status: "new" },
+    });
+  }
   return await draftResult(action, payload.deal, organizationId);
 }
 
@@ -446,6 +453,12 @@ export async function draftResendDocument(
     documentId,
     organizationId,
   });
+  if (!deal.customer.email) {
+    throw new AssistantToolError(
+      "customerHasNoEmail",
+      "This customer has no email address, so the document can't be emailed. Offer share_document for its link instead.",
+    );
+  }
   const payload: ResendDocumentPayload = {
     dealId: deal.id,
     documentId: document.id,

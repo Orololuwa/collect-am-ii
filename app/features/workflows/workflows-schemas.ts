@@ -9,6 +9,7 @@ import {
   RESTORE_WORKFLOW_INTENT,
   SAVE_WORKFLOW_INTENT,
 } from "./workflows-constants";
+import { paymentSettingsSchema } from "~/features/deals/payment-options";
 
 z.config({ jitless: true });
 
@@ -54,6 +55,20 @@ export const saveWorkflowFormSchema = z.object({
       }
     })
     .pipe(z.array(workflowStepSchema).max(MAX_WORKFLOW_STEPS + 5)),
+  // How customers pay, also sent as JSON. Left out, nothing changes.
+  payment: z
+    .string()
+    .optional()
+    .transform((value, context) => {
+      if (value === undefined) return undefined;
+      try {
+        return JSON.parse(value) as unknown;
+      } catch {
+        context.addIssue({ code: "custom", message: "Invalid payment" });
+        return z.NEVER;
+      }
+    })
+    .pipe(paymentSettingsSchema.optional()),
 });
 
 export const workflowIdFormSchema = z.object({
