@@ -319,6 +319,8 @@ export default {
     paymentRecorded: "{{actor}} hat eine Zahlung über {{amount}} erfasst",
     paymentReported:
       "{{actor}} hat gemeldet, {{amount}} per Überweisung bezahlt zu haben. Prüfe dein Konto und erfasse die Zahlung.",
+    termsAccepted:
+      "{{name}} hat {{terms}} (Version {{version}}) mit {{document}} akzeptiert",
     paymentReceivedOnline: "{{amount}} online bezahlt mit {{method}}",
     documentViewed: "{{actor}} hat {{document}} angesehen",
     changesProposed: "{{actor}} hat Änderungen an {{document}} vorgeschlagen",
@@ -387,5 +389,6 @@ export default {
       "Warte zuerst auf das Erstattungskonto der Kundschaft.",
     customerHasNoEmail:
       "Diese Kundschaft hat keine E-Mail-Adresse. Teile stattdessen den Link zum Deal.",
+    termsNotAccepted: "Die Kundschaft muss zuerst die AGB akzeptieren.",
   },
 } satisfies typeof import("../en/deals").default;

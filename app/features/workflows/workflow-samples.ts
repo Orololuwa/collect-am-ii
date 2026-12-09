@@ -75,6 +75,7 @@ const step = (
   requestsPurchaseOrder: false,
   requiresAcceptance: false,
   stepName,
+  termsId: null,
   validityDays: null,
   ...settings,
 });

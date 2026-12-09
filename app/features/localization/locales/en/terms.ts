@@ -1,0 +1,82 @@
+export default {
+  breadcrumb: "Terms",
+  pageTitle: "Terms and conditions",
+  newBreadcrumb: "New terms",
+  newPageTitle: "New terms",
+  newTitle: "New terms and conditions",
+  newDescription:
+    "Customers read and accept these in the deal room before your quote or invoice is confirmed, and get a copy by email.",
+  list: {
+    title: "Terms and conditions",
+    description:
+      "The terms customers accept with a quote or invoice. Choose them on a workflow step that needs acceptance.",
+    new: "New terms",
+    emptyTitle: "No terms yet",
+    emptyDescription:
+      "Paste the terms you already send customers, and they'll be numbered clauses ready to attach to a workflow.",
+    version: "Version {{version}}, {{date}}",
+    usedBy_one: "Used by {{count}} workflow step",
+    usedBy_other: "Used by {{count}} workflow steps",
+  },
+  editor: {
+    name: "Name",
+    namePlaceholder: "Booking terms",
+    keyPoints: "Key points",
+    keyPointsPlaceholder:
+      "70% to book; 30% due 24 hours before the performance.\n₦50,000 refundable security deposit, paid separately.",
+    keyPointsHint:
+      "A short summary shown before the clauses. Customers see it first.",
+    pasteTitle: "Paste your terms",
+    pasteDescription:
+      "Paste the terms you already have. Lines starting with a number become clause headings.",
+    pastePlaceholder:
+      "1. Booking and confirmation\nA booking is confirmed only when…\n\n2. Refundable security deposit\nA refundable security deposit of…",
+    pasteButton: "Fill the clauses",
+    pasteOpen: "Paste terms instead",
+    pasteWarning: "This replaces the clauses below.",
+    clauses_one: "{{count}} clause",
+    clauses_other: "{{count}} clauses",
+    clauseHeading: "Heading of clause {{number}}",
+    clauseBody: "Text of clause {{number}}",
+    headingPlaceholder: "Heading (optional)",
+    bodyPlaceholder: "What this clause says",
+    moveUp: "Move clause {{number}} up",
+    moveDown: "Move clause {{number}} down",
+    remove: "Remove clause {{number}}",
+    addClause: "Add a clause",
+    create: "Create terms",
+    save: "Save",
+    versionNote:
+      "Changed wording is saved as a new version. Deals already sent keep the version they started with.",
+    errors: {
+      generic:
+        "Something in the terms isn't right. Check the clauses and try again.",
+      nameRequired: "Give the terms a name.",
+      nameTooLong: "Keep the name under 100 characters.",
+      noClauses: "Add at least one clause.",
+      tooManyClauses: "Use at most 100 clauses.",
+      emptyClause: "Every clause with a heading needs text.",
+      keyPointsTooLong: "Keep the key points under 2,000 characters.",
+    },
+  },
+  versions: {
+    title: "Versions",
+    description:
+      "Each saved wording. Customers accept the version their deal started with.",
+    version: "Version {{version}}",
+    pdf: "PDF",
+  },
+  usedBy: {
+    title: "Used by",
+    none: "No workflow uses these yet. Choose them on a quote or invoice step that needs acceptance.",
+  },
+  archive: "Archive terms",
+  archiveHint:
+    "Workflow steps stop asking for them. Deals already running keep their version.",
+  toasts: {
+    created: "Created {{name}}.",
+    saved: "Saved. The wording didn't change, so no new version.",
+    versionSaved: "Saved as version {{version}}.",
+    archived: "Terms archived.",
+  },
+};

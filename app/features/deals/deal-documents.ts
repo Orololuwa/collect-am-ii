@@ -10,6 +10,17 @@ export type DealDocumentType =
   | "receipt"
   | "purchaseOrder";
 
+/** Customer-facing names, used in the email and the PDF's file name. */
+export const DOCUMENT_TYPE_NAMES = {
+  estimate: "Estimate",
+  invoice: "Invoice",
+  orderConfirmation: "Order confirmation",
+  purchaseOrder: "Purchase order",
+  quote: "Quote",
+  receipt: "Receipt",
+  salesOrder: "Sales order",
+} as const satisfies Record<DealDocumentType, string>;
+
 export const DOCUMENT_NUMBER_PREFIXES = {
   estimate: "EST",
   invoice: "INV",

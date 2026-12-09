@@ -105,6 +105,8 @@ export default {
     subtotal: "Subtotal",
     tax: "Tax",
     template: "Template",
+    yourTemplates: "Your templates",
+    builtInDesigns: "Built-in designs",
     templateChangeFailed: "Couldn't switch the template. Try again.",
     to: "To",
     total: "Total",

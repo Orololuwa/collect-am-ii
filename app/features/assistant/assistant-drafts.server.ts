@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { AssistantToolError } from "./assistant-tool";
+import { resolveTemplateChoice } from "./template-choices.server";
 import type { DealDocumentType } from "~/features/deals/deal-documents";
 import { DOCUMENT_TYPE_NAMES } from "~/features/deals/deal-emails.server";
 import { dueDateFor } from "~/features/deals/deal-engine.server";
@@ -118,7 +119,7 @@ export const draftInputSchema = z.object({
     .min(1)
     .optional()
     .describe(
-      "A template id from list_templates. Leave out to use the workflow step's template or the organization's default.",
+      "An id from list_templates' choices for this type: one of the business's templates, or a built-in design (design:…), which is added to their templates when used. Leave out to use the workflow step's template or the organization's default.",
     ),
   title: z
     .string()
@@ -393,8 +394,16 @@ export async function resolveSendDocumentPayload(
       );
     }
   }
-  if (input.templateId) {
-    await checkTemplate(organizationId, input.templateId, type);
+  // A built-in design picked by the member becomes one of their templates.
+  const templateId = input.templateId
+    ? await resolveTemplateChoice({
+        organizationId,
+        templateId: input.templateId,
+        type,
+      })
+    : null;
+  if (templateId) {
+    await checkTemplate(organizationId, templateId, type);
   }
 
   const { currency, items } = await resolveItems(
@@ -408,7 +417,7 @@ export async function resolveSendDocumentPayload(
       customerId: customer.id,
       dueDate: input.dueDate ?? null,
       items,
-      templateId: input.templateId ?? null,
+      templateId,
       title: input.title ?? `${label} for ${customer.name}`.slice(0, 120),
       workflowId: workflow.id,
     },

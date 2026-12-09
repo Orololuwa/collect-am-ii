@@ -136,7 +136,7 @@ export function AssistantChat({
   organizationSlug: string;
   conversationId?: string | null;
   pageContext?: PageContext | null;
-  /** Sent as soon as the chat opens, once. */
+  /** Typed in the message box when the chat opens, for the member to send. */
   initialMessage?: string | null;
   onConversationStarted?: (id: string) => void;
   onTurnFinished?: (conversationId: string) => void;
@@ -150,21 +150,18 @@ export function AssistantChat({
     organizationSlug,
     pageContext,
   });
-  const [draft, setDraft] = useState("");
+  const [draft, setDraft] = useState(initialMessage ?? "");
   const endRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
-
-  const sendRef = useRef(chat.send);
-  sendRef.current = chat.send;
-  const sentInitial = useRef(false);
+  // A message put in the box by a button: focus it with the cursor at the
+  // end, after the panel has finished opening.
   useEffect(() => {
-    if (!initialMessage || sentInitial.current) return;
-    // Waits a tick so a mount that's immediately undone (React's strict
-    // mode does this in development) doesn't send and then cancel it.
+    if (!initialMessage) return;
     const timer = setTimeout(() => {
-      sentInitial.current = true;
-      void sendRef.current(initialMessage);
-    }, 0);
+      const input = inputRef.current;
+      input?.focus();
+      input?.setSelectionRange(input.value.length, input.value.length);
+    }, 150);
     return () => clearTimeout(timer);
   }, [initialMessage]);
 

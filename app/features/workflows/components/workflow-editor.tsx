@@ -42,6 +42,8 @@ export function WorkflowEditor({
   openDeals,
   toolbarExtra,
   configuredProviders,
+  termsOptions,
+  termsUrl,
 }: {
   workflow: {
     name: string;
@@ -51,6 +53,8 @@ export function WorkflowEditor({
   };
   /** Online payment providers this server has keys for. */
   configuredProviders: { paystack: boolean; stripe: boolean };
+  termsOptions: { id: string; name: string }[];
+  termsUrl: string;
   templates: WorkflowTemplateOption[];
   serverIssues: SaveWorkflowIssue[];
   isSaving: boolean;
@@ -156,6 +160,7 @@ export function WorkflowEditor({
       requestsPurchaseOrder: false,
       requiresAcceptance: false,
       templateId: null,
+      termsId: null,
       validityDays: null,
     };
     setSteps((current) => [
@@ -373,6 +378,8 @@ export function WorkflowEditor({
               onRemove={() => remove(selectedIndex)}
               step={selected}
               templates={templates}
+              termsOptions={termsOptions}
+              termsUrl={termsUrl}
               total={steps.length}
             />
           ) : (

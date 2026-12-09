@@ -27,6 +27,7 @@ import { validatePaymentSettings } from "~/features/deals/payment-options";
 import { getInstance } from "~/features/localization/i18next-middleware.server";
 import { organizationMembershipContext } from "~/features/organizations/organizations-middleware.server";
 import { combineHeaders } from "~/utils/combine-headers.server";
+import { prisma } from "~/utils/database.server";
 import { badRequest, notFound } from "~/utils/http-responses.server";
 import { createToastHeaders, redirectWithToast } from "~/utils/toast.server";
 import { validateFormData } from "~/utils/validate-form-data.server";
@@ -118,6 +119,30 @@ async function findTemplateIssues(
   });
 }
 
+/** Steps asking for terms the organization doesn't have (or archived). */
+async function findTermsIssues(
+  organizationId: string,
+  steps: WorkflowStepInput[],
+): Promise<SaveWorkflowIssue[]> {
+  const termsIds = [
+    ...new Set(steps.flatMap((step) => (step.termsId ? [step.termsId] : []))),
+  ];
+  if (termsIds.length === 0) return [];
+  const found = new Set(
+    (
+      await prisma.terms.findMany({
+        select: { id: true },
+        where: { archivedAt: null, id: { in: termsIds }, organizationId },
+      })
+    ).map((terms) => terms.id),
+  );
+  return steps.flatMap((step, stepIndex) =>
+    step.termsId && !found.has(step.termsId)
+      ? [{ code: "termsNotFound" as const, stepIndex }]
+      : [],
+  );
+}
+
 /**
  * Saves a workflow's name, description and complete step list. Running deals
  * keep the steps they started with.
@@ -138,6 +163,7 @@ export async function saveWorkflowAction(
   const issues: SaveWorkflowIssue[] = [
     ...validateWorkflowSteps(steps),
     ...(await findTemplateIssues(organization.id, steps)),
+    ...(await findTermsIssues(organization.id, steps)),
   ];
   const paymentIssues = result.data.payment
     ? validatePaymentSettings(result.data.payment)

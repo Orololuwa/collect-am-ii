@@ -14,7 +14,10 @@ import { Button } from "~/components/ui/button";
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
+  SelectLabel,
+  SelectSeparator,
   SelectTrigger,
   SelectValue,
 } from "~/components/ui/select";
@@ -252,11 +255,27 @@ export function DraftCard({
                 <SelectValue placeholder={summary.template.name} />
               </SelectTrigger>
               <SelectContent>
-                {card.templateOptions.map((option) => (
-                  <SelectItem key={option.id} value={option.id}>
-                    {option.name}
-                  </SelectItem>
-                ))}
+                {(["template", "design"] as const).map((kind, groupIndex) => {
+                  const options = card.templateOptions.filter(
+                    (option) => option.kind === kind,
+                  );
+                  if (options.length === 0) return null;
+                  return (
+                    <SelectGroup key={kind}>
+                      {groupIndex > 0 ? <SelectSeparator /> : null}
+                      <SelectLabel>
+                        {kind === "template"
+                          ? t("yourTemplates")
+                          : t("builtInDesigns")}
+                      </SelectLabel>
+                      {options.map((option) => (
+                        <SelectItem key={option.id} value={option.id}>
+                          {option.name}
+                        </SelectItem>
+                      ))}
+                    </SelectGroup>
+                  );
+                })}
               </SelectContent>
             </Select>
           ) : (

@@ -73,6 +73,7 @@ const ERROR_KEYS = {
   notCautionRefundStep: "errors.alreadyAnswered",
   refundAccountMissing: "errors.generic",
   customerHasNoEmail: "errors.generic",
+  termsNotAccepted: "errors.termsNotAccepted",
   versionChanged: "errors.versionChanged",
   workflowNotFound: "errors.generic",
 } as const;
@@ -184,6 +185,7 @@ export async function dealRoomAction({
           actor,
           documentId: result.data.documentId,
           expectedVersionId: result.data.versionId,
+          termsAccepted: result.data.agreeTerms === "on",
           purchaseOrder: purchaseOrderNumber
             ? {
                 fileId,
@@ -345,7 +347,11 @@ async function deliverEffects(
   effects: DealEffects,
 ) {
   // Caution notices go by email too, with no document attached.
-  if (effects.emails.length === 0 && effects.notices.length === 0) {
+  if (
+    effects.emails.length === 0 &&
+    effects.notices.length === 0 &&
+    (effects.termsCopies ?? []).length === 0
+  ) {
     return 0;
   }
   return await deliverDealEffects(effects, {

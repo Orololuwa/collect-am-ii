@@ -1,5 +1,6 @@
 import { ArrowDownIcon, ArrowUpIcon, Trash2Icon } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router";
 
 import type {
   SaveWorkflowIssue,
@@ -95,6 +96,8 @@ export function WorkflowStepSettings({
   index,
   total,
   templates,
+  termsOptions,
+  termsUrl,
   issues,
   onChange,
   onMove,
@@ -104,6 +107,10 @@ export function WorkflowStepSettings({
   index: number;
   total: number;
   templates: WorkflowTemplateOption[];
+  /** The organization's terms and conditions. */
+  termsOptions: { id: string; name: string }[];
+  /** Where terms are written and edited. */
+  termsUrl: string;
   issues: SaveWorkflowIssue[];
   onChange: (changes: Partial<WorkflowStepInput>) => void;
   onMove: (offset: -1 | 1) => void;
@@ -395,6 +402,34 @@ export function WorkflowStepSettings({
                     {t("editor.negotiableHint")}
                   </p>
                 </div>
+              </div>
+            ) : null}
+            {step.requiresAcceptance ? (
+              <div className="ml-12 flex flex-col gap-1.5 border-t pt-3">
+                <Label htmlFor={fieldId("terms")}>{t("editor.terms")}</Label>
+                <select
+                  className={selectClassName}
+                  id={fieldId("terms")}
+                  onChange={(event) =>
+                    onChange({ termsId: event.target.value || null })
+                  }
+                  value={step.termsId ?? ""}
+                >
+                  <option value="">{t("editor.noTerms")}</option>
+                  {termsOptions.map((terms) => (
+                    <option key={terms.id} value={terms.id}>
+                      {terms.name}
+                    </option>
+                  ))}
+                </select>
+                <p className="text-muted-foreground text-sm">
+                  {t("editor.termsHint")}{" "}
+                  <Link className="font-medium underline" to={termsUrl}>
+                    {termsOptions.length > 0
+                      ? t("editor.manageTerms")
+                      : t("editor.writeTerms")}
+                  </Link>
+                </p>
               </div>
             ) : null}
             {step.requiresAcceptance ? (

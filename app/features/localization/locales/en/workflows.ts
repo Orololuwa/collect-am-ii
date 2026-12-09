@@ -119,6 +119,12 @@ export default {
     negotiable: "Let them negotiate",
     negotiableHint:
       "They can suggest their own quantities, prices, tax and discounts. You approve or turn down what they suggest.",
+    terms: "Terms and conditions",
+    noTerms: "None",
+    termsHint:
+      "Customers tick to accept them with this document, and get a copy by email.",
+    manageTerms: "Manage terms",
+    writeTerms: "Write your terms",
     requestsPurchaseOrder: "Ask for their purchase order",
     requestsPurchaseOrderHint:
       "When they accept, they give their PO number and can attach their PO file. Later documents show the number.",
@@ -176,6 +182,7 @@ export default {
     paymentNeedsDocument:
       "A payment needs a priced document before it (since the last payment).",
     receiptMustFollowPayment: "A receipt must come right after a payment.",
+    termsNotFound: "Those terms are gone. Choose others or none.",
     templateNotFound: "That template isn't available any more. Pick another.",
     tooFewSteps: "Add at least one step.",
     tooManySteps: "A workflow can have at most 15 steps.",

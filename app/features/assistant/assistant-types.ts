@@ -41,7 +41,13 @@ export type DraftCard = {
     | "unavailable";
   payloadHash: string;
   summary: DraftSummary;
-  templateOptions: { id: string; name: string; isDefault: boolean }[];
+  /** The business's templates, then built-in designs (`design:…` ids). */
+  templateOptions: {
+    id: string;
+    name: string;
+    isDefault: boolean;
+    kind: "template" | "design";
+  }[];
   sent: SentDocument | null;
 };
 

@@ -8,6 +8,7 @@ export const DEAL_EVENT_TYPES = [
   "documentDeclined",
   "paymentRecorded",
   "paymentReported",
+  "termsAccepted",
   "dealWon",
   "dealLost",
   "dealCancelled",
@@ -101,6 +102,7 @@ export const EVENT_KEYS = {
   documentSent: "events.documentSent",
   paymentRecorded: "events.paymentRecorded",
   paymentReported: "events.paymentReported",
+  termsAccepted: "events.termsAccepted",
   documentViewed: "events.documentViewed",
   changesProposed: "events.changesProposed",
   proposalApproved: "events.proposalApproved",
@@ -133,6 +135,7 @@ export const ERROR_KEYS = {
   deductionsTooHigh: "errors.deductionsTooHigh",
   refundAccountMissing: "errors.refundAccountMissing",
   customerHasNoEmail: "errors.customerHasNoEmail",
+  termsNotAccepted: "errors.termsNotAccepted",
 } as const;
 
 /** A customer's purchase order file, attached when they accept. */

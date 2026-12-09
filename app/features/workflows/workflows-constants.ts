@@ -129,6 +129,10 @@ export const STEP_ISSUE_KEYS = {
   cautionIsALineItem: "issues.cautionIsALineItem",
   receiptMustFollowPayment: "issues.receiptMustFollowPayment",
   templateNotFound: "issues.templateNotFound",
+  termsNotFound: "issues.termsNotFound",
   tooFewSteps: "issues.tooFewSteps",
   tooManySteps: "issues.tooManySteps",
-} as const satisfies Record<WorkflowStepIssueCode | "templateNotFound", string>;
+} as const satisfies Record<
+  WorkflowStepIssueCode | "templateNotFound" | "termsNotFound",
+  string
+>;

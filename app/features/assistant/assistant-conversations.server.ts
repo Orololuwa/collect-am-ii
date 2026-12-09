@@ -19,6 +19,7 @@ import type {
   DraftCard,
   SentDocument,
 } from "./assistant-types";
+import { templateChoices } from "./template-choices.server";
 import type { AssistantMessageRole, Prisma } from "~/generated/client";
 import { prisma } from "~/utils/database.server";
 
@@ -271,11 +272,7 @@ export async function buildDraftCard({
       deal,
       organizationId,
     );
-    const templateOptions = await prisma.template.findMany({
-      orderBy: [{ isDefault: "desc" }, { updatedAt: "desc" }],
-      select: { id: true, isDefault: true, name: true },
-      where: { organizationId, type },
-    });
+    const templateOptions = await templateChoices(organizationId, type);
     return {
       draftId,
       payloadHash: action.payloadHash,

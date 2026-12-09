@@ -315,6 +315,8 @@ export default {
     paymentRecorded: "{{actor}} recorded a payment of {{amount}}",
     paymentReported:
       "{{actor}} said they've paid {{amount}} by bank transfer. Check your account, then record it.",
+    termsAccepted:
+      "{{name}} accepted {{terms}} (version {{version}}) with {{document}}",
     paymentReceivedOnline: "{{amount}} paid online with {{method}}",
     documentViewed: "{{actor}} viewed {{document}}",
     changesProposed: "{{actor}} suggested changes to {{document}}",
@@ -377,5 +379,6 @@ export default {
     refundAccountMissing: "Wait for the customer's refund account first.",
     customerHasNoEmail:
       "This customer has no email address. Share the deal's link instead.",
+    termsNotAccepted: "The customer has to accept the terms first.",
   },
 };

@@ -34,6 +34,8 @@ export type WorkflowStepInput = {
   depositPercentBps: number | null;
   validityDays: number | null;
   paymentTermsDays: number | null;
+  /** Terms the customer accepts with the document (acceptance steps only). */
+  termsId: string | null;
 };
 
 export type WorkflowStepIssueCode =
@@ -58,7 +60,7 @@ export type WorkflowStepIssue = {
 
 /** A step issue, plus the one only the server can find (a missing template). */
 export type SaveWorkflowIssue = Omit<WorkflowStepIssue, "code"> & {
-  code: WorkflowStepIssueCode | "templateNotFound";
+  code: WorkflowStepIssueCode | "templateNotFound" | "termsNotFound";
 };
 
 /**
@@ -188,6 +190,8 @@ export function normalizeWorkflowStep(
       step.kind === "document" || step.kind === "receipt"
         ? step.templateId
         : null,
+    termsId:
+      isDocument && step.requiresAcceptance ? (step.termsId ?? null) : null,
     validityDays:
       isDocument &&
       (step.documentType === "quote" || step.documentType === "estimate")

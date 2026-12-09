@@ -48,7 +48,8 @@ export type DealErrorCode =
   | "notCautionRefundStep"
   | "deductionsTooHigh"
   | "refundAccountMissing"
-  | "customerHasNoEmail";
+  | "customerHasNoEmail"
+  | "termsNotAccepted";
 
 /** A transition that isn't allowed in the deal's current state. */
 export class DealTransitionError extends Error {
@@ -76,6 +77,8 @@ export type DealEffects = {
     kind: "cautionSettlement" | "cautionRefunded";
     stepId: string;
   }>;
+  /** Accepted terms to email the customer a stamped copy of. */
+  termsCopies?: Array<{ documentId: string }>;
 };
 
 type DocumentWithVersions = DealDocument & { versions: DealDocumentVersion[] };
@@ -593,6 +596,23 @@ export async function startDeal({
     const refundsCaution = workflow.steps.some(
       (step) => step.kind === "cautionRefund",
     );
+    // Steps with terms take their latest version; the deal keeps it even if
+    // the terms are edited later.
+    const termsIds = [
+      ...new Set(workflow.steps.flatMap((step) => step.termsId ?? [])),
+    ];
+    const latestTerms = new Map(
+      termsIds.length === 0
+        ? []
+        : (
+            await tx.termsVersion.findMany({
+              distinct: ["termsId"],
+              orderBy: [{ termsId: "asc" }, { version: "desc" }],
+              select: { id: true, termsId: true },
+              where: { terms: { archivedAt: null }, termsId: { in: termsIds } },
+            })
+          ).map((version) => [version.termsId, version.id]),
+    );
 
     const deal = await tx.deal.create({
       data: {
@@ -625,6 +645,9 @@ export async function startDeal({
               index === 0 && firstDocument?.templateId
                 ? firstDocument.templateId
                 : step.templateId,
+            termsVersionId: step.termsId
+              ? (latestTerms.get(step.termsId) ?? null)
+              : null,
             validityDays: step.validityDays,
           })),
         },
@@ -797,12 +820,19 @@ export async function acceptDealDocument({
   acceptedByName,
   expectedVersionId,
   purchaseOrder,
+  termsAccepted = false,
   actor,
 }: {
   organizationId: string;
   dealId: string;
   documentId: string;
   acceptedByName: string;
+  /**
+   * The customer ticked that they accept the step's terms. Required from
+   * customers when the step has terms; a business recording an acceptance
+   * confirms them for the customer.
+   */
+  termsAccepted?: boolean;
   /** The version the customer looked at; refused if it's no longer current. */
   expectedVersionId?: string;
   /**
@@ -828,6 +858,9 @@ export async function acceptDealDocument({
     if (expectedVersionId && expectedVersionId !== current.id) {
       throw new DealTransitionError("versionChanged");
     }
+    if (step.termsVersionId && actor.party === "customer" && !termsAccepted) {
+      throw new DealTransitionError("termsNotAccepted");
+    }
     const poNumber = purchaseOrder?.number.trim() ?? "";
     if (step.requestsPurchaseOrder && actor.party === "customer" && !poNumber) {
       throw new DealTransitionError("purchaseOrderRequired");
@@ -851,15 +884,41 @@ export async function acceptDealDocument({
       });
     }
 
+    const acceptedAt = new Date();
     await tx.dealDocument.update({
       data: {
-        acceptedAt: new Date(),
+        acceptedAt,
         acceptedByName,
         acceptedVersionId: current.id,
         status: "accepted",
+        ...(step.termsVersionId
+          ? { termsAcceptedAt: acceptedAt, termsVersionId: step.termsVersionId }
+          : {}),
       },
       where: { id: document.id },
     });
+    if (step.termsVersionId) {
+      const terms = await tx.termsVersion.findUnique({
+        select: { terms: { select: { name: true } }, version: true },
+        where: { id: step.termsVersionId },
+      });
+      await recordEvent(tx, deal.id, "termsAccepted", actor, {
+        documentId: document.id,
+        payload: {
+          acceptedByName,
+          name: terms?.terms.name ?? "",
+          termsVersionId: step.termsVersionId,
+          version: terms?.version ?? 0,
+        },
+      });
+      // Their copy goes by email; without an address it's on the deal page.
+      if (deal.customer.email) {
+        effects.termsCopies = [
+          ...(effects.termsCopies ?? []),
+          { documentId: document.id },
+        ];
+      }
+    }
     await tx.dealDocumentVersion.updateMany({
       data: { state: "rejected" },
       where: { dealDocumentId: document.id, state: "proposed" },

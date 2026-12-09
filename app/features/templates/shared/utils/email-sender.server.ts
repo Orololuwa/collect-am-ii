@@ -12,6 +12,8 @@ export interface SendEmailOptions {
   text?: string;
   pdfBuffer: Buffer;
   pdfFilename?: string;
+  /** More files after the PDF, such as the terms that come with it. */
+  extraAttachments?: { filename: string; content: Buffer }[];
   /** Stops a retried job from sending the same email twice (24 hours). */
   idempotencyKey?: string;
 }
@@ -76,12 +78,16 @@ export async function sendDocumentEmail(
     text,
     pdfBuffer,
     pdfFilename = "document.pdf",
+    extraAttachments = [],
     idempotencyKey,
   } = options;
 
   try {
     const result = await sendEmail({
-      attachments: [{ content: pdfBuffer, filename: pdfFilename }],
+      attachments: [
+        { content: pdfBuffer, filename: pdfFilename },
+        ...extraAttachments,
+      ],
       from,
       html,
       idempotencyKey,
