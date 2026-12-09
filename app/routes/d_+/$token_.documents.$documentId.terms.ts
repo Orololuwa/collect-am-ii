@@ -1,6 +1,7 @@
 import type { Route } from "./+types/$token_.documents.$documentId.terms";
 import { retrieveDealForShareToken } from "~/features/deals/deal-room.server";
 import { renderDealTermsPdf } from "~/features/terms/terms-pdf.server";
+import { contentDisposition } from "~/utils/content-disposition.server";
 import { prisma } from "~/utils/database.server";
 import { notFound } from "~/utils/http-responses.server";
 
@@ -24,7 +25,10 @@ export async function loader({ params }: Route.LoaderArgs) {
   return new Response(new Uint8Array(rendered.pdf), {
     headers: {
       "Cache-Control": "private, no-store",
-      "Content-Disposition": `attachment; filename="${rendered.filename.replace(/"/g, "")}"`,
+      "Content-Disposition": contentDisposition(
+        "attachment",
+        rendered.filename,
+      ),
       "Content-Type": "application/pdf",
       "X-Robots-Tag": "noindex, nofollow",
     },

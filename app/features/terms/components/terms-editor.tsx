@@ -4,20 +4,22 @@ import {
   ClipboardPasteIcon,
   PlusIcon,
   Trash2Icon,
+  UploadIcon,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Form } from "react-router";
+import { Form, href, useFetcher, useParams } from "react-router";
 
-import type { TermsClause } from "../terms";
+import type { TermsClause, TermsDraft } from "../terms";
 import {
   MAX_CLAUSE_BODY,
   MAX_CLAUSE_HEADING,
   MAX_KEY_POINTS,
   MAX_TERMS_CLAUSES,
-  parseTermsText,
+  parseTermsDocument,
 } from "../terms";
 import { SAVE_TERMS_INTENT } from "../terms-constants";
+import { StickyActionBar } from "~/components/sticky-action-bar";
 import { Button } from "~/components/ui/button";
 import {
   Card,
@@ -32,6 +34,10 @@ import { Spinner } from "~/components/ui/spinner";
 import { Textarea } from "~/components/ui/textarea";
 
 type EditorClause = TermsClause & { key: string };
+
+type ImportResult =
+  | { ok: true; draft: TermsDraft & { fileName: string } }
+  | { ok: false; error: string };
 
 let nextKey = 0;
 const withKey = (clause: TermsClause): EditorClause => ({
@@ -57,14 +63,30 @@ export function TermsEditor({
   submitLabel: string;
 }) {
   const { t } = useTranslation("terms", { keyPrefix: "editor" });
+  const { organizationSlug = "" } = useParams();
+  const importUrl = href("/organizations/:organizationSlug/terms/import", {
+    organizationSlug,
+  });
   const [clauses, setClauses] = useState<EditorClause[]>(() =>
     (defaults.clauses.length > 0
       ? defaults.clauses
       : [{ body: "", heading: "" }]
     ).map(withKey),
   );
+  const [name, setName] = useState(defaults.name);
+  const [keyPoints, setKeyPoints] = useState(defaults.keyPoints);
   const [pasted, setPasted] = useState("");
-  const [showPaste, setShowPaste] = useState(defaults.clauses.length === 0);
+  const [showPaste, setShowPaste] = useState(false);
+  // What the last upload or paste brought in, to tell the member.
+  const [imported, setImported] = useState<{
+    clauses: number;
+    keyPoints: boolean;
+    leftOutIntro: boolean;
+    leftOutAcceptance: boolean;
+    fileName: string | null;
+  } | null>(null);
+  const upload = useFetcher<ImportResult>();
+  const fileRef = useRef<HTMLInputElement>(null);
 
   const update = (key: string, changes: Partial<TermsClause>) =>
     setClauses((current) =>
@@ -85,13 +107,39 @@ export function TermsEditor({
         ? current.filter((clause) => clause.key !== key)
         : current,
     );
+  const applyDraft = (draft: TermsDraft, fileName: string | null) => {
+    if (draft.clauses.length === 0) return;
+    setClauses(draft.clauses.slice(0, MAX_TERMS_CLAUSES).map(withKey));
+    if (draft.keyPoints) setKeyPoints(draft.keyPoints);
+    if (draft.name && !name.trim()) setName(draft.name.slice(0, 100));
+    setImported({
+      clauses: Math.min(draft.clauses.length, MAX_TERMS_CLAUSES),
+      fileName,
+      keyPoints: Boolean(draft.keyPoints),
+      leftOutAcceptance: draft.leftOutAcceptance,
+      leftOutIntro: draft.leftOutIntro,
+    });
+  };
   const fillFromText = () => {
-    const parsed = parseTermsText(pasted);
-    if (parsed.length === 0) return;
-    setClauses(parsed.slice(0, MAX_TERMS_CLAUSES).map(withKey));
+    applyDraft(parseTermsDocument(pasted), null);
     setPasted("");
     setShowPaste(false);
   };
+
+  // Fills the editor once an upload has been read. Nothing is saved yet.
+  const applyRef = useRef(applyDraft);
+  applyRef.current = applyDraft;
+  const uploaded = upload.data;
+  useEffect(() => {
+    if (uploaded?.ok) {
+      applyRef.current(uploaded.draft, uploaded.draft.fileName);
+      if (fileRef.current) fileRef.current.value = "";
+    }
+  }, [uploaded]);
+  const uploadError =
+    upload.state === "idle" && upload.data && !upload.data.ok
+      ? upload.data.error
+      : null;
 
   return (
     <Form className="flex flex-col gap-6" method="POST">
@@ -110,23 +158,25 @@ export function TermsEditor({
             <FieldLabel htmlFor="terms-name">{t("name")}</FieldLabel>
             <Input
               autoComplete="off"
-              defaultValue={defaults.name}
               id="terms-name"
               maxLength={100}
               name="name"
+              onChange={(event) => setName(event.target.value)}
               placeholder={t("namePlaceholder")}
               required
+              value={name}
             />
           </Field>
           <Field>
             <FieldLabel htmlFor="terms-key-points">{t("keyPoints")}</FieldLabel>
             <Textarea
-              defaultValue={defaults.keyPoints}
               id="terms-key-points"
               maxLength={MAX_KEY_POINTS}
               name="keyPoints"
+              onChange={(event) => setKeyPoints(event.target.value)}
               placeholder={t("keyPointsPlaceholder")}
               rows={5}
+              value={keyPoints}
             />
             <FieldDescription>{t("keyPointsHint")}</FieldDescription>
           </Field>
@@ -135,10 +185,53 @@ export function TermsEditor({
 
       <Card>
         <CardHeader>
-          <CardTitle>{t("pasteTitle")}</CardTitle>
-          <CardDescription>{t("pasteDescription")}</CardDescription>
+          <CardTitle>{t("importTitle")}</CardTitle>
+          <CardDescription>{t("importDescription")}</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
+          <div className="flex flex-wrap gap-2">
+            <input
+              accept=".pdf,.txt,.md,application/pdf,text/plain,text/markdown"
+              aria-label={t("uploadButton")}
+              className="sr-only"
+              onChange={(event) => {
+                const file = event.currentTarget.files?.[0];
+                if (!file) return;
+                const formData = new FormData();
+                formData.set("file", file);
+                void upload.submit(formData, {
+                  action: importUrl,
+                  encType: "multipart/form-data",
+                  method: "POST",
+                });
+              }}
+              ref={fileRef}
+              type="file"
+            />
+            <Button
+              disabled={upload.state !== "idle"}
+              onClick={() => fileRef.current?.click()}
+              type="button"
+              variant="outline"
+            >
+              {upload.state !== "idle" ? (
+                <Spinner />
+              ) : (
+                <UploadIcon aria-hidden="true" />
+              )}
+              {upload.state !== "idle" ? t("uploading") : t("uploadButton")}
+            </Button>
+            {showPaste ? null : (
+              <Button
+                onClick={() => setShowPaste(true)}
+                type="button"
+                variant="ghost"
+              >
+                <ClipboardPasteIcon aria-hidden="true" />
+                {t("pasteOpen")}
+              </Button>
+            )}
+          </div>
           {showPaste ? (
             <>
               <Textarea
@@ -158,21 +251,37 @@ export function TermsEditor({
                 <ClipboardPasteIcon aria-hidden="true" />
                 {t("pasteButton")}
               </Button>
-              <p className="text-muted-foreground text-xs">
-                {t("pasteWarning")}
-              </p>
             </>
-          ) : (
-            <Button
-              className="self-start"
-              onClick={() => setShowPaste(true)}
-              type="button"
-              variant="outline"
-            >
-              <ClipboardPasteIcon aria-hidden="true" />
-              {t("pasteOpen")}
-            </Button>
-          )}
+          ) : null}
+          <p className="text-muted-foreground text-xs">{t("importWarning")}</p>
+          {uploadError ? (
+            <p className="text-destructive text-sm" role="alert">
+              {t(
+                `importErrors.${uploadError}` as "importErrors.unsupportedType",
+                { defaultValue: t("importErrors.unreadable") },
+              )}
+            </p>
+          ) : null}
+          {imported ? (
+            <output className="rounded-lg bg-muted/60 px-3 py-2 text-sm">
+              {[
+                imported.fileName
+                  ? t("imported.fromFile", {
+                      count: imported.clauses,
+                      file: imported.fileName,
+                    })
+                  : t("imported.fromText", { count: imported.clauses }),
+                imported.keyPoints ? t("imported.keyPoints") : null,
+                imported.leftOutIntro ? t("imported.leftOutIntro") : null,
+                imported.leftOutAcceptance
+                  ? t("imported.leftOutAcceptance")
+                  : null,
+                t("imported.check"),
+              ]
+                .filter(Boolean)
+                .join(" ")}
+            </output>
+          ) : null}
         </CardContent>
       </Card>
 
@@ -262,17 +371,7 @@ export function TermsEditor({
         </Button>
       </section>
 
-      {errors.length > 0 ? (
-        <ul className="list-disc pl-5 text-destructive text-sm" role="alert">
-          {errors.map((error) => (
-            <li key={error}>
-              {t(error.replace("terms:editor.", "") as "errors.generic")}
-            </li>
-          ))}
-        </ul>
-      ) : null}
-
-      <div className="flex flex-wrap items-center gap-3">
+      <StickyActionBar>
         <Button
           disabled={isSaving}
           name="intent"
@@ -282,8 +381,23 @@ export function TermsEditor({
           {isSaving ? <Spinner /> : null}
           {submitLabel}
         </Button>
-        <p className="text-muted-foreground text-sm">{t("versionNote")}</p>
-      </div>
+        {errors.length > 0 ? (
+          <ul
+            className="min-w-0 flex-1 list-disc pl-5 text-destructive text-sm"
+            role="alert"
+          >
+            {errors.map((error) => (
+              <li key={error}>
+                {t(error.replace("terms:editor.", "") as "errors.generic")}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="min-w-0 flex-1 text-muted-foreground text-xs">
+            {t("versionNote")}
+          </p>
+        )}
+      </StickyActionBar>
     </Form>
   );
 }

@@ -3,6 +3,7 @@ import { describe, expect, test, vi } from "vitest";
 import { action as workflowAction } from "../workflows+/$workflowId";
 import { action as termsAction } from "./$termsId";
 import { loader as pdfLoader } from "./$termsId_.versions.$versionId.pdf";
+import { action as importAction } from "./import";
 import { action as newAction } from "./new";
 import { runAssistantTool } from "~/features/assistant/assistant-tools.server";
 import {
@@ -332,5 +333,71 @@ describe("terms routes", () => {
       data: { terms: [{ clauses: 2, name: "Booking terms", version: 1 }] },
       ok: true,
     });
+  });
+
+  test("given: an uploaded terms document, should: read its clauses without saving anything", async () => {
+    const { organization, user } = await setupUserWithOrgAndAddAsMember();
+    const formData = new FormData();
+    formData.set(
+      "file",
+      new File(
+        [
+          "Booking terms\nKey points\n• 70% to book.\n1. Booking\nA booking is confirmed once\n70% is paid.\n2. Deposit\n₦50,000 is held.\nCustomer acceptance\nSign here",
+        ],
+        "terms.txt",
+        { type: "text/plain" },
+      ),
+    );
+
+    const result = (await callRoute({
+      formData,
+      handler: importAction,
+      params: { organizationSlug: organization.slug },
+      path: `/organizations/${organization.slug}/terms/import`,
+      pattern: "/organizations/:organizationSlug/terms/import",
+      user,
+    })) as { data: { ok: boolean; draft?: unknown } };
+
+    expect(result.data).toMatchObject({
+      draft: {
+        clauses: [
+          {
+            body: "A booking is confirmed once 70% is paid.",
+            heading: "Booking",
+          },
+          { body: "₦50,000 is held.", heading: "Deposit" },
+        ],
+        fileName: "terms.txt",
+        keyPoints: "• 70% to book.",
+        leftOutAcceptance: true,
+        name: "Booking terms",
+      },
+      ok: true,
+    });
+    expect(
+      await prisma.terms.count({ where: { organizationId: organization.id } }),
+    ).toEqual(0);
+  });
+
+  test("given: a file that isn't PDF or text, should: say so", async () => {
+    const { organization, user } = await setupUserWithOrgAndAddAsMember();
+    const formData = new FormData();
+    formData.set(
+      "file",
+      new File(["PK"], "terms.docx", {
+        type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      }),
+    );
+
+    const result = (await callRoute({
+      formData,
+      handler: importAction,
+      params: { organizationSlug: organization.slug },
+      path: `/organizations/${organization.slug}/terms/import`,
+      pattern: "/organizations/:organizationSlug/terms/import",
+      user,
+    })) as { data: { ok: boolean; error?: string } };
+
+    expect(result.data).toEqual({ error: "unsupportedType", ok: false });
   });
 });

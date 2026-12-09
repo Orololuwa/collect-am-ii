@@ -4,6 +4,7 @@ import { DOCUMENT_TYPE_NAMES } from "~/features/deals/deal-emails.server";
 import { renderDealDocument } from "~/features/deals/deal-rendering.server";
 import { retrieveDealForShareToken } from "~/features/deals/deal-room.server";
 import { generatePDF } from "~/features/templates/shared/utils/pdf-generator.server";
+import { contentDisposition } from "~/utils/content-disposition.server";
 import { notFound } from "~/utils/http-responses.server";
 
 /** Downloads a sent document as a PDF from the deal room. */
@@ -33,7 +34,7 @@ export async function loader({ params }: Route.LoaderArgs) {
   return new Response(new Uint8Array(pdf), {
     headers: {
       "Cache-Control": "private, no-store",
-      "Content-Disposition": `attachment; filename="${name.replace(/"/g, "")}.pdf"`,
+      "Content-Disposition": contentDisposition("attachment", `${name}.pdf`),
       "Content-Type": "application/pdf",
       "X-Robots-Tag": "noindex, nofollow",
     },

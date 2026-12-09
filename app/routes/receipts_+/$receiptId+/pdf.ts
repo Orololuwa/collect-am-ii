@@ -2,6 +2,7 @@ import type { Route } from "./+types/pdf";
 import { generateReceiptExportHTML } from "~/features/templates/receipt/utils/html-generator-receipt.server";
 import type { TemplateSection } from "~/features/templates/shared/types";
 import { generatePDF } from "~/features/templates/shared/utils/pdf-generator.server";
+import { contentDisposition } from "~/utils/content-disposition.server";
 import { prisma } from "~/utils/database.server";
 import { notFound } from "~/utils/http-responses.server";
 
@@ -25,7 +26,10 @@ export async function loader({ params }: Route.LoaderArgs) {
   return new Response(new Uint8Array(pdfBuffer), {
     headers: {
       "Content-Type": "application/pdf",
-      "Content-Disposition": `inline; filename="receipt-${receipt.receiptNumber}.pdf"`,
+      "Content-Disposition": contentDisposition(
+        "inline",
+        `receipt-${receipt.receiptNumber}.pdf`,
+      ),
       "Cache-Control": "no-store",
     },
   });

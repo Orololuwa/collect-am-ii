@@ -6,13 +6,15 @@ import {
   renderTermsHtml,
   termsStyleFor,
 } from "~/features/terms/terms-pdf.server";
+import { contentDisposition } from "~/utils/content-disposition.server";
 import { notFound } from "~/utils/http-responses.server";
 
 /**
  * One version of the terms as a PDF, styled like the organization's default
- * quote, to check before customers see it.
+ * quote, to check before customers see it. `?view=html` returns the page for
+ * the preview instead.
  */
-export async function loader({ params, context }: Route.LoaderArgs) {
+export async function loader({ params, context, request }: Route.LoaderArgs) {
   const { organization } = context.get(organizationMembershipContext);
   const loaded = await loadTermsVersion(params.versionId);
   if (
@@ -27,12 +29,22 @@ export async function loader({ params, context }: Route.LoaderArgs) {
     templateId: null,
     type: "quote",
   });
-  const pdf = await generatePDF(renderTermsHtml({ ...loaded, style }));
+  const html = renderTermsHtml({ ...loaded, style });
+  // ?view=html shows the page itself, for the preview on the terms page.
+  if (new URL(request.url).searchParams.get("view") === "html") {
+    return new Response(html, {
+      headers: {
+        "Cache-Control": "private, no-store",
+        "Content-Type": "text/html; charset=utf-8",
+      },
+    });
+  }
+  const pdf = await generatePDF(html);
   const name = `${loaded.termsName} v${loaded.version.version}.pdf`;
   return new Response(new Uint8Array(pdf), {
     headers: {
       "Cache-Control": "private, no-store",
-      "Content-Disposition": `inline; filename="${name.replace(/"/g, "")}"`,
+      "Content-Disposition": contentDisposition("inline", name),
       "Content-Type": "application/pdf",
     },
   });

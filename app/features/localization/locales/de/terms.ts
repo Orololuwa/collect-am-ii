@@ -26,14 +26,40 @@ export default {
       "70 % bei Buchung; 30 % fällig 24 Stunden vor dem Auftritt.\n50.000 ₦ rückzahlbare Kaution, separat zu zahlen.",
     keyPointsHint:
       "Eine kurze Zusammenfassung vor den Klauseln. Kunden sehen sie zuerst.",
+    importTitle: "Deine Bedingungen übernehmen",
+    importDescription:
+      "Lade deine vorhandenen Bedingungen hoch (PDF oder Textdatei) oder füge sie ein. Nummerierte Klauseln, das Wichtigste und der Titel werden zum Prüfen ausgefüllt.",
+    uploadButton: "Dokument hochladen",
+    uploading: "Wird gelesen…",
+    importWarning:
+      "Das ersetzt die Klauseln unten. Gespeichert wird erst, wenn du speicherst. Word-Dokumente: zuerst als PDF speichern.",
+    importErrors: {
+      unsupportedType: "Lade eine PDF- oder Textdatei hoch.",
+      tooLarge: "Die Datei darf höchstens 10 MB groß sein.",
+      unreadable:
+        "Die Datei konnte nicht gelesen werden. Versuche eine andere Kopie oder füge den Text ein.",
+      noText:
+        "Diese PDF enthält keinen Text (vielleicht ein Scan). Füge den Text stattdessen ein.",
+      tooLong: "Dieses Dokument ist für AGB zu lang.",
+      noClauses:
+        "In diesem Dokument wurden keine Klauseln gefunden. Füge den Text stattdessen ein.",
+    },
+    imported: {
+      fromFile_one: "{{count}} Klausel in {{file}} gefunden.",
+      fromFile_other: "{{count}} Klauseln in {{file}} gefunden.",
+      fromText_one: "{{count}} Klausel gefunden.",
+      fromText_other: "{{count}} Klauseln gefunden.",
+      keyPoints: "Das Wichtigste wurde auch ausgefüllt.",
+      leftOutIntro: "Die Einleitung vor den Klauseln wurde weggelassen.",
+      leftOutAcceptance:
+        "Der Unterschriftenteil am Ende wurde weggelassen: Kunden akzeptieren im Deal-Raum.",
+      check: "Prüfe jede Klausel und speichere dann.",
+    },
     pasteTitle: "Bedingungen einfügen",
-    pasteDescription:
-      "Füge deine vorhandenen Bedingungen ein. Zeilen, die mit einer Zahl beginnen, werden zu Klauselüberschriften.",
     pastePlaceholder:
       "1. Buchung und Bestätigung\nEine Buchung ist erst bestätigt, wenn…\n\n2. Rückzahlbare Kaution\nEine rückzahlbare Kaution von…",
     pasteButton: "Klauseln füllen",
     pasteOpen: "Stattdessen Bedingungen einfügen",
-    pasteWarning: "Das ersetzt die Klauseln unten.",
     clauses_one: "{{count}} Klausel",
     clauses_other: "{{count}} Klauseln",
     clauseHeading: "Überschrift von Klausel {{number}}",
@@ -66,6 +92,9 @@ export default {
       "Jeder gespeicherte Wortlaut. Kunden akzeptieren die Version, mit der ihr Deal begann.",
     version: "Version {{version}}",
     pdf: "PDF",
+    preview: "Vorschau",
+    previewTitle: "Version {{version}}, so wie Kunden sie sehen",
+    closePreview: "Vorschau schließen",
   },
   usedBy: {
     title: "Genutzt von",

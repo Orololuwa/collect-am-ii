@@ -6,6 +6,7 @@ import { Form, href, Link } from "react-router";
 
 import { SAVE_CUSTOMER_INTENT } from "../customers-constants";
 import { saveCustomerFormSchema } from "../customers-schemas";
+import { stickyActionBarClassName } from "~/components/sticky-action-bar";
 import { Button } from "~/components/ui/button";
 import { Card, CardContent, CardFooter } from "~/components/ui/card";
 import {
@@ -18,6 +19,7 @@ import {
 import { Input } from "~/components/ui/input";
 import { Spinner } from "~/components/ui/spinner";
 import { Textarea } from "~/components/ui/textarea";
+import { cn } from "~/lib/utils";
 
 export type CustomerFormDefaults = {
   name: string;
@@ -154,7 +156,12 @@ export function CustomerForm({
           </FieldSet>
         </Form>
       </CardContent>
-      <CardFooter className="flex flex-wrap justify-end gap-2">
+      <CardFooter
+        className={cn(
+          stickyActionBarClassName,
+          "mx-3 justify-end gap-2 sm:mx-6",
+        )}
+      >
         <Button asChild variant="outline">
           <Link
             to={href("/organizations/:organizationSlug/customers", {

@@ -26,14 +26,40 @@ export default {
       "70% to book; 30% due 24 hours before the performance.\n₦50,000 refundable security deposit, paid separately.",
     keyPointsHint:
       "A short summary shown before the clauses. Customers see it first.",
+    importTitle: "Bring in your terms",
+    importDescription:
+      "Upload the terms you already use (PDF or text file), or paste them. Numbered clauses, the key points and the title are filled in for you to check.",
+    uploadButton: "Upload a document",
+    uploading: "Reading…",
+    importWarning:
+      "This replaces the clauses below. Nothing is saved until you save. Word documents: save as PDF first.",
+    importErrors: {
+      unsupportedType: "Upload a PDF or a text file.",
+      tooLarge: "The file must be 10 MB or smaller.",
+      unreadable:
+        "That file couldn't be read. Try another copy, or paste the text.",
+      noText:
+        "There's no text in that PDF (it may be a scan). Paste the text instead.",
+      tooLong: "That document is too long for terms.",
+      noClauses:
+        "No clauses were found in that document. Paste the text instead.",
+    },
+    imported: {
+      fromFile_one: "Found {{count}} clause in {{file}}.",
+      fromFile_other: "Found {{count}} clauses in {{file}}.",
+      fromText_one: "Found {{count}} clause.",
+      fromText_other: "Found {{count}} clauses.",
+      keyPoints: "The key points were filled in too.",
+      leftOutIntro: "The introduction before the clauses was left out.",
+      leftOutAcceptance:
+        "The signature section at the end was left out: customers accept in the deal room.",
+      check: "Check each clause, then save.",
+    },
     pasteTitle: "Paste your terms",
-    pasteDescription:
-      "Paste the terms you already have. Lines starting with a number become clause headings.",
     pastePlaceholder:
       "1. Booking and confirmation\nA booking is confirmed only when…\n\n2. Refundable security deposit\nA refundable security deposit of…",
     pasteButton: "Fill the clauses",
     pasteOpen: "Paste terms instead",
-    pasteWarning: "This replaces the clauses below.",
     clauses_one: "{{count}} clause",
     clauses_other: "{{count}} clauses",
     clauseHeading: "Heading of clause {{number}}",
@@ -65,6 +91,9 @@ export default {
       "Each saved wording. Customers accept the version their deal started with.",
     version: "Version {{version}}",
     pdf: "PDF",
+    preview: "Preview",
+    previewTitle: "Version {{version}}, as customers see it",
+    closePreview: "Close preview",
   },
   usedBy: {
     title: "Used by",

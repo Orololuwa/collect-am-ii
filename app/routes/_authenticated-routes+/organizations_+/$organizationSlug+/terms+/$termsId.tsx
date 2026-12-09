@@ -1,4 +1,5 @@
-import { ArchiveIcon, FileDownIcon } from "lucide-react";
+import { ArchiveIcon, EyeIcon, FileDownIcon } from "lucide-react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { data, Form, href, Link, useNavigation } from "react-router";
 
@@ -76,6 +77,17 @@ export default function TermsRoute({
   const navigation = useNavigation();
   const { terms } = loaderData;
   const [latest] = terms.versions;
+  const [previewId, setPreviewId] = useState<string | null>(null);
+  const pdfUrl = (versionId: string) =>
+    href(
+      "/organizations/:organizationSlug/terms/:termsId/versions/:versionId/pdf",
+      {
+        organizationSlug: params.organizationSlug,
+        termsId: terms.id,
+        versionId,
+      },
+    );
+  const previewed = terms.versions.find((version) => version.id === previewId);
   const dateFormat = new Intl.DateTimeFormat(i18n.language, {
     dateStyle: "medium",
     timeStyle: "short",
@@ -97,6 +109,35 @@ export default function TermsRoute({
         <h1 className="font-semibold text-2xl tracking-tight">{terms.name}</h1>
       </header>
 
+      {previewed ? (
+        <section
+          aria-label={t("versions.previewTitle", {
+            version: previewed.version,
+          })}
+          className="flex flex-col gap-2"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-semibold">
+              {t("versions.previewTitle", { version: previewed.version })}
+            </h2>
+            <Button
+              onClick={() => setPreviewId(null)}
+              size="sm"
+              variant="ghost"
+            >
+              {t("versions.closePreview")}
+            </Button>
+          </div>
+          <iframe
+            className="h-[70vh] min-h-[480px] w-full rounded-lg border bg-white"
+            // No scripts; same-origin is safe without them.
+            sandbox="allow-same-origin"
+            src={`${pdfUrl(previewed.id)}?view=html`}
+            title={t("versions.previewTitle", { version: previewed.version })}
+          />
+        </section>
+      ) : null}
+
       <div className="grid gap-6 lg:grid-cols-[1fr_300px]">
         <div className="min-w-0">
           <TermsEditor
@@ -117,7 +158,7 @@ export default function TermsRoute({
           />
         </div>
 
-        <aside className="flex flex-col gap-6">
+        <aside className="flex flex-col gap-6 lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)] lg:self-start lg:overflow-y-auto">
           <Card>
             <CardHeader>
               <CardTitle>{t("versions.title")}</CardTitle>
@@ -141,23 +182,30 @@ export default function TermsRoute({
                           : ""}
                       </p>
                     </div>
-                    <Button asChild size="sm" variant="ghost">
-                      <a
-                        href={href(
-                          "/organizations/:organizationSlug/terms/:termsId/versions/:versionId/pdf",
-                          {
-                            organizationSlug: params.organizationSlug,
-                            termsId: terms.id,
-                            versionId: version.id,
-                          },
-                        )}
-                        rel="noreferrer"
-                        target="_blank"
+                    <div className="flex shrink-0 gap-1">
+                      <Button
+                        aria-pressed={previewId === version.id}
+                        onClick={() =>
+                          setPreviewId((current) =>
+                            current === version.id ? null : version.id,
+                          )
+                        }
+                        size="sm"
+                        type="button"
+                        variant={
+                          previewId === version.id ? "secondary" : "ghost"
+                        }
                       >
-                        <FileDownIcon aria-hidden="true" />
-                        {t("versions.pdf")}
-                      </a>
-                    </Button>
+                        <EyeIcon aria-hidden="true" />
+                        {t("versions.preview")}
+                      </Button>
+                      <Button asChild size="sm" variant="ghost">
+                        <a download href={pdfUrl(version.id)}>
+                          <FileDownIcon aria-hidden="true" />
+                          {t("versions.pdf")}
+                        </a>
+                      </Button>
+                    </div>
                   </li>
                 ))}
               </ol>

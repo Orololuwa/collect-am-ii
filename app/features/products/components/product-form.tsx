@@ -18,6 +18,7 @@ import {
   AvatarUploadInput,
   AvatarUploadPreviewImage,
 } from "~/components/avatar-upload";
+import { stickyActionBarClassName } from "~/components/sticky-action-bar";
 import { Avatar, AvatarFallback } from "~/components/ui/avatar";
 import { Button } from "~/components/ui/button";
 import { Card, CardContent, CardFooter } from "~/components/ui/card";
@@ -246,7 +247,12 @@ export function ProductForm({
           </FieldSet>
         </Form>
       </CardContent>
-      <CardFooter className="flex flex-wrap justify-end gap-2">
+      <CardFooter
+        className={cn(
+          stickyActionBarClassName,
+          "mx-3 justify-end gap-2 sm:mx-6",
+        )}
+      >
         <Button asChild variant="outline">
           <Link
             to={href("/organizations/:organizationSlug/products", {

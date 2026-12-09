@@ -22,6 +22,7 @@ import type { EditorStep } from "./workflow-step-meta";
 import type { WorkflowTemplateOption } from "./workflow-step-settings";
 import { WorkflowStepSettings } from "./workflow-step-settings";
 import { WorkflowStepsList } from "./workflow-steps-list";
+import { StickyActionBar } from "~/components/sticky-action-bar";
 import { Button } from "~/components/ui/button";
 import { Spinner } from "~/components/ui/spinner";
 import type { PaymentSettings } from "~/features/deals/payment-options";
@@ -389,6 +390,34 @@ export function WorkflowEditor({
           )}
         </aside>
       </div>
+      {/* The toolbar's Save scrolls away on phones; this one stays. */}
+      <StickyActionBar className="mx-4 mt-4 lg:hidden">
+        <Button
+          disabled={isSaving || issues.length > 0 || paymentIssues.length > 0}
+          name="intent"
+          type="submit"
+          value={SAVE_WORKFLOW_INTENT}
+        >
+          {isSaving ? <Spinner /> : null}
+          {t("editor.save")}
+        </Button>
+        <span
+          className={cn(
+            "text-sm",
+            issues.length > 0 || paymentIssues.length > 0
+              ? "text-destructive"
+              : "text-muted-foreground",
+          )}
+        >
+          {issues.length + paymentIssues.length > 0
+            ? t("editor.problems", {
+                count: issues.length + paymentIssues.length,
+              })
+            : isDirty
+              ? t("editor.unsaved")
+              : t("editor.ready")}
+        </span>
+      </StickyActionBar>
     </Form>
   );
 }

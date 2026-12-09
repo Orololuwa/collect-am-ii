@@ -39,7 +39,36 @@ const DEFAULT_STYLE: TermsStyle = {
   fontFamily: "Inter, system-ui, -apple-system, sans-serif",
 };
 
-const COLOR = /^#[0-9a-f]{3,8}$/i;
+const COLOR = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i;
+
+/** WCAG contrast of a hex colour against white. */
+function contrastOnWhite(hex: string) {
+  const full =
+    hex.length === 4
+      ? hex
+          .slice(1)
+          .split("")
+          .map((digit) => digit + digit)
+          .join("")
+      : hex.slice(1);
+  const [r, g, b] = [0, 2, 4].map((at) => {
+    const channel = Number.parseInt(full.slice(at, at + 2), 16) / 255;
+    return channel <= 0.039_28
+      ? channel / 12.92
+      : ((channel + 0.055) / 1.055) ** 2.4;
+  });
+  const luminance = 0.2126 * (r ?? 0) + 0.7152 * (g ?? 0) + 0.0722 * (b ?? 0);
+  return 1.05 / (luminance + 0.05);
+}
+
+/** The first template colour that reads well as text on white paper. */
+export function readableAccent(palette: string[], fallback: string) {
+  return (
+    palette.find(
+      (color) => COLOR.test(color) && contrastOnWhite(color) >= 4.5,
+    ) ?? fallback
+  );
+}
 const SAFE_FONT = /^[\w\s,'"-]+$/;
 
 /**
@@ -61,10 +90,12 @@ export async function termsStyleFor({
       templateId,
       type,
     });
-    const accent = template.colorPalette.find((color) => COLOR.test(color));
+    // Template palettes start with backgrounds as often as with text
+    // colours; the terms need one that reads on white.
+    const accent = readableAccent(template.colorPalette, DEFAULT_STYLE.accent);
     const fontFamily = template.globalStyles.fontFamily;
     return {
-      accent: accent ?? DEFAULT_STYLE.accent,
+      accent,
       fontFamily:
         fontFamily && SAFE_FONT.test(fontFamily)
           ? fontFamily
@@ -125,6 +156,8 @@ export function renderTermsHtml({
     @page { size: A4; margin: 18mm 16mm; }
     * { box-sizing: border-box; }
     body { margin: 0; color: #18181b; font-family: ${style.fontFamily}; font-size: 10.5pt; line-height: 1.55; }
+    /* On screen there's no @page margin, so give the preview the same one. */
+    @media screen { body { padding: 18mm 16mm; max-width: 210mm; margin: 0 auto; } }
     header { display: flex; align-items: center; gap: 12px; padding-bottom: 14px; border-bottom: 3px solid ${style.accent}; }
     .logo { height: 44px; width: auto; max-width: 160px; object-fit: contain; }
     .business { font-size: 13pt; font-weight: 600; }
