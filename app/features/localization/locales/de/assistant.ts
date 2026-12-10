@@ -61,6 +61,7 @@ export default {
     cancelled: "Abgebrochen. Es wurde nichts gesendet.",
     discount: "Rabatt",
     due: "Fällig am {{date}}",
+    event: "Termin {{date}}",
     errors: {
       cancelled: "Dieser Entwurf wurde abgebrochen.",
       changed:
@@ -263,6 +264,11 @@ export default {
     openDeal: "Deal öffnen",
   },
   tools: {
+    draft_from_booking: "Entwurf aus der Buchung",
+    get_booking_request: "Buchung wird gelesen",
+    list_booking_requests: "Buchungen werden geprüft",
+    list_terms: "AGB werden geprüft",
+    create_terms: "AGB werden gespeichert",
     create_template: "Vorlage wird angelegt",
     create_workflow: "Workflow wird vorbereitet",
     list_documents: "Dokumente werden geprüft",

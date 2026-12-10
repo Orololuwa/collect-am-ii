@@ -206,6 +206,8 @@ describe("terms routes", () => {
           templateId: null,
           termsId: terms.id,
           validityDays: 7,
+          dueBeforeEventHours: null,
+          collectsCaution: false,
         },
       ],
     });

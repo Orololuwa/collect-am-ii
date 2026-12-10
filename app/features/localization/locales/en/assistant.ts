@@ -61,6 +61,7 @@ export default {
     cancelled: "Cancelled. Nothing was sent.",
     discount: "Discount",
     due: "Due {{date}}",
+    event: "Event {{date}}",
     errors: {
       cancelled: "This draft was cancelled.",
       changed:
@@ -253,6 +254,11 @@ export default {
     openDeal: "Open deal",
   },
   tools: {
+    draft_from_booking: "Drafting from the booking",
+    get_booking_request: "Reading the booking",
+    list_booking_requests: "Checking bookings",
+    list_terms: "Checking your terms",
+    create_terms: "Saving your terms",
     create_template: "Adding a template",
     create_workflow: "Preparing the workflow",
     list_documents: "Checking your documents",

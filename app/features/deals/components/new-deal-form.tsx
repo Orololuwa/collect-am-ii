@@ -185,6 +185,22 @@ export function NewDealForm({
               />
             </Field>
 
+            <Field data-invalid={fields.eventAt.ariaInvalid}>
+              <FieldLabel htmlFor={fields.eventAt.id}>
+                {t("eventAtLabel")}
+              </FieldLabel>
+              <Input
+                {...fields.eventAt.inputProps}
+                className="sm:max-w-xs"
+                type="datetime-local"
+              />
+              <FieldDescription>{t("eventAtHint")}</FieldDescription>
+              <FieldError
+                errors={fields.eventAt.errors}
+                id={fields.eventAt.errorId}
+              />
+            </Field>
+
             {refundsCaution ? (
               <Field className="rounded-lg border bg-muted/30 p-4">
                 <FieldLabel htmlFor={fields.cautionSettleAfter.id}>

@@ -75,6 +75,8 @@ const step = (overrides: Partial<WorkflowStepInput>): WorkflowStepInput => ({
   templateId: null,
   termsId: null,
   validityDays: null,
+  dueBeforeEventHours: null,
+  collectsCaution: false,
   ...overrides,
 });
 

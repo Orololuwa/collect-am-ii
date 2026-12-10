@@ -65,7 +65,11 @@ export default {
   },
   new: {
     settleAfterHint:
-      'Das Veranstaltungs- oder Check-out-Datum. Nutze unten "Kaution hinzufügen", damit die Kaution erfasst wird; CollectAm erinnert dich nach diesem Datum an die Abrechnung.',
+      'Das Veranstaltungs- oder Check-out-Datum. Nutze unten "Kaution hinzufügen", damit die Kaution erfasst wird; CollectAm erinnert dich nach diesem Datum an die Abrechnung. Leer lassen, um das Datum des Termins zu nutzen.',
+    eventAtLabel: "Datum und Uhrzeit des Termins (optional)",
+    eventAtHint:
+      "Für Buchungen und Veranstaltungen. Rechnungen, die vor dem Termin fällig sind, nutzen es, und die Kaution kann danach abgerechnet werden.",
+    eventAtInvalid: "Wähle Datum und Uhrzeit.",
     settleAfterLabel: "Kaution abrechnen nach",
     cautionAmountInvalid: "Gib die Kaution als Betrag ein, z. B. 50000.",
     title: "Neuer Deal",
@@ -189,6 +193,7 @@ export default {
     },
     customer: "Kunde",
     workflow: "Workflow",
+    eventOn: "Termin: {{date}}",
     startedBy: "Gestartet am {{date}} von {{name}}",
     closeDeal: "Deal schließen",
     markLost: "Als verloren markieren",

@@ -16,6 +16,8 @@ export type WorkflowDocumentType = (typeof WORKFLOW_DOCUMENT_TYPES)[number];
 
 export const MAX_WORKFLOW_STEPS = 15;
 export const MAX_STEP_NAME_LENGTH = 80;
+/** A month: invoices can't fall due further ahead of the event than this. */
+export const MAX_DUE_BEFORE_EVENT_HOURS = 720;
 
 export type WorkflowStepInput = {
   kind: WorkflowStepKind;
@@ -34,6 +36,10 @@ export type WorkflowStepInput = {
   depositPercentBps: number | null;
   validityDays: number | null;
   paymentTermsDays: number | null;
+  /** Invoices: due this many hours before the deal's event, when it has one. */
+  dueBeforeEventHours: number | null;
+  /** Deposit invoices: add the caution in full, outside the percentage. */
+  collectsCaution: boolean;
   /** Terms the customer accepts with the document (acceptance steps only). */
   termsId: string | null;
 };
@@ -50,7 +56,8 @@ export type WorkflowStepIssueCode =
   | "paymentNeedsDocument"
   | "receiptMustFollowPayment"
   | "cautionIsALineItem"
-  | "cautionOnlyOnce";
+  | "cautionOnlyOnce"
+  | "dueBeforeEventOutOfRange";
 
 export type WorkflowStepIssue = {
   /** The step the issue is about, or null for the workflow as a whole. */
@@ -96,6 +103,14 @@ export function validateWorkflowSteps(
       issues.push({ code: "nameRequired", stepIndex });
     } else if (name.length > MAX_STEP_NAME_LENGTH) {
       issues.push({ code: "nameTooLong", stepIndex });
+    }
+
+    if (
+      step.dueBeforeEventHours !== null &&
+      (step.dueBeforeEventHours < 1 ||
+        step.dueBeforeEventHours > MAX_DUE_BEFORE_EVENT_HOURS)
+    ) {
+      issues.push({ code: "dueBeforeEventOutOfRange", stepIndex });
     }
 
     switch (step.kind) {
@@ -182,6 +197,12 @@ export function normalizeWorkflowStep(
       isDocument && step.documentType === "invoice"
         ? step.paymentTermsDays
         : null,
+    dueBeforeEventHours:
+      isDocument && step.documentType === "invoice"
+        ? (step.dueBeforeEventHours ?? null)
+        : null,
+    collectsCaution:
+      isDocument && step.carryForward === "deposit" && step.collectsCaution,
     requiresAcceptance: isDocument && step.requiresAcceptance,
     negotiable: isDocument && step.requiresAcceptance && step.negotiable,
     requestsPurchaseOrder:

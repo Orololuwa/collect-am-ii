@@ -22,6 +22,8 @@ import {
   renderDocumentHtml,
   resolveDocumentTemplate,
 } from "~/features/deals/document-mapping.server";
+import { eventDateTime } from "~/features/deals/event-time";
+import { defaultCurrency } from "~/features/products/default-currency.server";
 import {
   majorToMinorUnits,
   minorUnitsToMajorString,
@@ -46,6 +48,12 @@ const DATED_TYPES: ReadonlySet<DealDocumentType> = new Set([
 ]);
 
 export const draftItemInputSchema = z.object({
+  caution: z
+    .boolean()
+    .optional()
+    .describe(
+      "Marks the refundable caution (security deposit) line, settled after the event with any deductions. At most one per draft.",
+    ),
   description: z
     .string()
     .trim()
@@ -113,6 +121,18 @@ export const draftInputSchema = z.object({
     .describe(
       "YYYY-MM-DD. Invoices: when payment is due. Quotes and estimates: valid until. Defaults to the workflow step's terms.",
     ),
+  eventDate: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .optional()
+    .describe(
+      "YYYY-MM-DD. The day of the event the deal is for, when there is one. Invoices due before the event are timed from it, and a caution is settled after it. Leave out for a booking: its date is used.",
+    ),
+  eventTime: z
+    .string()
+    .regex(/^\d{1,2}:\d{2}$/)
+    .optional()
+    .describe("HH:MM, 24-hour. When the event starts; needs eventDate."),
   items: z.array(draftItemInputSchema).min(1).max(MAX_DEAL_ITEMS),
   templateId: z
     .string()
@@ -156,6 +176,8 @@ export type SendDocumentDeal = {
   templateId: string | null;
   /** YYYY-MM-DD, only when one was asked for. */
   dueDate: string | null;
+  /** When the event happens (ISO), from the input or the booking. */
+  eventAt?: string | null;
 };
 
 /**
@@ -220,16 +242,6 @@ async function loadCustomer(organizationId: string, customerId: string) {
   return customer;
 }
 
-async function defaultCurrency(organizationId: string) {
-  const counts = await prisma.product.groupBy({
-    _count: { _all: true },
-    by: ["currency"],
-    where: { archivedAt: null, organizationId },
-  });
-  const [mostUsed] = counts.sort((a, b) => b._count._all - a._count._all);
-  return mostUsed?.currency ?? "NGN";
-}
-
 async function resolveItems(
   organizationId: string,
   inputs: DraftInput["items"],
@@ -280,6 +292,7 @@ async function resolveItems(
       );
     }
     return {
+      ...(input.caution ? { caution: true } : {}),
       description: input.description ?? product?.description ?? "",
       discountBps: Math.round((input.discountPercent ?? 0) * 100),
       name,
@@ -370,6 +383,36 @@ function describeTemplateChoice({
  * Turns the assistant's request into the exact deal to start, checking it the
  * way the deal form would and pricing the lines. Nothing is saved here.
  */
+/**
+ * When the deal's event happens: the date and time the assistant was given,
+ * else the booking's, read in the business's time zone. Null when there's
+ * no event, or the booking's date isn't one we can read.
+ */
+async function resolveEventAt(input: DraftInput, organizationId: string) {
+  if (input.eventDate) {
+    const at = eventDateTime(input.eventDate, input.eventTime ?? "");
+    if (!at) {
+      throw new AssistantToolError(
+        "eventDateInvalid",
+        `${input.eventDate} ${input.eventTime ?? ""} isn't a date and time. Use YYYY-MM-DD and HH:MM.`,
+      );
+    }
+    return at;
+  }
+  if (input.eventTime) {
+    throw new AssistantToolError(
+      "eventDateMissing",
+      "An event time needs an eventDate too.",
+    );
+  }
+  if (!input.bookingId) return null;
+  const booking = await prisma.bookingRequest.findFirst({
+    select: { eventDate: true, eventTime: true },
+    where: { id: input.bookingId, organizationId },
+  });
+  return booking ? eventDateTime(booking.eventDate, booking.eventTime) : null;
+}
+
 export async function resolveSendDocumentPayload(
   input: DraftInput,
   organizationId: string,
@@ -411,11 +454,13 @@ export async function resolveSendDocumentPayload(
     input.items,
     input.currency,
   );
+  const eventAt = await resolveEventAt(input, organizationId);
   return {
     deal: {
       currency,
       customerId: customer.id,
       dueDate: input.dueDate ?? null,
+      eventAt: eventAt?.toISOString() ?? null,
       items,
       templateId,
       title: input.title ?? `${label} for ${customer.name}`.slice(0, 120),
@@ -445,9 +490,10 @@ export async function describeSendDocumentDeal(
     type,
   });
   const issuedAt = new Date();
+  const eventAt = deal.eventAt ? new Date(deal.eventAt) : null;
   const dueAt = deal.dueDate
     ? dateOnlyToDate(deal.dueDate)
-    : dueDateFor(firstStep, issuedAt);
+    : dueDateFor(firstStep, issuedAt, eventAt);
   const { currency, items } = deal;
   const totals = calculateDealTotals(items);
 
@@ -465,6 +511,7 @@ export async function describeSendDocumentDeal(
       },
       document: { label, type },
       dueDate: dueAt ? dueAt.toISOString().slice(0, 10) : null,
+      eventAt: deal.eventAt ?? null,
       lines: items.map((item) => ({
         name: item.name,
         productId: item.productId,

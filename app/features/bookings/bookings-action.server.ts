@@ -4,6 +4,7 @@ import type { RouterContextProvider } from "react-router";
 import { data, href } from "react-router";
 
 import { BOOKING_FIELDS, parseQuestions } from "./booking-fields";
+import { readQuoteMapInput } from "./booking-quote.server";
 import {
   retrieveActiveMembers,
   retrieveBookingSource,
@@ -124,6 +125,24 @@ export async function saveBookingFormAction(
     );
   }
 
+  const quote = result.data.quoteMap
+    ? await readQuoteMapInput({
+        json: result.data.quoteMap,
+        organizationId: organization.id,
+        questions: parseQuestions(source.questions),
+      })
+    : null;
+  if (quote && "issue" in quote) {
+    return badRequest(
+      {
+        result: report(result.submission, {
+          error: { formErrors: [`bookings:forms.quoteMap.${quote.issue}`] },
+        }),
+      },
+      { headers },
+    );
+  }
+
   const fieldMap = Object.fromEntries(
     BOOKING_FIELDS.flatMap((field) => {
       const itemId = result.data.fieldMap[field];
@@ -138,6 +157,7 @@ export async function saveBookingFormAction(
         ...(itemIds.size > 0 ? { fieldMap } : {}),
         name,
         notifyEmails,
+        ...(quote ? { quoteMap: quote.map } : {}),
         pausedAt: paused ? (source.pausedAt ?? new Date()) : null,
         workflowId: workflowId || null,
       },

@@ -249,6 +249,7 @@ export function toDealRoomView({ deal, products }: DealRoomData) {
       };
     }),
     cautionSettleAfter: deal.cautionSettleAfter,
+    eventAt: deal.eventAt,
     title: deal.title,
   };
 }

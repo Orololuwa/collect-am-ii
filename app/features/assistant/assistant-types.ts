@@ -2,6 +2,13 @@
  * Shapes shared by the assistant's server code and the chat in the browser.
  */
 
+/** Tools whose result is a draft, shown as a draft card. */
+export const DRAFT_TOOL_NAMES: ReadonlySet<string> = new Set([
+  "draft_document",
+  "draft_from_booking",
+  "revise_draft",
+]);
+
 /** What a draft card shows about the document. Money is in major units. */
 export type DraftSummary = {
   title: string;
@@ -10,6 +17,8 @@ export type DraftSummary = {
   document: { type: string; label: string };
   /** YYYY-MM-DD: due (invoices) or valid until (quotes, estimates). */
   dueDate: string | null;
+  /** ISO: when the deal's event happens, if it has one. */
+  eventAt?: string | null;
   lines: {
     name: string;
     productId: string | null;

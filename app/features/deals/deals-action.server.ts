@@ -62,6 +62,7 @@ import {
   startDealFormSchema,
   uploadCautionEvidenceFormSchema,
 } from "./deals-schemas";
+import { eventDateTime } from "./event-time";
 import { getInstance } from "~/features/localization/i18next-middleware.server";
 import { organizationMembershipContext } from "~/features/organizations/organizations-middleware.server";
 import { combineHeaders } from "~/utils/combine-headers.server";
@@ -147,6 +148,9 @@ export async function startDealAction({
       customerId: result.data.customerId,
       cautionSettleAfter: result.data.cautionSettleAfter
         ? new Date(`${result.data.cautionSettleAfter}T12:00:00Z`)
+        : null,
+      eventAt: result.data.eventAt
+        ? eventDateTime(...(result.data.eventAt.split("T") as [string, string]))
         : null,
       items: await keepOwnProductIds(organization.id, result.data.items),
       organizationId: organization.id,

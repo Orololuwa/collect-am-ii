@@ -21,6 +21,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "~/components/ui/select";
+import { formatEventAt } from "~/features/deals/event-time";
 import { cn } from "~/lib/utils";
 
 type ConfirmData =
@@ -76,7 +77,7 @@ export function DraftCard({
   organizationSlug: string;
   onCardChange: (card: DraftCardData) => void;
 }) {
-  const { t } = useTranslation("assistant", { keyPrefix: "card" });
+  const { t, i18n } = useTranslation("assistant", { keyPrefix: "card" });
   const money = useMoney(card.summary.currency);
   const formatDate = useDateOnly();
   const [showPreview, setShowPreview] = useState(false);
@@ -226,6 +227,13 @@ export function DraftCard({
           {dueLabel && (
             <p className="text-muted-foreground text-xs">{dueLabel}</p>
           )}
+          {summary.eventAt ? (
+            <p className="text-muted-foreground text-xs">
+              {t("event", {
+                date: formatEventAt(summary.eventAt, i18n.language),
+              })}
+            </p>
+          ) : null}
         </dl>
 
         <div className="flex flex-col gap-1.5">

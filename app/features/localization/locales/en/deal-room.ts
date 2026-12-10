@@ -1,5 +1,6 @@
 export default {
   pageTitle: "{{title}} · {{organization}}",
+  eventOn: "Event: {{date}}",
   preparedFor: "Prepared for {{name}}",
   current: {
     awaitingTitle: "Please review your {{type}}",

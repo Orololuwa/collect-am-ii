@@ -172,6 +172,7 @@ export async function loader({ params, context }: Route.LoaderArgs) {
         }
       : null,
     cautionSettleAfter: deal.cautionSettleAfter,
+    eventAt: deal.eventAt,
     cautionSuggestionMinor: findCautionLinesMinor(
       deal.steps.flatMap((step) => {
         const document = step.document;

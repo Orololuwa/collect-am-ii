@@ -80,12 +80,24 @@ export function stepSummary(
   }
   if (step.carryForward === "deposit" && step.depositPercentBps !== null) {
     parts.push(
-      t("editor.summary.deposit", { percent: step.depositPercentBps / 100 }),
+      t(
+        step.collectsCaution
+          ? "editor.summary.depositWithCaution"
+          : "editor.summary.deposit",
+        { percent: step.depositPercentBps / 100 },
+      ),
     );
   } else if (step.carryForward === "balance") {
     parts.push(t("editor.summary.balance"));
   }
-  if (step.documentType === "invoice" && step.paymentTermsDays !== null) {
+  if (step.documentType === "invoice" && step.dueBeforeEventHours !== null) {
+    parts.push(
+      t("editor.summary.beforeEvent", { count: step.dueBeforeEventHours }),
+    );
+  } else if (
+    step.documentType === "invoice" &&
+    step.paymentTermsDays !== null
+  ) {
     parts.push(t("editor.summary.terms", { count: step.paymentTermsDays }));
   }
   if (

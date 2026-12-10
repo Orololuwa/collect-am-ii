@@ -65,7 +65,11 @@ export default {
   },
   new: {
     settleAfterHint:
-      'The event or check-out date. Use "Add caution fee" below so the caution is tracked; CollectAm reminds you to settle it after this date.',
+      'The event or check-out date. Use "Add caution fee" below so the caution is tracked; CollectAm reminds you to settle it after this date. Leave it empty to use the event date.',
+    eventAtLabel: "Event date and time (optional)",
+    eventAtHint:
+      "For bookings and events. Invoices set to fall due before the event use it, and the caution can be settled after it.",
+    eventAtInvalid: "Pick a date and time.",
     settleAfterLabel: "Settle the caution after",
     cautionAmountInvalid: "Enter the caution as an amount, like 50000.",
     title: "New deal",
@@ -187,6 +191,7 @@ export default {
     },
     customer: "Customer",
     workflow: "Workflow",
+    eventOn: "Event: {{date}}",
     startedBy: "Started {{date}} by {{name}}",
     closeDeal: "Close deal",
     markLost: "Mark as lost",

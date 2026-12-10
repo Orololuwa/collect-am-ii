@@ -243,6 +243,7 @@ async function executeSendDocument(
       send: true,
       templateId: deal.templateId,
     },
+    eventAt: deal.eventAt ? new Date(deal.eventAt) : null,
     items: deal.items,
     organizationId,
     title: deal.title,

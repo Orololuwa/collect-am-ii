@@ -105,6 +105,14 @@ export const startDealFormSchema = z.object({
     .regex(/^(\d{4}-\d{2}-\d{2})?$/)
     .optional()
     .default(""),
+  /** A datetime-local value, "2027-01-16T19:30", in the business's zone. */
+  eventAt: z
+    .string()
+    .regex(/^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2})?$/, {
+      message: "deals:new.eventAtInvalid",
+    })
+    .optional()
+    .default(""),
   title: z
     .string({ message: "deals:new.titleRequired" })
     .trim()

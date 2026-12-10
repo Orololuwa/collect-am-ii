@@ -33,6 +33,8 @@ export const workflowStepSchema = z.object({
   requestsPurchaseOrder: z.boolean().optional().default(false),
   templateId: z.string().min(1).nullable(),
   termsId: z.string().min(1).nullable().optional().default(null),
+  dueBeforeEventHours: z.number().int().nullable().optional().default(null),
+  collectsCaution: z.boolean().optional().default(false),
   validityDays: optionalDays,
 });
 
