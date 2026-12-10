@@ -1,4 +1,5 @@
 import {
+  CalendarIcon,
   CheckCircle2Icon,
   CheckIcon,
   ClockIcon,
@@ -35,6 +36,7 @@ import {
   PURCHASE_ORDER_FILE_TYPES,
   REPORT_PAYMENT_INTENT,
 } from "../deals-constants";
+import { formatEventAt } from "../event-time";
 import { DealStatusBadge, DocumentStatusBadge } from "./deal-badges";
 import { StepsProgress } from "./deal-detail";
 import { CautionRefundRoom } from "./deal-room-caution";
@@ -1626,7 +1628,7 @@ export function DealRoom({
   token: string;
   appName: string;
 }) {
-  const { t } = useTranslation("dealRoom");
+  const { t, i18n } = useTranslation("dealRoom");
   const typeName = useTypeName();
   const [previewId, setPreviewId] = useState<string | null>(null);
   usePolling();
@@ -1676,6 +1678,14 @@ export function DealRoom({
                 : room.customer.name,
             })}
           </p>
+          {room.eventAt ? (
+            <p className="flex items-center gap-1.5 font-medium text-sm">
+              <CalendarIcon aria-hidden="true" className="size-4" />
+              {t("eventOn", {
+                date: formatEventAt(room.eventAt, i18n.language),
+              })}
+            </p>
+          ) : null}
         </div>
 
         <StepsProgress steps={room.steps} />

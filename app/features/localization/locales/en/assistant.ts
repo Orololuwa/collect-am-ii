@@ -61,6 +61,7 @@ export default {
     cancelled: "Cancelled. Nothing was sent.",
     discount: "Discount",
     due: "Due {{date}}",
+    event: "Event {{date}}",
     errors: {
       cancelled: "This draft was cancelled.",
       changed:

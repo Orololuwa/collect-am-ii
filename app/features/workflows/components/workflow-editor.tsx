@@ -163,6 +163,8 @@ export function WorkflowEditor({
       templateId: null,
       termsId: null,
       validityDays: null,
+      dueBeforeEventHours: null,
+      collectsCaution: false,
     };
     setSteps((current) => [
       ...current.slice(0, index),

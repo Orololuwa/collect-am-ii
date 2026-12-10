@@ -66,9 +66,12 @@ function useSampleHighlights() {
     );
     if (deposit?.depositPercentBps) {
       highlights.push(
-        t("gallery.highlights.deposit", {
-          percent: deposit.depositPercentBps / 100,
-        }),
+        t(
+          deposit.collectsCaution
+            ? "gallery.highlights.depositWithCaution"
+            : "gallery.highlights.deposit",
+          { percent: deposit.depositPercentBps / 100 },
+        ),
       );
     }
     if (first?.validityDays && first.documentType) {
@@ -79,13 +82,24 @@ function useSampleHighlights() {
         }),
       );
     }
-    if (steps.some((step) => step.kind === "caution")) {
+    if (
+      !deposit?.collectsCaution &&
+      steps.some(
+        (step) => step.kind === "caution" || step.kind === "cautionRefund",
+      )
+    ) {
       highlights.push(t("gallery.highlights.caution"));
     }
     if (steps.some((step) => step.requestsPurchaseOrder)) {
       highlights.push(t("gallery.highlights.purchaseOrder"));
     }
-    if (invoice?.paymentTermsDays) {
+    if (invoice?.dueBeforeEventHours) {
+      highlights.push(
+        t("gallery.highlights.dueBeforeEvent", {
+          count: invoice.dueBeforeEventHours,
+        }),
+      );
+    } else if (invoice?.paymentTermsDays) {
       highlights.push(
         t("gallery.highlights.terms", { count: invoice.paymentTermsDays }),
       );

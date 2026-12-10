@@ -648,6 +648,11 @@ model WorkflowStep {
   validityDays          Int?
   /// Invoices: days until payment is due.
   paymentTermsDays      Int?
+  /// Invoices: due this many hours before the deal's event instead, when the
+  /// deal has an event date.
+  dueBeforeEventHours   Int?
+  /// Deposit invoices: add the caution in full, outside the percentage.
+  collectsCaution       Boolean          @default(false)
   /// Terms and conditions the customer accepts with the document (steps that
   /// require acceptance). Deals use the latest version when they start.
   termsId               String?
@@ -729,6 +734,9 @@ model Deal {
   cautionAmountMinor      Int?
   /// When the caution can be settled: the event, or the check-out date.
   cautionSettleAfter      DateTime?
+  /// When the event, performance or job happens, e.g. from a booking. Some
+  /// invoices fall due a set time before it.
+  eventAt                 DateTime?
   /// Copied from the workflow when the deal started.
   paymentOptions          PaymentOption[] @default([bankTransfer, paystack, stripe])
   bankName                String          @default("")
@@ -767,6 +775,8 @@ model DealStep {
   depositPercentBps     Int?
   validityDays          Int?
   paymentTermsDays      Int?
+  dueBeforeEventHours   Int?
+  collectsCaution       Boolean                @default(false)
   status                DealStepStatus         @default(pending)
   startedAt             DateTime?
   completedAt           DateTime?

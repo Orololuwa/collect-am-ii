@@ -98,6 +98,8 @@ export async function loader({ params, context, request }: Route.LoaderArgs) {
             templateId: step.templateId,
             termsId: step.termsId,
             validityDays: step.validityDays,
+            dueBeforeEventHours: step.dueBeforeEventHours,
+            collectsCaution: step.collectsCaution,
           }),
         ),
         updatedAt: workflow.updatedAt,

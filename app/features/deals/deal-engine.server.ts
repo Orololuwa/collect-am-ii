@@ -7,6 +7,7 @@ import { formatDocumentNumber, paymentMethodName } from "./deal-documents";
 import type { DealLineItem } from "./deal-items";
 import {
   calculateDealTotals,
+  cautionLinesMinor,
   parseDealItems,
   percentOfMinor,
 } from "./deal-items";
@@ -240,37 +241,55 @@ function buildStepItems(
     return itemsOf(base);
   }
 
-  const baseTotal = totalOf(base);
-  const amountMinor =
-    step.carryForward === "deposit"
-      ? percentOfMinor(baseTotal, step.depositPercentBps ?? 0)
-      : Math.max(
-          0,
-          baseTotal -
-            deal.steps
-              .filter(
-                (candidate) =>
-                  candidate.kind === "payment" &&
-                  candidate.position > (baseStep?.position ?? -1),
-              )
-              .reduce(
-                (sum, candidate) => sum + (candidate.amountPaidMinor ?? 0),
-                0,
-              ),
-        );
+  // A caution on the base document is held for the customer, not sold, so
+  // it stays out of deposit percentages and is billed in full on its own.
+  const baseItems = itemsOf(base);
+  const cautionLines = baseItems.filter((item) => item.caution);
+  const cautionMinor = cautionLinesMinor(baseItems);
+  const saleTotal = totalOf(base) - cautionMinor;
+  const basePosition = baseStep?.position ?? -1;
+  const cautionBilledBefore = deal.steps.some(
+    (candidate) =>
+      candidate.kind === "document" &&
+      candidate.position > basePosition &&
+      candidate.position < step.position &&
+      itemsOf(candidate.document).some((item) => item.caution),
+  );
   const percent = (step.depositPercentBps ?? 0) / 100;
+  const line = (name: string, unitPriceMinor: number): DealLineItem => ({
+    description: referenceOf(base),
+    discountBps: 0,
+    name,
+    productId: null,
+    quantity: 1,
+    taxRateBps: 0,
+    unit: "item",
+    unitPriceMinor,
+  });
+
+  if (step.carryForward === "deposit") {
+    return [
+      line(
+        `Deposit (${percent}%)`,
+        percentOfMinor(saleTotal, step.depositPercentBps ?? 0),
+      ),
+      ...(step.collectsCaution && !cautionBilledBefore ? cautionLines : []),
+    ];
+  }
+
+  // The balance: what's left of the sale after payments since the base,
+  // not counting a caution those payments covered. A caution nobody has
+  // billed yet goes on as its own line.
+  const paidSinceBase = deal.steps
+    .filter(
+      (candidate) =>
+        candidate.kind === "payment" && candidate.position > basePosition,
+    )
+    .reduce((sum, candidate) => sum + (candidate.amountPaidMinor ?? 0), 0);
+  const salePaid = paidSinceBase - (cautionBilledBefore ? cautionMinor : 0);
   return [
-    {
-      description: referenceOf(base),
-      discountBps: 0,
-      name:
-        step.carryForward === "deposit" ? `Deposit (${percent}%)` : "Balance",
-      productId: null,
-      quantity: 1,
-      taxRateBps: 0,
-      unit: "item",
-      unitPriceMinor: amountMinor,
-    },
+    line("Balance", Math.max(0, saleTotal - salePaid)),
+    ...(cautionBilledBefore ? [] : cautionLines),
   ];
 }
 
@@ -307,11 +326,23 @@ function addDays(date: Date, days: number) {
  * invoices by their payment terms.
  */
 export function dueDateFor(
-  step: Pick<DealStep, "validityDays" | "paymentTermsDays">,
+  step: Pick<
+    DealStep,
+    "validityDays" | "paymentTermsDays" | "dueBeforeEventHours"
+  >,
   issuedAt: Date,
+  /** The deal's event; invoices can fall due a set time before it. */
+  eventAt?: Date | null,
 ) {
   if (step.validityDays !== null) {
     return addDays(issuedAt, step.validityDays);
+  }
+  if (step.dueBeforeEventHours != null && eventAt) {
+    const due = new Date(
+      eventAt.getTime() - step.dueBeforeEventHours * 60 * 60 * 1000,
+    );
+    // An event that's close already: due as soon as it's sent.
+    return due > issuedAt ? due : issuedAt;
   }
   if (step.paymentTermsDays !== null) {
     return addDays(issuedAt, step.paymentTermsDays);
@@ -380,7 +411,7 @@ async function sendDocumentInTransaction(
     document.number ??
     (await allocateDocumentNumber(tx, fresh.organizationId, type));
   const issuedAt = document.issuedAt ?? new Date();
-  const dueAt = document.dueAt ?? dueDateFor(step, issuedAt);
+  const dueAt = document.dueAt ?? dueDateFor(step, issuedAt, fresh.eventAt);
   const paymentStep = fresh.steps.find(
     (candidate) => candidate.position === step.position - 1,
   );
@@ -553,6 +584,7 @@ export async function startDeal({
   currency,
   items,
   cautionSettleAfter,
+  eventAt,
   firstDocument,
   actor,
 }: {
@@ -564,6 +596,8 @@ export async function startDeal({
   items: DealLineItem[];
   /** For workflows that refund a caution: when it can be settled. */
   cautionSettleAfter?: Date | null;
+  /** When the event happens; also when a caution can be settled by default. */
+  eventAt?: Date | null;
   /** Choices for the first step's document, made before the deal exists. */
   firstDocument?: {
     /** Overrides the workflow step's template for this deal. */
@@ -617,8 +651,9 @@ export async function startDeal({
     const deal = await tx.deal.create({
       data: {
         cautionSettleAfter: refundsCaution
-          ? (cautionSettleAfter ?? null)
+          ? (cautionSettleAfter ?? eventAt ?? null)
           : null,
+        eventAt: eventAt ?? null,
         // How the customer pays is fixed when the deal starts.
         bankAccountName: workflow.bankAccountName,
         bankAccountNumber: workflow.bankAccountNumber,
@@ -649,6 +684,8 @@ export async function startDeal({
               ? (latestTerms.get(step.termsId) ?? null)
               : null,
             validityDays: step.validityDays,
+            dueBeforeEventHours: step.dueBeforeEventHours,
+            collectsCaution: step.collectsCaution,
           })),
         },
         title,

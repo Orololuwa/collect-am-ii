@@ -70,6 +70,9 @@ export default {
     stepOf: "Step {{number}} of {{total}}",
     stepSettings: "Step settings",
     summary: {
+      beforeEvent_one: "Due {{count}} hour before the event",
+      beforeEvent_other: "Due {{count}} hours before the event",
+      depositWithCaution: "{{percent}}% deposit + caution",
       caution: "Refundable, paid from the share link",
       cautionRefund: "Deductions, then refund to their account",
       balance: "The balance",
@@ -112,6 +115,14 @@ export default {
     nameTooLong: "Keep the name under 120 characters.",
     paymentDescription:
       "The customer pays the latest document from the deal page, by card or bank transfer.",
+    dueWhen: "When it's due",
+    dueAfterSending: "After it's sent",
+    dueBeforeEvent: "Before the event",
+    dueBeforeEventHours: "Hours before the event",
+    paymentTermsDaysFallback: "Without an event date, due in (days)",
+    collectsCaution: "Collect the caution with this invoice",
+    collectsCautionHint:
+      "The {{percent}}% is worked out without the caution, then the caution is added in full. Otherwise it goes on the balance.",
     paymentTermsDays: "Payment due in (days)",
     receiptDescription:
       "A receipt for the payment above, emailed to the customer.",
@@ -154,6 +165,9 @@ export default {
     highlights: {
       caution: "Refundable caution",
       deposit: "{{percent}}% upfront",
+      depositWithCaution: "{{percent}}% + caution upfront",
+      dueBeforeEvent_one: "Balance due {{count}} hour before the event",
+      dueBeforeEvent_other: "Balance due {{count}} hours before the event",
       paidUpfront: "Paid before delivery",
       purchaseOrder: "Asks for their PO",
       terms_one: "Invoice due in {{count}} day",
@@ -182,6 +196,8 @@ export default {
     paymentNeedsDocument:
       "A payment needs a priced document before it (since the last payment).",
     receiptMustFollowPayment: "A receipt must come right after a payment.",
+    dueBeforeEventOutOfRange:
+      "Due before the event must be between 1 and 720 hours.",
     termsNotFound: "Those terms are gone. Choose others or none.",
     templateNotFound: "That template isn't available any more. Pick another.",
     tooFewSteps: "Add at least one step.",
@@ -248,6 +264,16 @@ export default {
       description:
         "Invoice straight away, get paid, send the receipt. For one-off sales and services that don't need a quote first.",
       name: "Simple invoice",
+    },
+    surpriseBooking: {
+      description:
+        "For surprises, mascots and party entertainers: a quote the customer accepts with your terms, 70% plus the refundable caution to book, the balance due 24 hours before the event, then the caution settled after it.",
+      name: "Surprise booking",
+    },
+    surpriseBookingWithoutQuote: {
+      description:
+        "The same as Surprise booking for fixed-price packages: the customer accepts a booking confirmation and your terms instead of a quote.",
+      name: "Surprise booking, fixed packages",
     },
     eventCentreBooking: {
       description:

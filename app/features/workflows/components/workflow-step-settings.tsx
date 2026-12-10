@@ -57,14 +57,16 @@ function Segmented<T extends string>({
   value,
   options,
   onChange,
+  className,
 }: {
   label: string;
   value: T;
   options: ReadonlyArray<{ value: T; label: string }>;
   onChange: (value: T) => void;
+  className?: string;
 }) {
   return (
-    <fieldset className="flex flex-col gap-1.5">
+    <fieldset className={cn("flex flex-col gap-1.5", className)}>
       <legend className="mb-1.5 font-medium text-sm leading-none">
         {label}
       </legend>
@@ -334,9 +336,54 @@ export function WorkflowStepSettings({
               </Field>
             ) : null}
             {step.documentType === "invoice" ? (
+              <Segmented
+                className="sm:col-span-2"
+                label={t("editor.dueWhen")}
+                onChange={(mode) =>
+                  onChange({
+                    dueBeforeEventHours:
+                      mode === "event"
+                        ? (step.dueBeforeEventHours ?? 24)
+                        : null,
+                  })
+                }
+                options={[
+                  { label: t("editor.dueAfterSending"), value: "sent" },
+                  { label: t("editor.dueBeforeEvent"), value: "event" },
+                ]}
+                value={step.dueBeforeEventHours === null ? "sent" : "event"}
+              />
+            ) : null}
+            {step.documentType === "invoice" &&
+            step.dueBeforeEventHours !== null ? (
+              <Field
+                htmlFor={fieldId("before-event")}
+                label={t("editor.dueBeforeEventHours")}
+              >
+                <Input
+                  id={fieldId("before-event")}
+                  inputMode="numeric"
+                  max={720}
+                  min={1}
+                  onChange={(event) =>
+                    onChange({
+                      dueBeforeEventHours:
+                        parseWholeNumber(event.target.value) ?? 24,
+                    })
+                  }
+                  type="number"
+                  value={step.dueBeforeEventHours}
+                />
+              </Field>
+            ) : null}
+            {step.documentType === "invoice" ? (
               <Field
                 htmlFor={fieldId("terms")}
-                label={t("editor.paymentTermsDays")}
+                label={
+                  step.dueBeforeEventHours === null
+                    ? t("editor.paymentTermsDays")
+                    : t("editor.paymentTermsDaysFallback")
+                }
               >
                 <Input
                   id={fieldId("terms")}
@@ -354,6 +401,28 @@ export function WorkflowStepSettings({
               </Field>
             ) : null}
           </div>
+
+          {step.carryForward === "deposit" && !isFirst ? (
+            <div className="flex items-start gap-3 rounded-lg border p-3">
+              <Switch
+                checked={step.collectsCaution}
+                id={fieldId("caution")}
+                onCheckedChange={(checked) =>
+                  onChange({ collectsCaution: checked })
+                }
+              />
+              <div className="space-y-0.5">
+                <Label htmlFor={fieldId("caution")}>
+                  {t("editor.collectsCaution")}
+                </Label>
+                <p className="text-muted-foreground text-sm">
+                  {t("editor.collectsCautionHint", {
+                    percent: (step.depositPercentBps ?? 0) / 100,
+                  })}
+                </p>
+              </div>
+            </div>
+          ) : null}
 
           {isFirst ? null : (
             <Segmented

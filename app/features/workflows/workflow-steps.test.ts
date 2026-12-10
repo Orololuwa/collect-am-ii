@@ -24,6 +24,8 @@ const documentStep = (
   templateId: null,
   termsId: null,
   validityDays: 30,
+  dueBeforeEventHours: null,
+  collectsCaution: false,
   ...overrides,
 });
 const paymentStep = documentStep({

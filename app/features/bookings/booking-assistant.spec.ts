@@ -1,11 +1,16 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 
+import { confirmAssistantAction } from "~/features/assistant/assistant-actions.server";
 import { describePageContext } from "~/features/assistant/assistant-prompt.server";
 import { runAssistantTool } from "~/features/assistant/assistant-tools.server";
 import { WORKFLOW_SAMPLES } from "~/features/workflows/workflow-samples";
 import { saveWorkflowWithStepsToDatabase } from "~/features/workflows/workflows-model.server";
 import { setupUserWithOrgAndAddAsMember } from "~/test/server-test-utils";
 import { prisma } from "~/utils/database.server";
+
+vi.mock("~/features/templates/shared/utils/pdf-generator.server", () => ({
+  generatePDF: vi.fn().mockResolvedValue(Buffer.from("mock-pdf-content")),
+}));
 
 async function setup() {
   const { organization, user } = await setupUserWithOrgAndAddAsMember();
@@ -63,6 +68,8 @@ async function setup() {
       ],
       customerId: customer.id,
       customerName: "Tolu Adeyemi",
+      eventDate: "2027-01-16",
+      eventTime: "7:30 PM",
       externalId: "response-1",
       organizationId: organization.id,
       sourceId: source.id,
@@ -122,5 +129,67 @@ describe("the assistant on a booking page", () => {
       where: { id: booking.id },
     });
     expect(saved.status).toEqual("drafted");
+  });
+
+  test("given: a draft for a booking, should: start the deal on the booking's event date and time", async () => {
+    const { booking, customer, organization, product, user, workflow } =
+      await setup();
+    const context = { organizationId: organization.id, userId: user.id };
+
+    const drafted = await runAssistantTool(
+      "draft_document",
+      {
+        bookingId: booking.id,
+        customerId: customer.id,
+        items: [{ productId: product.id, quantity: 1 }],
+        workflowId: workflow.id,
+      },
+      context,
+    );
+    if (!drafted.ok) throw new Error(JSON.stringify(drafted.error));
+    const draft = drafted.data as {
+      draftId: string;
+      eventAt: string | null;
+      payloadHash: string;
+    };
+    // 7:30 pm in Lagos.
+    expect(draft.eventAt).toEqual("2027-01-16T18:30:00.000Z");
+
+    const outcome = await confirmAssistantAction({
+      ...context,
+      actionId: draft.draftId,
+      delivery: "download",
+      email: { appName: "Test", replyTo: "test@example.com" },
+      payloadHash: draft.payloadHash,
+    });
+
+    expect(outcome.status).toEqual("confirmed");
+    const deal = await prisma.deal.findFirstOrThrow({
+      where: { customerId: customer.id, organizationId: organization.id },
+    });
+    expect(deal.eventAt).toEqual(new Date("2027-01-16T18:30:00.000Z"));
+  });
+
+  test("given: an event date the member gave, should: use it over the booking's", async () => {
+    const { booking, customer, organization, product, user, workflow } =
+      await setup();
+
+    const drafted = await runAssistantTool(
+      "draft_document",
+      {
+        bookingId: booking.id,
+        customerId: customer.id,
+        eventDate: "2027-01-23",
+        items: [{ productId: product.id, quantity: 1 }],
+        workflowId: workflow.id,
+      },
+      { organizationId: organization.id, userId: user.id },
+    );
+
+    if (!drafted.ok) throw new Error(JSON.stringify(drafted.error));
+    // No time given: noon in Lagos.
+    expect((drafted.data as { eventAt: string }).eventAt).toEqual(
+      "2027-01-23T11:00:00.000Z",
+    );
   });
 });

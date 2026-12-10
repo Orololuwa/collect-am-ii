@@ -61,6 +61,7 @@ export default {
     cancelled: "Abgebrochen. Es wurde nichts gesendet.",
     discount: "Rabatt",
     due: "Fällig am {{date}}",
+    event: "Termin {{date}}",
     errors: {
       cancelled: "Dieser Entwurf wurde abgebrochen.",
       changed:

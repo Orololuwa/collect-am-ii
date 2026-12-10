@@ -37,7 +37,12 @@ export type SampleStep = Omit<WorkflowStepInput, "name" | "templateId"> & {
 
 /** The gallery's sections, each listing the kinds of business it suits. */
 export const WORKFLOW_SAMPLE_CATEGORIES = {
-  bookings: ["eventCentreBooking", "shortLetStay"],
+  bookings: [
+    "surpriseBooking",
+    "surpriseBookingWithoutQuote",
+    "eventCentreBooking",
+    "shortLetStay",
+  ],
   goods: ["retailOrder", "wholesaleOnCredit", "purchaseOrderSupply"],
   projects: ["constructionProject", "madeToOrder"],
   services: [
@@ -77,6 +82,8 @@ const step = (
   stepName,
   termsId: null,
   validityDays: null,
+  dueBeforeEventHours: null,
+  collectsCaution: false,
   ...settings,
 });
 
@@ -117,6 +124,32 @@ const balanceInvoice = (stepName: SampleStepName, paymentTermsDays: number) =>
   document(stepName, "invoice", { carryForward: "balance", paymentTermsDays });
 
 /**
+ * After the customer accepts: 70% of the price plus the refundable caution
+ * to book, the 30% balance due a day before the event, then the caution
+ * settled once it's over.
+ */
+const surpriseBookingPayments = () => [
+  document("bookingInvoice", "invoice", {
+    advanceMode: "automatic",
+    carryForward: "deposit",
+    collectsCaution: true,
+    depositPercentBps: 7000,
+    paymentTermsDays: 2,
+  }),
+  payment("bookingPayment"),
+  receipt(),
+  document("balanceInvoice", "invoice", {
+    advanceMode: "automatic",
+    carryForward: "balance",
+    dueBeforeEventHours: 24,
+    paymentTermsDays: 1,
+  }),
+  payment("balancePayment"),
+  receipt(),
+  cautionRefund(),
+];
+
+/**
  * How real businesses run a sale, from the first document to the last
  * receipt. Each one is valid (see `validateWorkflowSteps`).
  */
@@ -149,6 +182,16 @@ export const WORKFLOW_SAMPLES: Record<WorkflowSampleKey, SampleStep[]> = {
     balanceInvoice("completionInvoice", 14),
     payment("completionPayment"),
     receipt(),
+  ],
+  surpriseBooking: [
+    document("quote", "quote", { requiresAcceptance: true, validityDays: 3 }),
+    ...surpriseBookingPayments(),
+  ],
+  surpriseBookingWithoutQuote: [
+    document("orderConfirmation", "orderConfirmation", {
+      requiresAcceptance: true,
+    }),
+    ...surpriseBookingPayments(),
   ],
   eventCentreBooking: [
     document("quote", "quote", { requiresAcceptance: true, validityDays: 7 }),

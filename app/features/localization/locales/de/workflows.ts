@@ -73,6 +73,9 @@ export default {
     stepOf: "Schritt {{number}} von {{total}}",
     stepSettings: "Schritteinstellungen",
     summary: {
+      beforeEvent_one: "Fällig {{count}} Stunde vor dem Termin",
+      beforeEvent_other: "Fällig {{count}} Stunden vor dem Termin",
+      depositWithCaution: "{{percent}} % Anzahlung + Kaution",
       caution: "Erstattbar, über den Freigabelink bezahlt",
       cautionRefund: "Abzüge, dann Erstattung auf ihr Konto",
       balance: "Der Restbetrag",
@@ -115,6 +118,14 @@ export default {
     nameTooLong: "Der Name darf höchstens 120 Zeichen lang sein.",
     paymentDescription:
       "Der Kunde bezahlt das letzte Dokument auf der Deal-Seite, per Karte oder Überweisung.",
+    dueWhen: "Wann sie fällig ist",
+    dueAfterSending: "Nach dem Senden",
+    dueBeforeEvent: "Vor dem Termin",
+    dueBeforeEventHours: "Stunden vor dem Termin",
+    paymentTermsDaysFallback: "Ohne Termin fällig in (Tagen)",
+    collectsCaution: "Kaution mit dieser Rechnung einziehen",
+    collectsCautionHint:
+      "Die {{percent}} % werden ohne Kaution berechnet, dann kommt die Kaution voll dazu. Sonst steht sie auf der Restrechnung.",
     paymentTermsDays: "Zahlbar innerhalb von (Tagen)",
     receiptDescription:
       "Eine Quittung für die Zahlung darüber, per E-Mail an den Kunden.",
@@ -157,6 +168,9 @@ export default {
     highlights: {
       caution: "Erstattbare Kaution",
       deposit: "{{percent}} % im Voraus",
+      depositWithCaution: "{{percent}} % + Kaution im Voraus",
+      dueBeforeEvent_one: "Rest {{count}} Stunde vor dem Termin fällig",
+      dueBeforeEvent_other: "Rest {{count}} Stunden vor dem Termin fällig",
       paidUpfront: "Bezahlt vor Lieferung",
       purchaseOrder: "Fragt nach ihrer Bestellung",
       terms_one: "Rechnung fällig in {{count}} Tag",
@@ -188,6 +202,8 @@ export default {
       "Eine Zahlung braucht davor ein Dokument mit Preisen (seit der letzten Zahlung).",
     receiptMustFollowPayment:
       "Eine Quittung muss direkt auf eine Zahlung folgen.",
+    dueBeforeEventOutOfRange:
+      "„Fällig vor dem Termin“ muss zwischen 1 und 720 Stunden liegen.",
     termsNotFound: "Diese AGB gibt es nicht mehr. Wähle andere oder keine.",
     templateNotFound:
       "Diese Vorlage ist nicht mehr verfügbar. Wähle eine andere.",
@@ -254,6 +270,16 @@ export default {
       description:
         "Sofort abrechnen, bezahlt werden, Quittung senden. Für einmalige Verkäufe und Leistungen, die kein Angebot vorab brauchen.",
       name: "Einfache Rechnung",
+    },
+    surpriseBooking: {
+      description:
+        "Für Überraschungen, Maskottchen und Partyunterhaltung: ein Angebot, das der Kunde mit Ihren AGB annimmt, 70 % plus die rückzahlbare Kaution zur Buchung, der Rest 24 Stunden vor dem Termin fällig, danach die Abrechnung der Kaution.",
+      name: "Überraschungsbuchung",
+    },
+    surpriseBookingWithoutQuote: {
+      description:
+        "Wie die Überraschungsbuchung, für Pakete mit festen Preisen: Der Kunde nimmt statt eines Angebots eine Buchungsbestätigung und Ihre AGB an.",
+      name: "Überraschungsbuchung, feste Pakete",
     },
     eventCentreBooking: {
       description:

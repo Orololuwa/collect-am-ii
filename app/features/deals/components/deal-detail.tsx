@@ -1,4 +1,5 @@
 import {
+  CalendarIcon,
   CheckIcon,
   ChevronDownIcon,
   CopyIcon,
@@ -42,6 +43,7 @@ import {
   REVISE_DOCUMENT_INTENT,
   SEND_DOCUMENT_INTENT,
 } from "../deals-constants";
+import { formatEventAt } from "../event-time";
 import type { LineChange } from "../proposal-diff";
 import { diffDealItems } from "../proposal-diff";
 import type { CautionSettlementView } from "./caution-refund-step";
@@ -172,6 +174,8 @@ export type DealView = {
   shareUrl: string;
   /** When the deal's caution can be settled, if it takes one. */
   cautionSettleAfter: Date | null;
+  /** When the event happens, if the deal has one. */
+  eventAt: Date | null;
   /** The caution line on the deal's latest document that has one, if any. */
   cautionSuggestionMinor: number | null;
   /** The customer's purchase order, once they've given one. */
@@ -290,7 +294,13 @@ export function StepsProgress({
 }) {
   const { t } = useTranslation("deals", { keyPrefix: "detail" });
   return (
-    <nav aria-label={t("steps")} className="overflow-x-auto">
+    // Scroll the steps inside the page instead of widening it: w-0
+    // min-w-full keeps them out of the page's width, and relative keeps their
+    // screen-reader labels inside the scrolling area.
+    <nav
+      aria-label={t("steps")}
+      className="relative w-0 min-w-full overflow-x-auto"
+    >
       <ol className="flex min-w-max items-center gap-2">
         {steps.map((step, index) => {
           const Icon = kindIcons[step.kind];
@@ -1478,7 +1488,7 @@ export function DealDetail({
   products: DealProductOption[];
   organizationSlug: string;
 }) {
-  const { t } = useTranslation("deals", { keyPrefix: "detail" });
+  const { t, i18n } = useTranslation("deals", { keyPrefix: "detail" });
   const label = useDocumentLabel();
   const formatDate = useFormatDate();
   const [previewId, setPreviewId] = useState<string | null>(null);
@@ -1521,6 +1531,14 @@ export function DealDetail({
               name: deal.createdByName ?? "—",
             })}
           </p>
+          {deal.eventAt ? (
+            <p className="flex items-center gap-1.5 font-medium text-sm">
+              <CalendarIcon aria-hidden="true" className="size-4" />
+              {t("eventOn", {
+                date: formatEventAt(deal.eventAt, i18n.language),
+              })}
+            </p>
+          ) : null}
         </div>
         {deal.status === "open" ? <CloseDealMenu /> : null}
       </header>

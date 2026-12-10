@@ -24,6 +24,14 @@ export const SAMPLE_TEXT_KEYS = {
     description: "samples.simpleInvoice.description",
     name: "samples.simpleInvoice.name",
   },
+  surpriseBooking: {
+    description: "samples.surpriseBooking.description",
+    name: "samples.surpriseBooking.name",
+  },
+  surpriseBookingWithoutQuote: {
+    description: "samples.surpriseBookingWithoutQuote.description",
+    name: "samples.surpriseBookingWithoutQuote.name",
+  },
   eventCentreBooking: {
     description: "samples.eventCentreBooking.description",
     name: "samples.eventCentreBooking.name",
@@ -130,6 +138,7 @@ export const STEP_ISSUE_KEYS = {
   receiptMustFollowPayment: "issues.receiptMustFollowPayment",
   templateNotFound: "issues.templateNotFound",
   termsNotFound: "issues.termsNotFound",
+  dueBeforeEventOutOfRange: "issues.dueBeforeEventOutOfRange",
   tooFewSteps: "issues.tooFewSteps",
   tooManySteps: "issues.tooManySteps",
 } as const satisfies Record<
