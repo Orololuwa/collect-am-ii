@@ -32,6 +32,7 @@ import {
   parseFieldMap,
   parseQuestions,
 } from "~/features/bookings/booking-fields";
+import { retrieveQuoteMapEditor } from "~/features/bookings/booking-quote.server";
 import {
   archiveBookingFormAction,
   saveBookingFormAction,
@@ -46,6 +47,7 @@ import {
   retrieveBookingSource,
 } from "~/features/bookings/bookings-model.server";
 import { saveBookingFormSchema } from "~/features/bookings/bookings-schemas";
+import { QuoteMapEditor } from "~/features/bookings/components/quote-map-editor";
 import { getInstance } from "~/features/localization/i18next-middleware.server";
 import { organizationMembershipContext } from "~/features/organizations/organizations-middleware.server";
 import { getOrganizationApiKey } from "~/features/organizations/settings/api-keys/api-key-model.server";
@@ -63,10 +65,15 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
   if (!source) {
     throw notFound();
   }
-  const [members, workflows, apiKey] = await Promise.all([
+  const [members, workflows, apiKey, quoteMap] = await Promise.all([
     retrieveActiveMembers(organization.id),
     retrieveActiveWorkflows(organization.id),
     getOrganizationApiKey(organization.id),
+    retrieveQuoteMapEditor({
+      organizationId: organization.id,
+      quoteMap: source.quoteMap,
+      sourceId: source.id,
+    }),
   ]);
   const appUrl = (process.env.APP_URL || new URL(request.url).origin).replace(
     /\/$/,
@@ -85,6 +92,7 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
         }),
       },
       members,
+      quoteMap,
       pageTitle: getPageTitle(i18n.t.bind(i18n), "bookings:formPageTitle"),
       script: buildAppsScript(endpointUrl),
       source: {
@@ -156,7 +164,8 @@ export default function BookingFormRoute({
   const { t: tFields } = useTranslation("bookings", {
     keyPrefix: "detail.fields",
   });
-  const { source, members, workflows, script, apiKeyPrefix } = loaderData;
+  const { source, members, workflows, script, apiKeyPrefix, quoteMap } =
+    loaderData;
   const navigation = useNavigation();
   const saving =
     navigation.state !== "idle" &&
@@ -170,6 +179,12 @@ export default function BookingFormRoute({
   });
   const recipientIds = new Set(source.recipientIds);
   const formError = form.errors?.[0];
+  const quoteMapIssue = /^bookings:forms\.quoteMap\.(\w+)$/.exec(
+    formError ?? "",
+  )?.[1] as "invalid" | "unknownProduct" | "unknownQuestion" | undefined;
+  const formErrorText = quoteMapIssue
+    ? t(`quoteMap.${quoteMapIssue}`)
+    : t("reload");
 
   return (
     <div className="mx-auto flex w-full max-w-[900px] flex-1 flex-col gap-6 px-4 py-6 lg:px-6">
@@ -328,6 +343,8 @@ export default function BookingFormRoute({
           ) : null}
         </Card>
 
+        <QuoteMapEditor {...quoteMap} questions={source.questions} />
+
         <StickyActionBar>
           <Button disabled={saving} type="submit">
             {saving ? <Spinner /> : null}
@@ -335,7 +352,7 @@ export default function BookingFormRoute({
           </Button>
           {formError ? (
             <p className="text-destructive text-sm" role="alert">
-              {t("reload")}
+              {formErrorText}
             </p>
           ) : null}
         </StickyActionBar>

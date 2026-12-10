@@ -74,6 +74,16 @@ export default {
       whatsappWhen: " for {{when}}",
       manualDeal: "Start a deal yourself",
     },
+    priced: {
+      title: "From your pricing rules",
+      line: "{{name}} × {{quantity}}",
+      caution: "Refundable caution",
+      none: "No rule matched these answers.",
+      unmatched: 'No rule matched "{{answer}}" for "{{question}}".',
+      hint: "The assistant starts the draft with these lines and asks for anything else, like transport.",
+      notSetUp: "Set up pricing so the assistant can turn answers into lines.",
+      setUp: "Set up pricing",
+    },
     actions: {
       declined: "Decline",
       new: "Mark as new",
@@ -128,6 +138,41 @@ export default {
       "CollectAm reads these details from every response. It guessed from the question titles; check each one.",
     fieldMapWaiting:
       "Submit one response to the form first. Its questions will show up here to match.",
+    quoteMap: {
+      title: "Pricing",
+      description:
+        "How answers become lines when the assistant drafts a booking. Rules add products from your catalogue; the assistant asks for anything else, like transport.",
+      empty:
+        "No rules yet. Add one for each package, and for extras like additional mascots or a night fee.",
+      noProducts: "Add your packages and extras as products first.",
+      ruleLabel: "Rule {{number}}",
+      when: "Add a product when",
+      kinds: {
+        answer: "An answer includes",
+        count: "For each one in an answer",
+        after: "The event starts at or after",
+      },
+      question: "Question",
+      pickQuestion: "Choose a question",
+      text: "Text in the answer",
+      textPlaceholder: "e.g. Unforgettable Moment",
+      time: "Time",
+      product: "Product to add",
+      productEach: "Product to add for each",
+      pickProduct: "Choose a product",
+      remove: "Remove rule {{number}}",
+      incomplete: "Finish this rule to save it.",
+      add: "Add a rule",
+      caution: "Refundable caution ({{currency}})",
+      cautionHint:
+        "Added in full to every booking from this form. Leave empty for none.",
+      invalid:
+        "The pricing rules couldn't be read. Reload the page and try again.",
+      unknownProduct:
+        "A rule uses a product that was archived. Choose another.",
+      unknownQuestion:
+        "A rule uses a question the form no longer has. Choose another.",
+    },
     notMapped: "Not on this form",
     setup: "Connect the Google Form",
     setupSteps: {

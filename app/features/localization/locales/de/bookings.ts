@@ -75,6 +75,17 @@ export default {
       whatsappWhen: " für {{when}}",
       manualDeal: "Deal selbst anlegen",
     },
+    priced: {
+      title: "Aus deinen Preisregeln",
+      line: "{{name}} × {{quantity}}",
+      caution: "Erstattbare Kaution",
+      none: "Keine Regel passt zu diesen Antworten.",
+      unmatched: "Keine Regel passt zu „{{answer}}“ bei „{{question}}“.",
+      hint: "Der Assistent beginnt den Entwurf mit diesen Positionen und fragt nach allem anderen, etwa der Anfahrt.",
+      notSetUp:
+        "Richte Preise ein, damit der Assistent Antworten in Positionen verwandeln kann.",
+      setUp: "Preise einrichten",
+    },
     actions: {
       declined: "Ablehnen",
       new: "Als neu markieren",
@@ -130,6 +141,41 @@ export default {
       "CollectAm liest diese Angaben aus jeder Antwort. Die Zuordnung wurde anhand der Fragetitel geraten; prüfe sie.",
     fieldMapWaiting:
       "Sende zuerst eine Antwort über das Formular. Seine Fragen erscheinen dann hier zum Zuordnen.",
+    quoteMap: {
+      title: "Preise",
+      description:
+        "Wie Antworten zu Positionen werden, wenn der Assistent eine Buchung entwirft. Regeln fügen Produkte aus deinem Katalog hinzu; nach allem anderen, etwa der Anfahrt, fragt der Assistent.",
+      empty:
+        "Noch keine Regeln. Lege eine für jedes Paket an und für Extras wie zusätzliche Maskottchen oder einen Abendzuschlag.",
+      noProducts: "Lege deine Pakete und Extras zuerst als Produkte an.",
+      ruleLabel: "Regel {{number}}",
+      when: "Produkt hinzufügen, wenn",
+      kinds: {
+        answer: "eine Antwort enthält",
+        count: "für jedes in einer Antwort",
+        after: "der Termin um oder nach",
+      },
+      question: "Frage",
+      pickQuestion: "Frage wählen",
+      text: "Text in der Antwort",
+      textPlaceholder: "z. B. Unforgettable Moment",
+      time: "Uhrzeit",
+      product: "Hinzuzufügendes Produkt",
+      productEach: "Produkt je Stück",
+      pickProduct: "Produkt wählen",
+      remove: "Regel {{number}} entfernen",
+      incomplete: "Vervollständige diese Regel, um sie zu speichern.",
+      add: "Regel hinzufügen",
+      caution: "Erstattbare Kaution ({{currency}})",
+      cautionHint:
+        "Wird jeder Buchung aus diesem Formular voll hinzugefügt. Leer lassen für keine.",
+      invalid:
+        "Die Preisregeln konnten nicht gelesen werden. Lade die Seite neu und versuche es noch einmal.",
+      unknownProduct:
+        "Eine Regel nutzt ein archiviertes Produkt. Wähle ein anderes.",
+      unknownQuestion:
+        "Eine Regel nutzt eine Frage, die das Formular nicht mehr hat. Wähle eine andere.",
+    },
     notMapped: "Nicht im Formular",
     setup: "Google-Formular verbinden",
     setupSteps: {

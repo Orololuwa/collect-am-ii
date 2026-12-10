@@ -35,7 +35,7 @@ function zoneOffset(at: Date, timeZone: string) {
  * Hours and minutes from "19:30", "19:30:00", "7:30 PM" or "7pm"; null when
  * it isn't a time.
  */
-function readClock(time: string): [number, number] | null {
+export function readClock(time: string): [number, number] | null {
   const clock =
     /^(\d{1,2})(?::(\d{2}))?(?::\d{2})?\s*(?:([ap])\.?m\.?)?$/i.exec(
       time.trim(),

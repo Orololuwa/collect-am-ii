@@ -1096,6 +1096,8 @@ model BookingSource {
   fieldMap       Json                     @default("{}")
   /// The questions seen in the latest response: `[{ itemId, question }]`.
   questions      Json                     @default("[]")
+  /// How answers become lines on the first document: see `parseQuoteMap`.
+  quoteMap       Json                     @default("{}")
   /// People outside the organization told about new bookings (up to five).
   notifyEmails   String[]                 @default([])
   /// While paused, new responses are refused.

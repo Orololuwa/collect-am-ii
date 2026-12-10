@@ -23,6 +23,7 @@ import {
   resolveDocumentTemplate,
 } from "~/features/deals/document-mapping.server";
 import { eventDateTime } from "~/features/deals/event-time";
+import { defaultCurrency } from "~/features/products/default-currency.server";
 import {
   majorToMinorUnits,
   minorUnitsToMajorString,
@@ -47,6 +48,12 @@ const DATED_TYPES: ReadonlySet<DealDocumentType> = new Set([
 ]);
 
 export const draftItemInputSchema = z.object({
+  caution: z
+    .boolean()
+    .optional()
+    .describe(
+      "Marks the refundable caution (security deposit) line, settled after the event with any deductions. At most one per draft.",
+    ),
   description: z
     .string()
     .trim()
@@ -235,16 +242,6 @@ async function loadCustomer(organizationId: string, customerId: string) {
   return customer;
 }
 
-async function defaultCurrency(organizationId: string) {
-  const counts = await prisma.product.groupBy({
-    _count: { _all: true },
-    by: ["currency"],
-    where: { archivedAt: null, organizationId },
-  });
-  const [mostUsed] = counts.sort((a, b) => b._count._all - a._count._all);
-  return mostUsed?.currency ?? "NGN";
-}
-
 async function resolveItems(
   organizationId: string,
   inputs: DraftInput["items"],
@@ -295,6 +292,7 @@ async function resolveItems(
       );
     }
     return {
+      ...(input.caution ? { caution: true } : {}),
       description: input.description ?? product?.description ?? "",
       discountBps: Math.round((input.discountPercent ?? 0) * 100),
       name,

@@ -7,6 +7,14 @@ import {
   reviseSendDocumentDraft,
 } from "./assistant-actions.server";
 import {
+  draftFromBooking,
+  draftFromBookingInputSchema,
+  getBookingRequest,
+  getBookingRequestInputSchema,
+  listBookingRequests,
+  listBookingRequestsInputSchema,
+} from "./assistant-bookings.server";
+import {
   buildDocumentCard,
   getDealForAssistant,
   listDealsForAssistant,
@@ -685,6 +693,33 @@ const createTermsTool = defineAssistantTool({
   },
 });
 
+const listBookingRequestsTool = defineAssistantTool({
+  description:
+    'Lists booking requests from the business\'s connected forms, newest first: customer, phone, email, package, event date and time, venue and status. For "any new bookings?" leave status as "new".',
+  effect: "read",
+  input: listBookingRequestsInputSchema,
+  name: "list_booking_requests",
+  run: listBookingRequests,
+});
+
+const getBookingRequestTool = defineAssistantTool({
+  description:
+    "Shows one booking request in full: its details, every answer, its customer and form workflow, and the lines the form's pricing rules make of it (with the rule behind each, the caution, and answers no rule matched).",
+  effect: "read",
+  input: getBookingRequestInputSchema,
+  name: "get_booking_request",
+  run: getBookingRequest,
+});
+
+const draftFromBookingTool = defineAssistantTool({
+  description:
+    "Drafts the first document of a booking's form workflow for its customer, with the lines the form's pricing rules give, the refundable caution, the booking's event date, and any extraItems (such as transport the member priced). Nothing is sent: the member checks the card and presses Send. Prefer it over draft_document for bookings.",
+  effect: "draft",
+  input: draftFromBookingInputSchema,
+  name: "draft_from_booking",
+  run: draftFromBooking,
+});
+
 export const ASSISTANT_TOOLS: readonly AssistantTool[] = [
   findCustomers,
   createCustomer,
@@ -710,6 +745,9 @@ export const ASSISTANT_TOOLS: readonly AssistantTool[] = [
   readDocument,
   listTermsTool,
   createTermsTool,
+  listBookingRequestsTool,
+  getBookingRequestTool,
+  draftFromBookingTool,
 ];
 
 const TOOLS_BY_NAME = new Map(ASSISTANT_TOOLS.map((tool) => [tool.name, tool]));

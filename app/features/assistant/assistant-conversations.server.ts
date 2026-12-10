@@ -19,6 +19,7 @@ import type {
   DraftCard,
   SentDocument,
 } from "./assistant-types";
+import { DRAFT_TOOL_NAMES } from "./assistant-types";
 import { templateChoices } from "./template-choices.server";
 import type { AssistantMessageRole, Prisma } from "~/generated/client";
 import { prisma } from "~/utils/database.server";
@@ -302,7 +303,7 @@ export async function buildDraftCard({
   }
 }
 
-const DRAFT_TOOLS = new Set(["draft_document", "revise_draft"]);
+const DRAFT_TOOLS = DRAFT_TOOL_NAMES;
 const ACTION_TOOLS = new Set(["record_payment", "resend_document"]);
 const SETUP_TOOLS = new Set(["set_default_template", "create_workflow"]);
 

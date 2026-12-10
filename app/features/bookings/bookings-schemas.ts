@@ -122,6 +122,8 @@ export const saveBookingFormSchema = z.object({
     .optional()
     .transform((value) => (value === undefined ? [] : [value].flat())),
   fieldMap: fieldMapInput,
+  /** JSON from the pricing card; "" leaves the stored map alone. */
+  quoteMap: z.string().max(50_000).optional().default(""),
   workflowId: z.string().trim().optional().default(""),
 });
 

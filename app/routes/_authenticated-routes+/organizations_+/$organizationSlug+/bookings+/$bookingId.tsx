@@ -22,6 +22,7 @@ import {
   formatBookingWhen,
   parseAnswers,
 } from "~/features/bookings/booking-fields";
+import { quoteBookingRequest } from "~/features/bookings/booking-quote.server";
 import { setBookingStatusAction } from "~/features/bookings/bookings-action.server";
 import { SET_BOOKING_STATUS_INTENT } from "~/features/bookings/bookings-constants";
 import { retrieveBooking } from "~/features/bookings/bookings-model.server";
@@ -29,6 +30,7 @@ import { BookingStatusBadge } from "~/features/bookings/components/booking-statu
 import { normalizePhone } from "~/features/customers/phone";
 import { getInstance } from "~/features/localization/i18next-middleware.server";
 import { organizationMembershipContext } from "~/features/organizations/organizations-middleware.server";
+import { minorUnitsToMajorString } from "~/features/products/products-format";
 import { getPageTitle } from "~/utils/get-page-title.server";
 import { notFound } from "~/utils/http-responses.server";
 
@@ -42,6 +44,10 @@ export async function loader({ params, context }: Route.LoaderArgs) {
   if (!booking) {
     throw notFound();
   }
+  const quote = await quoteBookingRequest({
+    bookingId: booking.id,
+    organizationId: organization.id,
+  });
   const title =
     booking.customerName ||
     booking.phone ||
@@ -65,6 +71,21 @@ export async function loader({ params, context }: Route.LoaderArgs) {
           venue: booking.venue,
         },
         formName: booking.source.name,
+        quote: quote
+          ? {
+              cautionMinor: quote.cautionMinor,
+              configured: quote.configured,
+              currency: quote.currency,
+              lines: quote.lines.map((line) => ({
+                name: line.product.name,
+                productId: line.productId,
+                quantity: line.quantity,
+                unit: line.product.unit,
+                unitPriceMinor: line.product.unitPriceMinor,
+              })),
+              unmatched: quote.unmatched,
+            }
+          : null,
         id: booking.id,
         organizationName: organization.name,
         sourceId: booking.source.id,
@@ -125,6 +146,79 @@ type BookingView = Route.ComponentProps["loaderData"]["booking"];
  * What to do with the booking: draft its first document with the assistant,
  * tell the customer it arrived, or start the deal by hand.
  */
+/** What the form's pricing rules make of this booking's answers. */
+function PricedLines({
+  booking,
+  settingsUrl,
+}: {
+  booking: BookingView;
+  settingsUrl: string;
+}) {
+  const { t, i18n } = useTranslation("bookings", {
+    keyPrefix: "detail.priced",
+  });
+  const quote = booking.quote;
+  if (!quote) return null;
+  const money = (amountMinor: number) =>
+    new Intl.NumberFormat(i18n.language, {
+      currency: quote.currency,
+      currencyDisplay: "narrowSymbol",
+      style: "currency",
+    }).format(Number(minorUnitsToMajorString(amountMinor, quote.currency)));
+
+  if (!quote.configured) {
+    return (
+      <p className="text-muted-foreground text-sm">
+        {t("notSetUp")}{" "}
+        <Link
+          className="font-medium text-foreground hover:underline"
+          to={settingsUrl}
+        >
+          {t("setUp")}
+        </Link>
+      </p>
+    );
+  }
+  return (
+    <div className="flex flex-col gap-2 rounded-lg border p-3 text-sm">
+      <p className="font-medium">{t("title")}</p>
+      {quote.lines.length === 0 && quote.cautionMinor === null ? (
+        <p className="text-muted-foreground">{t("none")}</p>
+      ) : (
+        <ul className="flex flex-col gap-1">
+          {quote.lines.map((line) => (
+            <li className="flex justify-between gap-3" key={line.productId}>
+              <span className="min-w-0">
+                {t("line", { name: line.name, quantity: line.quantity })}
+              </span>
+              <span className="shrink-0 tabular-nums">
+                {money(Math.round(line.quantity * line.unitPriceMinor))}
+              </span>
+            </li>
+          ))}
+          {quote.cautionMinor !== null ? (
+            <li className="flex justify-between gap-3">
+              <span>{t("caution")}</span>
+              <span className="shrink-0 tabular-nums">
+                {money(quote.cautionMinor)}
+              </span>
+            </li>
+          ) : null}
+        </ul>
+      )}
+      {quote.unmatched.map((item) => (
+        <p
+          className="text-amber-700 text-xs dark:text-amber-400"
+          key={item.question}
+        >
+          {t("unmatched", { answer: item.answer, question: item.question })}
+        </p>
+      ))}
+      <p className="text-muted-foreground text-xs">{t("hint")}</p>
+    </div>
+  );
+}
+
 function NextStepCard({
   booking,
   organizationSlug,
@@ -212,6 +306,7 @@ function NextStepCard({
         <p className="text-muted-foreground text-sm">
           {booking.customer ? t("draftHint") : t("noCustomer")}
         </p>
+        <PricedLines booking={booking} settingsUrl={settingsUrl} />
       </CardContent>
     </Card>
   );

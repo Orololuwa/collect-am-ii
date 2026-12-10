@@ -261,6 +261,94 @@ describe("bookings routes", () => {
     expect(saved.notifyEmails).toEqual([]);
   });
 
+  test("given: pricing rules and a caution, should: save them and price the booking with them", async () => {
+    const { organization, user, source, booking } =
+      await setupFormWithBooking();
+    const product = await prisma.product.create({
+      data: {
+        currency: "NGN",
+        name: "Visit by Tolu's favourite mascot",
+        organizationId: organization.id,
+        unitPriceMinor: 35_000_000,
+      },
+    });
+    const otherOrganizationProduct = await prisma.product.create({
+      data: {
+        currency: "NGN",
+        name: "Someone else's package",
+        organizationId: (await setupUserWithOrgAndAddAsMember()).organization
+          .id,
+        unitPriceMinor: 100,
+      },
+    });
+    const params = { organizationSlug: organization.slug, sourceId: source.id };
+    const path = `/organizations/${organization.slug}/bookings/forms/${source.id}`;
+    const pattern = "/organizations/:organizationSlug/bookings/forms/:sourceId";
+    const save = (quoteMap: unknown) =>
+      callRoute({
+        formData: form([
+          ["intent", SAVE_BOOKING_FORM_INTENT],
+          ["name", "Booking form"],
+          ["quoteMap", JSON.stringify(quoteMap)],
+        ]),
+        handler: formAction,
+        params,
+        path,
+        pattern,
+        user,
+      }) as Promise<{ init: { status?: number } | null }>;
+
+    const refused = await save({
+      caution: "",
+      rules: [
+        {
+          itemId: "1",
+          kind: "answer",
+          productId: otherOrganizationProduct.id,
+          text: "Tolu",
+        },
+      ],
+    });
+    expect(refused.init?.status).toEqual(400);
+
+    await save({
+      caution: "50,000",
+      rules: [
+        { itemId: "1", kind: "answer", productId: product.id, text: "tolu" },
+      ],
+    });
+    const saved = await prisma.bookingSource.findUniqueOrThrow({
+      where: { id: source.id },
+    });
+    expect(saved.quoteMap).toEqual({
+      cautionMinor: 5_000_000,
+      rules: [
+        { itemId: "1", kind: "answer", productId: product.id, text: "tolu" },
+      ],
+    });
+
+    const page = (await callRoute({
+      handler: bookingLoader,
+      params: { bookingId: booking.id, organizationSlug: organization.slug },
+      path: `/organizations/${organization.slug}/bookings/${booking.id}`,
+      pattern: "/organizations/:organizationSlug/bookings/:bookingId",
+      user,
+    })) as {
+      data: {
+        booking: {
+          quote: {
+            cautionMinor: number | null;
+            lines: { name: string; quantity: number }[];
+          } | null;
+        };
+      };
+    };
+    expect(page.data.booking.quote).toMatchObject({
+      cautionMinor: 5_000_000,
+      lines: [{ name: "Visit by Tolu's favourite mascot", quantity: 1 }],
+    });
+  });
+
   test("given: a form being disconnected, should: archive it and keep its bookings", async () => {
     const { organization, user, source } = await setupFormWithBooking();
 
