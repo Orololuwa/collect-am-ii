@@ -1,14 +1,14 @@
 export default {
-  breadcrumb: "Buchungen",
-  pageTitle: "Buchungen",
-  bookingPageTitle: "Buchung",
+  breadcrumb: "Formulare",
+  pageTitle: "Formulare",
+  bookingPageTitle: "Antwort",
   formsBreadcrumb: "Verbundene Formulare",
   formsPageTitle: "Verbundene Formulare",
   formPageTitle: "Verbundenes Formular",
   list: {
-    title: "Buchungen",
+    title: "Formulare",
     description:
-      "Antworten aus deinen verbundenen Buchungsformularen. Jede wartet hier, bis du dich darum kümmerst.",
+      "Antworten aus deinen verbundenen Formularen. Jede wartet hier, bis du dich darum kümmerst.",
     tabs: { all: "Alle", new: "Neu" },
     manageForms: "Verbundene Formulare",
     columns: {
@@ -22,10 +22,10 @@ export default {
     empty: {
       action: "Formular verbinden",
       description:
-        "Verbinde ein Buchungsformular, und jede Antwort erscheint hier, die Kundschaft wird automatisch angelegt.",
-      title: "Noch keine Buchungen",
+        "Verbinde ein Formular, und jede Antwort erscheint hier, die Kundschaft wird automatisch angelegt.",
+      title: "Noch keine Antworten",
     },
-    emptyNew: "Keine neuen Buchungen. Alles wurde angesehen.",
+    emptyNew: "Keine neuen Antworten. Alles wurde angesehen.",
     unnamed: "Kein Name angegeben",
     previous: "Zurück",
     next: "Weiter",
@@ -39,7 +39,7 @@ export default {
   },
   detail: {
     received: "Eingegangen am {{date}} über {{form}}",
-    details: "Buchungsdetails",
+    details: "Details",
     fields: {
       customerName: "Kunde",
       email: "E-Mail",
@@ -59,18 +59,18 @@ export default {
       "Es wurde keine Kundschaft angelegt, weil die Antwort weder Name, E-Mail noch Telefon enthielt.",
     next: {
       title: "Nächster Schritt",
-      follows: "Buchungen aus diesem Formular folgen",
+      follows: "Antworten aus diesem Formular folgen",
       noWorkflow: "Dieses Formular hat noch keinen Workflow.",
       chooseWorkflow: "Einen wählen",
       draft: "Angebot oder Rechnung entwerfen",
-      draftPrompt: "Entwirf das erste Dokument für diese Buchung.",
+      draftPrompt: "Entwirf das erste Dokument für diese Antwort.",
       draftHint:
-        "Der Assistent liest diese Buchung und bereitet das erste Dokument des Workflows vor. Die Kundschaft erhält nichts, bevor du im Entwurf auf Senden drückst.",
+        "Der Assistent liest diese Antwort und bereitet das erste Dokument des Workflows vor. Die Kundschaft erhält nichts, bevor du im Entwurf auf Senden drückst.",
       noCustomer:
         "Lege zuerst die Kundschaft an: Diese Antwort enthielt weder Name, E-Mail noch Telefon.",
       whatsapp: "Per WhatsApp schreiben",
       whatsappMessage:
-        "Hallo {{name}}, danke für deine Buchung bei {{business}}. Wir haben deine Anfrage{{when}} erhalten und schicken dir in Kürze das Angebot und die Zahlungsdetails.",
+        "Hallo {{name}}, danke, dass du dich für {{business}} entschieden hast. Wir haben deine Anfrage{{when}} erhalten und schicken dir in Kürze das Angebot und die Zahlungsdetails.",
       at: " um ",
       whatsappWhen: " für {{when}}",
       manualDeal: "Deal selbst anlegen",
@@ -95,22 +95,22 @@ export default {
   forms: {
     title: "Verbundene Formulare",
     description:
-      "Buchungsformulare, die jede Antwort an CollectAm senden, zum Beispiel ein Google-Formular.",
+      "Formulare, die jede Antwort an CollectAm senden, zum Beispiel ein Google-Formular.",
     add: "Formular verbinden",
-    addTitle: "Buchungsformular verbinden",
+    addTitle: "Formular verbinden",
     addDescription:
       "Benenne es so, dass du es wiedererkennst, etwa „Buchungsformular“ oder „Firmenformular“.",
     name: "Name",
     nameRequired: "Gib dem Formular einen Namen.",
     nameTooLong: "Der Name darf höchstens 100 Zeichen lang sein.",
     workflow: "Workflow",
-    workflowHint: "Der Workflow, dem Buchungen aus diesem Formular folgen.",
+    workflowHint: "Der Workflow, dem Antworten aus diesem Formular folgen.",
     noWorkflow: "Noch keiner",
     create: "Verbinden",
     creating: "Wird verbunden…",
     empty: "Noch keine Formulare verbunden.",
     columns: {
-      bookings: "Buchungen",
+      bookings: "Antworten",
       lastReceived: "Letzte Antwort",
       name: "Formular",
       status: "Status",
@@ -121,7 +121,7 @@ export default {
     statusPaused: "Pausiert",
     open: "Einrichten",
     settings: "Einstellungen",
-    recipients: "Wer von neuen Buchungen erfährt",
+    recipients: "Wer von neuen Antworten erfährt",
     recipientsHint:
       "Sie erhalten eine Benachrichtigung in CollectAm und eine E-Mail. Ist niemand ausgewählt, erfahren es alle Mitglieder.",
     notifyEmails: "Zusätzlich per E-Mail an",
@@ -144,7 +144,7 @@ export default {
     quoteMap: {
       title: "Preise",
       description:
-        "Wie Antworten zu Positionen werden, wenn der Assistent eine Buchung entwirft. Regeln fügen Produkte aus deinem Katalog hinzu; nach allem anderen, etwa der Anfahrt, fragt der Assistent.",
+        "Wie Antworten zu Positionen werden, wenn der Assistent aus einer Antwort entwirft. Regeln fügen Produkte aus deinem Katalog hinzu; nach allem anderen, etwa der Anfahrt, fragt der Assistent.",
       empty:
         "Noch keine Regeln. Lege eine für jedes Paket an und für Extras wie zusätzliche Maskottchen oder einen Abendzuschlag.",
       noProducts: "Lege deine Pakete und Extras zuerst als Produkte an.",
@@ -168,7 +168,7 @@ export default {
       add: "Regel hinzufügen",
       caution: "Erstattbare Kaution ({{currency}})",
       cautionHint:
-        "Wird jeder Buchung aus diesem Formular voll hinzugefügt. Leer lassen für keine.",
+        "Wird jedem Entwurf aus den Antworten dieses Formulars voll hinzugefügt. Leer lassen für keine.",
       invalid:
         "Die Preisregeln konnten nicht gelesen werden. Lade die Seite neu und versuche es noch einmal.",
       unknownProduct:
@@ -188,7 +188,7 @@ export default {
       step4:
         "Trigger → Trigger hinzufügen: sendToCollectAm, Aus Formular, Beim Senden des Formulars.",
       step5:
-        "Sende eine Testantwort. Sie erscheint innerhalb weniger Sekunden unter Buchungen.",
+        "Sende eine Testantwort. Sie erscheint innerhalb weniger Sekunden unter Formulare.",
     },
     verifiedEmail:
       "Um auch die Google-E-Mail jeder Kundschaft zu erhalten, aktiviere im Formular Einstellungen → Antworten → E-Mail-Adressen erfassen → Bestätigt.",
@@ -204,10 +204,10 @@ export default {
     script: "Skript",
     archive: "Formular trennen",
     archiveHint:
-      "Nimmt keine Antworten dieses Formulars mehr an. Bereits eingegangene Buchungen bleiben.",
+      "Nimmt keine Antworten dieses Formulars mehr an. Bereits eingegangene Antworten bleiben.",
     lastReceived: "Letzte Antwort {{date}}",
-    bookingsCount_one: "{{count}} Buchung",
-    bookingsCount_other: "{{count}} Buchungen",
+    bookingsCount_one: "{{count}} Antwort",
+    bookingsCount_other: "{{count}} Antworten",
   },
   toasts: {
     formArchived: "Formular getrennt.",
@@ -215,7 +215,7 @@ export default {
       "{{name}} verbunden. Füge als Nächstes das Skript zum Formular hinzu.",
     formSaved: "{{name}} gespeichert.",
     status: {
-      declined: "Buchung abgelehnt.",
+      declined: "Antwort abgelehnt.",
       new: "Als neu markiert.",
       spam: "Als Spam markiert.",
     },

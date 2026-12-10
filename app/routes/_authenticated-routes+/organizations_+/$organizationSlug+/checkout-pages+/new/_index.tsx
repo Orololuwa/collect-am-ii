@@ -675,7 +675,7 @@ export default function NewCheckoutPageRoute({
 
     try {
       const response = await fetch(
-        `/organizations/${loaderData.organizationSlug}/templates/${receiptTemplateId}/preview`,
+        `/organizations/${loaderData.organizationSlug}/documents/${receiptTemplateId}/preview`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -759,7 +759,7 @@ export default function NewCheckoutPageRoute({
 
     try {
       const response = await fetch(
-        `/organizations/${loaderData.organizationSlug}/templates/${invoiceTemplateId}/preview`,
+        `/organizations/${loaderData.organizationSlug}/documents/${invoiceTemplateId}/preview`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },

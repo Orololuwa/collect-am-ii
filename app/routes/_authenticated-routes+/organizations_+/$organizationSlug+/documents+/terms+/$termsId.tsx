@@ -38,7 +38,7 @@ export async function loader({ params, context }: Route.LoaderArgs) {
     {
       breadcrumb: {
         title: terms.name,
-        to: href("/organizations/:organizationSlug/terms/:termsId", {
+        to: href("/organizations/:organizationSlug/documents/terms/:termsId", {
           organizationSlug: params.organizationSlug,
           termsId: terms.id,
         }),
@@ -80,7 +80,7 @@ export default function TermsRoute({
   const [previewId, setPreviewId] = useState<string | null>(null);
   const pdfUrl = (versionId: string) =>
     href(
-      "/organizations/:organizationSlug/terms/:termsId/versions/:versionId/pdf",
+      "/organizations/:organizationSlug/documents/terms/:termsId/versions/:versionId/pdf",
       {
         organizationSlug: params.organizationSlug,
         termsId: terms.id,
@@ -99,7 +99,7 @@ export default function TermsRoute({
         <p className="text-muted-foreground text-sm">
           <Link
             className="hover:underline"
-            to={href("/organizations/:organizationSlug/terms", {
+            to={href("/organizations/:organizationSlug/documents/terms", {
               organizationSlug: params.organizationSlug,
             })}
           >

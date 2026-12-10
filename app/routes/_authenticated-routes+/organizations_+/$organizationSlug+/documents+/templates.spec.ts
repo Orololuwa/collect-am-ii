@@ -24,7 +24,7 @@ import { toFormData } from "~/utils/to-form-data";
 
 setupMockServerLifecycle(...auth0Handlers);
 
-const pattern = "/organizations/:organizationSlug/templates";
+const pattern = "/organizations/:organizationSlug/documents";
 
 async function call<T>(
   handler: (args: never) => Promise<T>,
@@ -44,7 +44,7 @@ async function call<T>(
   const request = await createAuthenticatedRequest({
     formData: formData ? toFormData(formData) : undefined,
     method: formData ? "POST" : "GET",
-    url: `http://localhost:3000/organizations/${organization.slug}/templates${search}`,
+    url: `http://localhost:3000/organizations/${organization.slug}/documents${search}`,
     user,
   });
   return await handler({
@@ -99,7 +99,7 @@ describe("templates library", () => {
 
     expect(response.status).toBe(302);
     expect(response.headers.get("Location")).toBe(
-      `/organizations/${setup.organization.slug}/templates/${template.id}?mode=edit`,
+      `/organizations/${setup.organization.slug}/documents/${template.id}?mode=edit`,
     );
     expect(template).toMatchObject({
       isDefault: true,

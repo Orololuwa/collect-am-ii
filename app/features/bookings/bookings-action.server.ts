@@ -73,7 +73,7 @@ export async function createBookingFormAction({
     },
   });
   return redirectWithToast(
-    href("/organizations/:organizationSlug/bookings/forms/:sourceId", {
+    href("/organizations/:organizationSlug/forms/connected/:sourceId", {
       organizationSlug: params.organizationSlug,
       sourceId: source.id,
     }),
@@ -200,7 +200,7 @@ export async function archiveBookingFormAction(
     throw notFound();
   }
   return redirectWithToast(
-    href("/organizations/:organizationSlug/bookings/forms", {
+    href("/organizations/:organizationSlug/forms/connected", {
       organizationSlug: params.organizationSlug,
     }),
     { title: i18n.t("bookings:toasts.formArchived"), type: "success" },

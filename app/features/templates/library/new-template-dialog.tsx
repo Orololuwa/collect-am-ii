@@ -101,7 +101,7 @@ export function NewTemplateDialog({
   const dealTypes = TEMPLATE_TYPES.filter((info) => info.usedInDeals);
   const otherTypes = TEMPLATE_TYPES.filter((info) => !info.usedInDeals);
   const previewUrl = (templateId: string) =>
-    href("/organizations/:organizationSlug/templates/:templateId/preview", {
+    href("/organizations/:organizationSlug/documents/:templateId/preview", {
       organizationSlug,
       templateId,
     });
@@ -152,7 +152,7 @@ export function NewTemplateDialog({
         </DialogHeader>
 
         <Form
-          action={href("/organizations/:organizationSlug/templates", {
+          action={href("/organizations/:organizationSlug/documents", {
             organizationSlug,
           })}
           className="flex min-h-0 flex-1 flex-col"

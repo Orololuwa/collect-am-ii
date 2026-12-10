@@ -18,7 +18,7 @@ import { organizationMembershipContext } from "~/features/organizations/organiza
 import { cn } from "~/lib/utils";
 import { getPageTitle } from "~/utils/get-page-title.server";
 
-export async function loader({ request, params, context }: Route.LoaderArgs) {
+export async function loader({ request, context }: Route.LoaderArgs) {
   const { organization, headers } = context.get(organizationMembershipContext);
   const i18n = getInstance(context);
   const searchParams = new URL(request.url).searchParams;
@@ -50,12 +50,6 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
         status: booking.status,
         submittedAt: booking.submittedAt.toISOString(),
       })),
-      breadcrumb: {
-        title: i18n.t("bookings:breadcrumb"),
-        to: href("/organizations/:organizationSlug/bookings", {
-          organizationSlug: params.organizationSlug,
-        }),
-      },
       hasForms,
       newCount,
       page,
@@ -78,10 +72,10 @@ export default function BookingsRoute({
   const { t, i18n } = useTranslation("bookings", { keyPrefix: "list" });
   const { bookings, status, page, totalPages, newCount, hasForms } = loaderData;
   const organizationSlug = params.organizationSlug;
-  const listUrl = href("/organizations/:organizationSlug/bookings", {
+  const listUrl = href("/organizations/:organizationSlug/forms", {
     organizationSlug,
   });
-  const formsUrl = href("/organizations/:organizationSlug/bookings/forms", {
+  const formsUrl = href("/organizations/:organizationSlug/forms/connected", {
     organizationSlug,
   });
   const urlFor = (next: { status?: BookingStatusFilter; page?: number }) => {
@@ -172,7 +166,7 @@ export default function BookingsRoute({
                 <Link
                   className="flex items-center gap-3 px-4 py-3 hover:bg-accent/50"
                   to={href(
-                    "/organizations/:organizationSlug/bookings/:bookingId",
+                    "/organizations/:organizationSlug/forms/:bookingId",
                     { bookingId: booking.id, organizationSlug },
                   )}
                 >

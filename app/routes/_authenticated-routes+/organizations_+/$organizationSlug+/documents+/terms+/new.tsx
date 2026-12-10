@@ -15,7 +15,7 @@ export async function loader({ params, context }: Route.LoaderArgs) {
     {
       breadcrumb: {
         title: i18n.t("terms:newBreadcrumb"),
-        to: href("/organizations/:organizationSlug/terms/new", {
+        to: href("/organizations/:organizationSlug/documents/terms/new", {
           organizationSlug: params.organizationSlug,
         }),
       },

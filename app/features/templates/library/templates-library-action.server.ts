@@ -80,7 +80,7 @@ export async function templatesLibraryAction({
       type: body.type,
     });
     return redirectWithToast(
-      `${href("/organizations/:organizationSlug/templates/:templateId", {
+      `${href("/organizations/:organizationSlug/documents/:templateId", {
         organizationSlug: params.organizationSlug,
         templateId: created.id,
       })}?mode=edit`,

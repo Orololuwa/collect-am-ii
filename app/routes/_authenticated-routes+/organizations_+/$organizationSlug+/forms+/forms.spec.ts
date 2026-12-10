@@ -1,9 +1,13 @@
 import { describe, expect, test } from "vitest";
 
+import { loader as bookingsRedirect } from "../bookings.$";
 import { loader as listLoader } from "./_index";
 import { action as bookingAction, loader as bookingLoader } from "./$bookingId";
-import { action as formsAction } from "./forms._index";
-import { action as formAction, loader as formLoader } from "./forms.$sourceId";
+import { action as formsAction } from "./connected._index";
+import {
+  action as formAction,
+  loader as formLoader,
+} from "./connected.$sourceId";
 import {
   ARCHIVE_BOOKING_FORM_INTENT,
   CREATE_BOOKING_FORM_INTENT,
@@ -98,8 +102,8 @@ describe("bookings routes", () => {
     const result = (await callRoute({
       handler: listLoader,
       params: { organizationSlug: organization.slug },
-      path: `/organizations/${organization.slug}/bookings`,
-      pattern: "/organizations/:organizationSlug/bookings",
+      path: `/organizations/${organization.slug}/forms`,
+      pattern: "/organizations/:organizationSlug/forms",
       user,
     })) as { data: { bookings: { id: string }[]; newCount: number } };
 
@@ -113,8 +117,8 @@ describe("bookings routes", () => {
       bookingId: booking.id,
       organizationSlug: organization.slug,
     };
-    const path = `/organizations/${organization.slug}/bookings/${booking.id}`;
-    const pattern = "/organizations/:organizationSlug/bookings/:bookingId";
+    const path = `/organizations/${organization.slug}/forms/${booking.id}`;
+    const pattern = "/organizations/:organizationSlug/forms/:bookingId";
 
     await callRoute({
       formData: form([
@@ -150,8 +154,8 @@ describe("bookings routes", () => {
       callRoute({
         handler: bookingLoader,
         params: { bookingId: booking.id, organizationSlug: organization.slug },
-        path: `/organizations/${organization.slug}/bookings/${booking.id}`,
-        pattern: "/organizations/:organizationSlug/bookings/:bookingId",
+        path: `/organizations/${organization.slug}/forms/${booking.id}`,
+        pattern: "/organizations/:organizationSlug/forms/:bookingId",
         user,
       }),
     ).rejects.toMatchObject({ init: { status: 404 } });
@@ -167,8 +171,8 @@ describe("bookings routes", () => {
       ]),
       handler: formsAction,
       params: { organizationSlug: organization.slug },
-      path: `/organizations/${organization.slug}/bookings/forms`,
-      pattern: "/organizations/:organizationSlug/bookings/forms",
+      path: `/organizations/${organization.slug}/forms/connected`,
+      pattern: "/organizations/:organizationSlug/forms/connected",
       user,
     })) as Response;
 
@@ -180,15 +184,16 @@ describe("bookings routes", () => {
     expect(source.name).toEqual("Corporate form");
     expect(source.recipients.map((r) => r.userId)).toEqual([user.id]);
     expect(response.headers.get("Location")).toEqual(
-      `/organizations/${organization.slug}/bookings/forms/${source.id}`,
+      `/organizations/${organization.slug}/forms/connected/${source.id}`,
     );
   });
 
   test("given: settings for a form, should: save recipients, extra emails, the field map and the pause", async () => {
     const { organization, user, source } = await setupFormWithBooking();
     const params = { organizationSlug: organization.slug, sourceId: source.id };
-    const path = `/organizations/${organization.slug}/bookings/forms/${source.id}`;
-    const pattern = "/organizations/:organizationSlug/bookings/forms/:sourceId";
+    const path = `/organizations/${organization.slug}/forms/connected/${source.id}`;
+    const pattern =
+      "/organizations/:organizationSlug/forms/connected/:sourceId";
 
     await callRoute({
       formData: form([
@@ -249,8 +254,8 @@ describe("bookings routes", () => {
       ]),
       handler: formAction,
       params: { organizationSlug: organization.slug, sourceId: source.id },
-      path: `/organizations/${organization.slug}/bookings/forms/${source.id}`,
-      pattern: "/organizations/:organizationSlug/bookings/forms/:sourceId",
+      path: `/organizations/${organization.slug}/forms/connected/${source.id}`,
+      pattern: "/organizations/:organizationSlug/forms/connected/:sourceId",
       user,
     })) as { init: { status?: number } | null };
 
@@ -282,8 +287,9 @@ describe("bookings routes", () => {
       },
     });
     const params = { organizationSlug: organization.slug, sourceId: source.id };
-    const path = `/organizations/${organization.slug}/bookings/forms/${source.id}`;
-    const pattern = "/organizations/:organizationSlug/bookings/forms/:sourceId";
+    const path = `/organizations/${organization.slug}/forms/connected/${source.id}`;
+    const pattern =
+      "/organizations/:organizationSlug/forms/connected/:sourceId";
     const save = (quoteMap: unknown) =>
       callRoute({
         formData: form([
@@ -330,8 +336,8 @@ describe("bookings routes", () => {
     const page = (await callRoute({
       handler: bookingLoader,
       params: { bookingId: booking.id, organizationSlug: organization.slug },
-      path: `/organizations/${organization.slug}/bookings/${booking.id}`,
-      pattern: "/organizations/:organizationSlug/bookings/:bookingId",
+      path: `/organizations/${organization.slug}/forms/${booking.id}`,
+      pattern: "/organizations/:organizationSlug/forms/:bookingId",
       user,
     })) as {
       data: {
@@ -356,8 +362,8 @@ describe("bookings routes", () => {
       formData: form([["intent", ARCHIVE_BOOKING_FORM_INTENT]]),
       handler: formAction,
       params: { organizationSlug: organization.slug, sourceId: source.id },
-      path: `/organizations/${organization.slug}/bookings/forms/${source.id}`,
-      pattern: "/organizations/:organizationSlug/bookings/forms/:sourceId",
+      path: `/organizations/${organization.slug}/forms/connected/${source.id}`,
+      pattern: "/organizations/:organizationSlug/forms/connected/:sourceId",
       user,
     })) as Response;
 
@@ -369,5 +375,28 @@ describe("bookings routes", () => {
     expect(
       await prisma.bookingRequest.count({ where: { sourceId: source.id } }),
     ).toEqual(1);
+  });
+});
+
+describe("old bookings links", () => {
+  const redirectFrom = (rest: string) => {
+    const response = bookingsRedirect({
+      params: { "*": rest, organizationSlug: "acme" },
+      request: new Request(
+        `http://localhost:3000/organizations/acme/bookings/${rest}`,
+      ),
+    } as never) as Response;
+    return response.headers.get("Location");
+  };
+
+  test("given: old booking and connected form links, should: send them to the same place under Forms", () => {
+    expect(redirectFrom("")).toEqual("/organizations/acme/forms");
+    expect(redirectFrom("abc123")).toEqual("/organizations/acme/forms/abc123");
+    expect(redirectFrom("forms")).toEqual(
+      "/organizations/acme/forms/connected",
+    );
+    expect(redirectFrom("forms/src1")).toEqual(
+      "/organizations/acme/forms/connected/src1",
+    );
   });
 });

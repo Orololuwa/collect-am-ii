@@ -157,14 +157,14 @@ export default {
     pages_one: "{{count}} Seite",
     pages_other: "{{count}} Seiten",
     remove: "{{title}} entfernen",
-    title: "Geschäftsdokumente",
-    upload: "Dokument hochladen",
+    title: "Referenzdateien",
+    upload: "Datei hochladen",
     uploading: "Wird hochgeladen…",
   },
   empty: {
     body: "Ich erstelle Angebote und Rechnungen als Entwurf, finde und lege Kunden und Produkte an und erkläre deine Workflows und Vorlagen. Du prüfst jeden Entwurf und sendest ihn selbst.",
     contextSuggestions: {
-      booking: "Angebot oder Rechnung für diese Buchung entwerfen",
+      booking: "Angebot oder Rechnung für diese Antwort entwerfen",
       customer: "Diesem Kunden eine Rechnung stellen",
       deal: "Was ist bei diesem Deal los?",
       template: "Welche Workflows nutzen diese Vorlage?",
@@ -196,7 +196,7 @@ export default {
   },
   history: {
     drawerDescription:
-      "Starte einen neuen Chat, öffne einen früheren oder verwalte deine Geschäftsdokumente.",
+      "Starte einen neuen Chat, öffne einen früheren oder verwalte deine Referenzdateien.",
     empty: "Noch keine Chats.",
     title: "Chats",
     untitled: "Chat ohne Titel",
@@ -240,7 +240,7 @@ export default {
       becomes: "{{name}} wird deine Standardvorlage für {{type}}.",
       confirm: "Als Standard festlegen",
       done: "Erledigt. Neue Deals nutzen diese Vorlage, sofern ihr Schritt keine andere wählt.",
-      open: "Vorlagen öffnen",
+      open: "Dokumente öffnen",
       replaces:
         "{{name}} wird deine Standardvorlage für {{type}} statt {{replaces}}.",
       title: "Standardvorlage ändern",
@@ -264,9 +264,9 @@ export default {
     openDeal: "Deal öffnen",
   },
   tools: {
-    draft_from_booking: "Entwurf aus der Buchung",
-    get_booking_request: "Buchung wird gelesen",
-    list_booking_requests: "Buchungen werden geprüft",
+    draft_from_booking: "Entwurf aus der Antwort",
+    get_booking_request: "Antwort wird gelesen",
+    list_booking_requests: "Antworten werden geprüft",
     list_terms: "AGB werden geprüft",
     create_terms: "AGB werden gespeichert",
     create_template: "Vorlage wird angelegt",

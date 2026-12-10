@@ -5,7 +5,7 @@ import { ChevronRightIcon, PlugIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { data, Form, href, Link, useNavigation } from "react-router";
 
-import type { Route } from "./+types/forms._index";
+import type { Route } from "./+types/connected._index";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import {
@@ -47,7 +47,7 @@ export async function loader({ params, context }: Route.LoaderArgs) {
     {
       breadcrumb: {
         title: i18n.t("bookings:formsBreadcrumb"),
-        to: href("/organizations/:organizationSlug/bookings/forms", {
+        to: href("/organizations/:organizationSlug/forms/connected", {
           organizationSlug: params.organizationSlug,
         }),
       },
@@ -175,7 +175,7 @@ export default function BookingFormsRoute({
               <Link
                 className="flex items-center gap-3 px-4 py-3 hover:bg-accent/50"
                 to={href(
-                  "/organizations/:organizationSlug/bookings/forms/:sourceId",
+                  "/organizations/:organizationSlug/forms/connected/:sourceId",
                   { organizationSlug, sourceId: source.id },
                 )}
               >

@@ -1,0 +1,250 @@
+import type { CSSProperties } from "react";
+
+import type { LetterheadHeaderStyle, ResolvedLetterhead } from "../letterhead";
+import { fontStack, LOGO_HEIGHTS } from "../letterhead";
+
+/*
+ * The letterhead as it sits on paper. Paper is always white, so these use
+ * the letterhead's own colours as inline styles rather than the app theme.
+ */
+
+const MUTED = "#555555";
+
+function Logo({ letterhead }: { letterhead: ResolvedLetterhead }) {
+  if (!letterhead.logo) return null;
+  return (
+    <img
+      alt={letterhead.name}
+      src={letterhead.logo}
+      style={{
+        display: "block",
+        height: LOGO_HEIGHTS[letterhead.logoSize],
+        maxWidth: 220,
+        objectFit: "contain",
+        width: "auto",
+      }}
+    />
+  );
+}
+
+function Name({
+  letterhead,
+  color,
+  align = "left",
+}: {
+  letterhead: ResolvedLetterhead;
+  color: string;
+  align?: CSSProperties["textAlign"];
+}) {
+  return (
+    <div
+      style={{
+        display: "flex",
+        flexDirection: "column",
+        gap: 2,
+        textAlign: align,
+      }}
+    >
+      <span
+        style={{
+          color,
+          fontFamily: fontStack(letterhead.headingFont),
+          fontSize: 20,
+          fontWeight: 700,
+          lineHeight: 1.2,
+        }}
+      >
+        {letterhead.name}
+      </span>
+      {letterhead.tagline ? (
+        <span style={{ color, fontSize: 11, opacity: 0.85 }}>
+          {letterhead.tagline}
+        </span>
+      ) : null}
+    </div>
+  );
+}
+
+/** The top of every document: Classic, Band or Centred. */
+export function LetterheadHeader({
+  letterhead,
+  headerStyle = letterhead.headerStyle,
+}: {
+  letterhead: ResolvedLetterhead;
+  headerStyle?: LetterheadHeaderStyle;
+}) {
+  const body = fontStack(letterhead.bodyFont);
+  if (headerStyle === "band") {
+    return (
+      <header
+        data-letterhead="band"
+        style={{
+          alignItems: "center",
+          background: letterhead.mainColor,
+          color: letterhead.onMain,
+          display: "flex",
+          fontFamily: body,
+          gap: 16,
+          padding: "20px 32px",
+        }}
+      >
+        <Logo letterhead={letterhead} />
+        <Name color={letterhead.onMain} letterhead={letterhead} />
+      </header>
+    );
+  }
+  if (headerStyle === "centred") {
+    return (
+      <header
+        data-letterhead="centred"
+        style={{ fontFamily: body, padding: "24px 32px 0" }}
+      >
+        <div
+          style={{
+            alignItems: "center",
+            display: "flex",
+            flexDirection: "column",
+            gap: 8,
+          }}
+        >
+          <Logo letterhead={letterhead} />
+          <Name
+            align="center"
+            color={letterhead.mainColor}
+            letterhead={letterhead}
+          />
+          {letterhead.contact.length > 0 ? (
+            <span style={{ color: MUTED, fontSize: 10.5, textAlign: "center" }}>
+              {letterhead.contact.map((item) => item.value).join(" · ")}
+            </span>
+          ) : null}
+        </div>
+        <div
+          style={{
+            background: letterhead.mainColor,
+            borderRadius: 2,
+            height: 3,
+            marginTop: 16,
+          }}
+        />
+      </header>
+    );
+  }
+  return (
+    <header
+      data-letterhead="classic"
+      style={{ fontFamily: body, padding: "24px 32px 0" }}
+    >
+      <div
+        style={{
+          alignItems: "center",
+          display: "flex",
+          gap: 16,
+          justifyContent: "space-between",
+        }}
+      >
+        <div
+          style={{
+            alignItems: "center",
+            display: "flex",
+            gap: 14,
+            minWidth: 0,
+          }}
+        >
+          <Logo letterhead={letterhead} />
+          <Name color={letterhead.mainColor} letterhead={letterhead} />
+        </div>
+        {letterhead.contact.length > 0 ? (
+          <div
+            style={{
+              color: MUTED,
+              display: "flex",
+              flexDirection: "column",
+              fontSize: 10.5,
+              gap: 1,
+              textAlign: "right",
+            }}
+          >
+            {letterhead.contact.slice(0, 4).map((item) => (
+              <span key={item.kind}>{item.value}</span>
+            ))}
+          </div>
+        ) : null}
+      </div>
+      <div
+        style={{
+          background: letterhead.mainColor,
+          borderRadius: 2,
+          height: 3,
+          marginTop: 16,
+        }}
+      />
+    </header>
+  );
+}
+
+/** The bottom of every page: the footer line, contact details, page numbers. */
+export function LetterheadFooter({
+  letterhead,
+  page = 1,
+  pages = 1,
+  headerStyle = letterhead.headerStyle,
+  pageLabel,
+}: {
+  letterhead: ResolvedLetterhead;
+  page?: number;
+  pages?: number;
+  headerStyle?: LetterheadHeaderStyle;
+  /** "Page 1 of 1", in the document's language. */
+  pageLabel?: string;
+}) {
+  // The band has no room for contact details, so they always move here.
+  const showContact =
+    (letterhead.footerContact || headerStyle === "band") &&
+    letterhead.contact.length > 0;
+  const hidden =
+    !letterhead.footerText && !showContact && !letterhead.pageNumbers;
+  if (hidden) return null;
+  return (
+    <footer
+      data-letterhead="footer"
+      style={{
+        borderTop: "1px solid #e5e5e5",
+        color: MUTED,
+        display: "flex",
+        flexWrap: "wrap",
+        fontFamily: fontStack(letterhead.bodyFont),
+        fontSize: 9.5,
+        gap: "4px 16px",
+        justifyContent: "space-between",
+        margin: "0 32px",
+        padding: "10px 0 16px",
+      }}
+    >
+      <div
+        style={{
+          display: "flex",
+          flexDirection: "column",
+          gap: 2,
+          minWidth: 0,
+        }}
+      >
+        {letterhead.footerText ? (
+          <span style={{ color: letterhead.textColor }}>
+            {letterhead.footerText}
+          </span>
+        ) : null}
+        {showContact ? (
+          <span>
+            {letterhead.contact.map((item) => item.value).join(" · ")}
+          </span>
+        ) : null}
+      </div>
+      {letterhead.pageNumbers ? (
+        <span style={{ whiteSpace: "nowrap" }}>
+          {pageLabel ?? `Page ${page} of ${pages}`}
+        </span>
+      ) : null}
+    </footer>
+  );
+}

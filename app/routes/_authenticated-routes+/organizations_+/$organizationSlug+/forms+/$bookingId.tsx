@@ -100,7 +100,7 @@ export async function loader({ params, context }: Route.LoaderArgs) {
       },
       breadcrumb: {
         title,
-        to: href("/organizations/:organizationSlug/bookings/:bookingId", {
+        to: href("/organizations/:organizationSlug/forms/:bookingId", {
           bookingId: booking.id,
           organizationSlug: params.organizationSlug,
         }),
@@ -235,7 +235,7 @@ function NextStepCard({
     when: when ? t("whatsappWhen", { when }) : "",
   });
   const settingsUrl = href(
-    "/organizations/:organizationSlug/bookings/forms/:sourceId",
+    "/organizations/:organizationSlug/forms/connected/:sourceId",
     { organizationSlug, sourceId: booking.sourceId },
   );
   const dealQuery = new URLSearchParams({

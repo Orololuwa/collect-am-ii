@@ -36,26 +36,29 @@ export type DashboardActivity =
  * Whether the organization has done the steps the first-run checklist lists.
  */
 async function getSetupProgress(organizationId: string) {
-  const [templates, checkoutPages, payments, members] = await Promise.all([
-    prisma.template.count({ where: { organizationId } }),
-    prisma.checkoutPage.count({ where: { organizationId } }),
-    prisma.payment.count({
-      where: {
-        organizationId,
-        purpose: "sale",
-        status: { in: [...COLLECTED_STATUSES] },
-      },
-    }),
-    prisma.organizationMembership.count({
-      where: {
-        organizationId,
-        OR: [{ deactivatedAt: null }, { deactivatedAt: { gt: new Date() } }],
-      },
-    }),
-  ]);
+  const [templates, checkoutPages, payments, members, letterheads] =
+    await Promise.all([
+      prisma.template.count({ where: { organizationId } }),
+      prisma.checkoutPage.count({ where: { organizationId } }),
+      prisma.payment.count({
+        where: {
+          organizationId,
+          purpose: "sale",
+          status: { in: [...COLLECTED_STATUSES] },
+        },
+      }),
+      prisma.organizationMembership.count({
+        where: {
+          organizationId,
+          OR: [{ deactivatedAt: null }, { deactivatedAt: { gt: new Date() } }],
+        },
+      }),
+      prisma.letterhead.count({ where: { organizationId } }),
+    ]);
 
   return {
     hasCheckoutPage: checkoutPages > 0,
+    hasLetterhead: letterheads > 0,
     hasPayment: payments > 0,
     hasTeammates: members > 1,
     hasTemplate: templates > 0,

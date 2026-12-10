@@ -35,7 +35,7 @@ export function PreviewModal({
 
     try {
       const response = await fetch(
-        `/organizations/${params.organizationSlug}/templates/${params.templateId}/preview`,
+        `/organizations/${params.organizationSlug}/documents/${params.templateId}/preview`,
         {
           method: "POST",
           headers: {

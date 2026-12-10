@@ -6,7 +6,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { data, Form, href, Link, useNavigation } from "react-router";
 
-import type { Route } from "./+types/forms.$sourceId";
+import type { Route } from "./+types/connected.$sourceId";
 import { StickyActionBar } from "~/components/sticky-action-bar";
 import { Button } from "~/components/ui/button";
 import {
@@ -86,7 +86,7 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
       apiKeyPrefix: apiKey?.keyPrefix ?? null,
       breadcrumb: {
         title: source.name,
-        to: href("/organizations/:organizationSlug/bookings/forms/:sourceId", {
+        to: href("/organizations/:organizationSlug/forms/connected/:sourceId", {
           organizationSlug: params.organizationSlug,
           sourceId: source.id,
         }),
@@ -192,7 +192,7 @@ export default function BookingFormRoute({
         <p className="text-muted-foreground text-sm">
           <Link
             className="hover:underline"
-            to={href("/organizations/:organizationSlug/bookings/forms", {
+            to={href("/organizations/:organizationSlug/forms/connected", {
               organizationSlug: params.organizationSlug,
             })}
           >

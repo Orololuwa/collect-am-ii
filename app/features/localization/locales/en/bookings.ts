@@ -1,14 +1,14 @@
 export default {
-  breadcrumb: "Bookings",
-  pageTitle: "Bookings",
-  bookingPageTitle: "Booking",
+  breadcrumb: "Forms",
+  pageTitle: "Forms",
+  bookingPageTitle: "Response",
   formsBreadcrumb: "Connected forms",
   formsPageTitle: "Connected forms",
   formPageTitle: "Connected form",
   list: {
-    title: "Bookings",
+    title: "Forms",
     description:
-      "Responses from your connected booking forms. Each one waits here until you act on it.",
+      "Responses from your connected forms. Each one waits here until you act on it.",
     tabs: { all: "All", new: "New" },
     manageForms: "Connected forms",
     columns: {
@@ -22,10 +22,10 @@ export default {
     empty: {
       action: "Connect a form",
       description:
-        "Connect a booking form and every response will show up here, with the customer added for you.",
-      title: "No bookings yet",
+        "Connect a form and every response will show up here, with the customer added for you.",
+      title: "No responses yet",
     },
-    emptyNew: "No new bookings. Everything has been looked at.",
+    emptyNew: "No new responses. Everything has been looked at.",
     unnamed: "No name given",
     previous: "Previous",
     next: "Next",
@@ -39,7 +39,7 @@ export default {
   },
   detail: {
     received: "Received {{date}} from {{form}}",
-    details: "Booking details",
+    details: "Details",
     fields: {
       customerName: "Customer",
       email: "Email",
@@ -58,18 +58,18 @@ export default {
       "No customer was added because the response had no name, email or phone.",
     next: {
       title: "Next step",
-      follows: "Bookings from this form follow",
+      follows: "Responses from this form follow",
       noWorkflow: "This form has no workflow yet.",
       chooseWorkflow: "Choose one",
       draft: "Draft the quote or invoice",
-      draftPrompt: "Draft the first document for this booking.",
+      draftPrompt: "Draft the first document for this response.",
       draftHint:
-        "The assistant reads this booking and prepares the first document of the workflow. Nothing reaches the customer until you press Send on the draft.",
+        "The assistant reads this response and prepares the first document of the workflow. Nothing reaches the customer until you press Send on the draft.",
       noCustomer:
         "Add the customer first: this response had no name, email or phone.",
       whatsapp: "Message on WhatsApp",
       whatsappMessage:
-        "Hi {{name}}, thank you for booking with {{business}}. We've received your request{{when}} and will send your quotation and payment details shortly.",
+        "Hi {{name}}, thank you for choosing {{business}}. We've received your request{{when}} and will send your quotation and payment details shortly.",
       at: " at ",
       whatsappWhen: " for {{when}}",
       manualDeal: "Start a deal yourself",
@@ -93,22 +93,22 @@ export default {
   forms: {
     title: "Connected forms",
     description:
-      "Booking forms that send each response to CollectAm, such as a Google Form.",
+      "Forms that send each response to CollectAm, such as a Google Form.",
     add: "Connect a form",
-    addTitle: "Connect a booking form",
+    addTitle: "Connect a form",
     addDescription:
       'Name it the way you\'d recognise it, like "Booking form" or "Corporate form".',
     name: "Name",
     nameRequired: "Give the form a name.",
     nameTooLong: "Keep the name under 100 characters.",
     workflow: "Workflow",
-    workflowHint: "The workflow bookings from this form will follow.",
+    workflowHint: "The workflow responses from this form will follow.",
     noWorkflow: "None yet",
     create: "Connect",
     creating: "Connecting…",
     empty: "No forms connected yet.",
     columns: {
-      bookings: "Bookings",
+      bookings: "Responses",
       lastReceived: "Last response",
       name: "Form",
       status: "Status",
@@ -119,7 +119,7 @@ export default {
     statusPaused: "Paused",
     open: "Set up",
     settings: "Settings",
-    recipients: "Who hears about new bookings",
+    recipients: "Who hears about new responses",
     recipientsHint:
       "They get a notification in CollectAm and an email. If nobody is ticked, every member hears.",
     notifyEmails: "Also email",
@@ -141,7 +141,7 @@ export default {
     quoteMap: {
       title: "Pricing",
       description:
-        "How answers become lines when the assistant drafts a booking. Rules add products from your catalogue; the assistant asks for anything else, like transport.",
+        "How answers become lines when the assistant drafts from a response. Rules add products from your catalogue; the assistant asks for anything else, like transport.",
       empty:
         "No rules yet. Add one for each package, and for extras like additional mascots or a night fee.",
       noProducts: "Add your packages and extras as products first.",
@@ -165,7 +165,7 @@ export default {
       add: "Add a rule",
       caution: "Refundable caution ({{currency}})",
       cautionHint:
-        "Added in full to every booking from this form. Leave empty for none.",
+        "Added in full to every draft from this form's responses. Leave empty for none.",
       invalid:
         "The pricing rules couldn't be read. Reload the page and try again.",
       unknownProduct:
@@ -183,7 +183,7 @@ export default {
       step4:
         "Triggers → Add trigger: sendToCollectAm, From form, On form submit.",
       step5:
-        "Submit a test response. It shows up in Bookings within a few seconds.",
+        "Submit a test response. It shows up in Forms within a few seconds.",
     },
     verifiedEmail:
       "To get each customer's Google email too, turn on Settings → Responses → Collect email addresses → Verified in the form.",
@@ -199,17 +199,17 @@ export default {
     script: "Script",
     archive: "Disconnect form",
     archiveHint:
-      "Stops accepting this form's responses. Bookings already received stay.",
+      "Stops accepting this form's responses. Responses already received stay.",
     lastReceived: "Last response {{date}}",
-    bookingsCount_one: "{{count}} booking",
-    bookingsCount_other: "{{count}} bookings",
+    bookingsCount_one: "{{count}} response",
+    bookingsCount_other: "{{count}} responses",
   },
   toasts: {
     formArchived: "Form disconnected.",
     formCreated: "Connected {{name}}. Next, add the script to the form.",
     formSaved: "Saved {{name}}.",
     status: {
-      declined: "Booking declined.",
+      declined: "Response declined.",
       new: "Marked as new.",
       spam: "Marked as spam.",
     },

@@ -450,7 +450,7 @@ export function TemplatesSummary({
     keyPrefix: "dashboard.templates",
   });
   const locale = i18n.language;
-  const templatesUrl = href("/organizations/:organizationSlug/templates", {
+  const templatesUrl = href("/organizations/:organizationSlug/documents", {
     organizationSlug,
   });
 
@@ -504,7 +504,7 @@ export function TemplatesSummary({
                 <Link
                   className="flex h-full flex-col gap-1 rounded-lg border bg-muted/40 p-3 hover:bg-accent"
                   to={href(
-                    "/organizations/:organizationSlug/templates/:templateId",
+                    "/organizations/:organizationSlug/documents/:templateId",
                     { organizationSlug, templateId: template.id },
                   )}
                 >

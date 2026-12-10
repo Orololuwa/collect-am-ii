@@ -1,6 +1,6 @@
 import { describe, expect, test, vi } from "vitest";
 
-import { action as workflowAction } from "../workflows+/$workflowId";
+import { action as workflowAction } from "../../workflows+/$workflowId";
 import { action as termsAction } from "./$termsId";
 import { loader as pdfLoader } from "./$termsId_.versions.$versionId.pdf";
 import { action as importAction } from "./import";
@@ -93,8 +93,8 @@ describe("terms routes", () => {
       }),
       handler: newAction,
       params: { organizationSlug: organization.slug },
-      path: `/organizations/${organization.slug}/terms/new`,
-      pattern: "/organizations/:organizationSlug/terms/new",
+      path: `/organizations/${organization.slug}/documents/terms/new`,
+      pattern: "/organizations/:organizationSlug/documents/terms/new",
       user,
     })) as Response;
 
@@ -104,7 +104,7 @@ describe("terms routes", () => {
     });
     expect(response.status).toEqual(302);
     expect(response.headers.get("Location")).toEqual(
-      `/organizations/${organization.slug}/terms/${terms.id}`,
+      `/organizations/${organization.slug}/documents/terms/${terms.id}`,
     );
     expect(terms.versions).toHaveLength(1);
     expect(terms.versions[0]).toMatchObject({
@@ -124,8 +124,8 @@ describe("terms routes", () => {
       }),
       handler: newAction,
       params: { organizationSlug: organization.slug },
-      path: `/organizations/${organization.slug}/terms/new`,
-      pattern: "/organizations/:organizationSlug/terms/new",
+      path: `/organizations/${organization.slug}/documents/terms/new`,
+      pattern: "/organizations/:organizationSlug/documents/terms/new",
       user,
     })) as { data: { errors: string[] }; init: { status: number } };
 
@@ -143,8 +143,8 @@ describe("terms routes", () => {
       userId: user.id,
     });
     const params = { organizationSlug: organization.slug, termsId: terms.id };
-    const path = `/organizations/${organization.slug}/terms/${terms.id}`;
-    const pattern = "/organizations/:organizationSlug/terms/:termsId";
+    const path = `/organizations/${organization.slug}/documents/terms/${terms.id}`;
+    const pattern = "/organizations/:organizationSlug/documents/terms/:termsId";
 
     await callRoute({
       formData: termsForm({ clauses, name: "Renamed terms" }),
@@ -216,8 +216,8 @@ describe("terms routes", () => {
       formData: termsForm({ clauses, intent: ARCHIVE_TERMS_INTENT, name: "x" }),
       handler: termsAction,
       params: { organizationSlug: organization.slug, termsId: terms.id },
-      path: `/organizations/${organization.slug}/terms/${terms.id}`,
-      pattern: "/organizations/:organizationSlug/terms/:termsId",
+      path: `/organizations/${organization.slug}/documents/terms/${terms.id}`,
+      pattern: "/organizations/:organizationSlug/documents/terms/:termsId",
       user,
     });
 
@@ -248,9 +248,9 @@ describe("terms routes", () => {
       callRoute({
         handler: pdfLoader,
         params,
-        path: `/organizations/${organization.slug}/terms/${terms.id}/versions/${params.versionId}/pdf`,
+        path: `/organizations/${organization.slug}/documents/terms/${terms.id}/versions/${params.versionId}/pdf`,
         pattern:
-          "/organizations/:organizationSlug/terms/:termsId/versions/:versionId/pdf",
+          "/organizations/:organizationSlug/documents/terms/:termsId/versions/:versionId/pdf",
         user,
       }),
     ).rejects.toMatchObject({ init: { status: 404 } });
@@ -355,8 +355,8 @@ describe("terms routes", () => {
       formData,
       handler: importAction,
       params: { organizationSlug: organization.slug },
-      path: `/organizations/${organization.slug}/terms/import`,
-      pattern: "/organizations/:organizationSlug/terms/import",
+      path: `/organizations/${organization.slug}/documents/terms/import`,
+      pattern: "/organizations/:organizationSlug/documents/terms/import",
       user,
     })) as { data: { ok: boolean; draft?: unknown } };
 
@@ -395,8 +395,8 @@ describe("terms routes", () => {
       formData,
       handler: importAction,
       params: { organizationSlug: organization.slug },
-      path: `/organizations/${organization.slug}/terms/import`,
-      pattern: "/organizations/:organizationSlug/terms/import",
+      path: `/organizations/${organization.slug}/documents/terms/import`,
+      pattern: "/organizations/:organizationSlug/documents/terms/import",
       user,
     })) as { data: { ok: boolean; error?: string } };
 

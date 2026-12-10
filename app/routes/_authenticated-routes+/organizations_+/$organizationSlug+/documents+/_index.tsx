@@ -1,10 +1,13 @@
-import { PlusIcon, SearchIcon } from "lucide-react";
+import { PlusIcon, SearchIcon, StampIcon } from "lucide-react";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { data, Form, href, Link, useSearchParams } from "react-router";
 
 import type { Route } from "./+types/_index";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
+import { DocumentsTabs } from "~/features/documents/documents-tabs";
+import { hasLetterhead } from "~/features/documents/letterhead.server";
 import { getInstance } from "~/features/localization/i18next-middleware.server";
 import { organizationMembershipContext } from "~/features/organizations/organizations-middleware.server";
 import { NewTemplateDialog } from "~/features/templates/library/new-template-dialog";
@@ -27,7 +30,7 @@ import { getPageTitle } from "~/utils/get-page-title.server";
 
 type SortOrder = "recent" | "name";
 
-export async function loader({ request, params, context }: Route.LoaderArgs) {
+export async function loader({ request, context }: Route.LoaderArgs) {
   const { organization, headers } = context.get(organizationMembershipContext);
   const i18n = getInstance(context);
   const searchParams = new URL(request.url).searchParams;
@@ -37,9 +40,10 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
   const sort: SortOrder =
     searchParams.get("sort") === "name" ? "name" : "recent";
 
-  const [allTemplates, usage] = await Promise.all([
+  const [allTemplates, usage, letterheadSaved] = await Promise.all([
     retrieveTemplateSummariesFromDatabase({ organizationId: organization.id }),
     retrieveTemplateUsageFromDatabase(organization.id),
+    hasLetterhead(organization.id),
   ]);
   const templateCounts: Record<string, number> = {};
   for (const template of allTemplates) {
@@ -56,12 +60,6 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 
   return data(
     {
-      breadcrumb: {
-        title: i18n.t("organizations:templates.breadcrumb"),
-        to: href("/organizations/:organizationSlug/templates", {
-          organizationSlug: params.organizationSlug,
-        }),
-      },
       newTemplate: {
         starters: Object.fromEntries(
           TEMPLATE_TYPES.map((info) => [
@@ -79,6 +77,7 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
         i18n.t.bind(i18n),
         "organizations:templates.pageTitle",
       ),
+      letterheadSaved,
       search,
       sort,
       templateCounts,
@@ -204,7 +203,9 @@ export default function TemplatesRoute({
     sort,
     workflowsByTemplate,
     newTemplate,
+    letterheadSaved,
   } = loaderData;
+  const { t } = useTranslation("documents");
   const organizationSlug = params.organizationSlug;
   const [searchParams] = useSearchParams();
   // `?new=invoice` opens the picker on that type, for links from elsewhere.
@@ -212,7 +213,7 @@ export default function TemplatesRoute({
     const requested = searchParams.get("new") ?? "";
     return isListedTemplateType(requested) ? requested : null;
   });
-  const listUrl = href("/organizations/:organizationSlug/templates", {
+  const listUrl = href("/organizations/:organizationSlug/documents", {
     organizationSlug,
   });
   const urlWith = (changes: Record<string, string | null>) => {
@@ -270,21 +271,49 @@ export default function TemplatesRoute({
             className="font-semibold text-2xl tracking-tight"
             data-testid="template-builder-heading"
           >
-            Templates
+            {t("title")}
           </h1>
-          <p className="text-muted-foreground">
-            How your documents look when deals send them. A workflow step uses
-            the template you pick for it, or your default for that type.
-          </p>
+          <p className="text-muted-foreground">{t("templates.description")}</p>
         </div>
         <Button
           data-testid="create-new-template-button"
           onClick={() => setCreatingType(type ?? "quote")}
         >
           <PlusIcon aria-hidden="true" />
-          New template
+          {t("templates.new")}
         </Button>
       </header>
+
+      <DocumentsTabs current="templates" organizationSlug={organizationSlug} />
+
+      {letterheadSaved ? null : (
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border bg-card p-5">
+          <div className="flex max-w-2xl items-start gap-3">
+            <StampIcon
+              aria-hidden="true"
+              className="mt-0.5 size-5 shrink-0 text-muted-foreground"
+            />
+            <div className="flex flex-col gap-1">
+              <span className="font-semibold">{t("setupBanner.title")}</span>
+              <span className="text-muted-foreground text-sm">
+                {t("setupBanner.body")}
+              </span>
+            </div>
+          </div>
+          <Button asChild variant="outline">
+            <Link
+              to={href(
+                "/organizations/:organizationSlug/documents/letterhead",
+                {
+                  organizationSlug,
+                },
+              )}
+            >
+              {t("setupBanner.action")}
+            </Link>
+          </Button>
+        </div>
+      )}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <nav aria-label="Document type" className="flex flex-wrap gap-1.5">
@@ -305,11 +334,11 @@ export default function TemplatesRoute({
                 className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
               />
               <Input
-                aria-label="Search templates"
+                aria-label={t("templates.search")}
                 className="w-56 pl-9"
                 defaultValue={search}
                 name="q"
-                placeholder="Search templates"
+                placeholder={t("templates.search")}
                 type="search"
               />
             </div>
@@ -328,17 +357,16 @@ export default function TemplatesRoute({
       {visibleTypes.length === 0 ? (
         <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed px-6 py-16 text-center">
           <p className="font-medium">
-            {search ? `No templates match "${search}"` : "No templates yet"}
+            {search ? t("templates.noMatch", { search }) : t("templates.empty")}
           </p>
           {search ? null : (
             <>
               <p className="max-w-sm text-muted-foreground text-sm">
-                Templates set how your quotes, invoices and receipts look when
-                deals send them.
+                {t("templates.emptyHint")}
               </p>
               <Button onClick={() => setCreatingType("quote")}>
                 <PlusIcon aria-hidden="true" />
-                New template
+                {t("templates.new")}
               </Button>
             </>
           )}

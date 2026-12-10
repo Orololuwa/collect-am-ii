@@ -151,14 +151,14 @@ export default {
     pages_one: "{{count}} page",
     pages_other: "{{count}} pages",
     remove: "Remove {{title}}",
-    title: "Business documents",
-    upload: "Upload a document",
+    title: "Reference files",
+    upload: "Upload a file",
     uploading: "Uploading…",
   },
   empty: {
     body: "I can draft quotes and invoices, find and add customers and products, and explain your workflows and templates. You check every draft and send it yourself.",
     contextSuggestions: {
-      booking: "Draft the quote or invoice for this booking",
+      booking: "Draft the quote or invoice for this response",
       customer: "Invoice this customer",
       deal: "What's happening with this deal?",
       template: "Which workflows use this template?",
@@ -188,7 +188,7 @@ export default {
   },
   history: {
     drawerDescription:
-      "Start a new chat, open a past one, or manage your business documents.",
+      "Start a new chat, open a past one, or manage your reference files.",
     empty: "No chats yet.",
     title: "Chats",
     untitled: "Untitled chat",
@@ -230,7 +230,7 @@ export default {
       becomes: "{{name}} becomes your default {{type}} template.",
       confirm: "Make default",
       done: "Done. Future deals use this template unless their step picks another.",
-      open: "Open templates",
+      open: "Open documents",
       replaces:
         "{{name}} becomes your default {{type}} template, instead of {{replaces}}.",
       title: "Change default template",
@@ -254,9 +254,9 @@ export default {
     openDeal: "Open deal",
   },
   tools: {
-    draft_from_booking: "Drafting from the booking",
-    get_booking_request: "Reading the booking",
-    list_booking_requests: "Checking bookings",
+    draft_from_booking: "Drafting from the response",
+    get_booking_request: "Reading the response",
+    list_booking_requests: "Checking responses",
     list_terms: "Checking your terms",
     create_terms: "Saving your terms",
     create_template: "Adding a template",

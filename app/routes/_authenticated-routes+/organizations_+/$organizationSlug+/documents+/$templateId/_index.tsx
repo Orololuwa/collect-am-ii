@@ -209,7 +209,7 @@ export async function loader({ params, context, request }: Route.LoaderArgs) {
   return {
     breadcrumb: {
       title: t("organizations:templates.breadcrumb"),
-      to: href("/organizations/:organizationSlug/templates/:templateId", {
+      to: href("/organizations/:organizationSlug/documents/:templateId", {
         organizationSlug: typedParams.organizationSlug,
         templateId: typedParams.templateId,
       }),
@@ -296,7 +296,7 @@ function useExportPdf({
 
     try {
       const response = await fetch(
-        `/organizations/${organizationSlug}/templates/${templateId}/export`,
+        `/organizations/${organizationSlug}/documents/${templateId}/export`,
         {
           method: "POST",
           headers: {
@@ -421,7 +421,7 @@ export default function BuilderEditorRoute({
   const templateId = params.templateId;
   const organizationSlug =
     params.organizationSlug || loaderData.organizationSlug;
-  const templatesUrl = href("/organizations/:organizationSlug/templates", {
+  const templatesUrl = href("/organizations/:organizationSlug/documents", {
     organizationSlug,
   });
   const { exportPdf, isExporting } = useExportPdf({
@@ -571,7 +571,7 @@ export default function BuilderEditorRoute({
       // If it's a new template from customize, redirect to the new URL
       if (loaderData.isNewFromDefault && template.id !== templateId) {
         navigate(
-          `/organizations/${organizationSlug}/templates/${template.id}?mode=edit`,
+          `/organizations/${organizationSlug}/documents/${template.id}?mode=edit`,
           { replace: true },
         );
       }

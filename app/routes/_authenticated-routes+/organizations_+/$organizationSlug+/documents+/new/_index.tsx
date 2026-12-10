@@ -11,11 +11,11 @@ export async function loader({ params }: Route.LoaderArgs) {
   if (!organizationSlug) {
     throw new Error("organizationSlug is required");
   }
-  return redirect(`/organizations/${organizationSlug}/templates`);
+  return redirect(`/organizations/${organizationSlug}/documents`);
 
   // Phase 8 implementation will replace the above:
   // const { organization } = context.get(organizationMembershipContext);
   // const newTemplate = createEmptyTemplate("resume", organization.id, "Untitled Template");
   // const savedTemplate = await db.template.create({ data: { ... } });
-  // return redirect(`/organizations/${params.organizationSlug}/templates/${savedTemplate.id}`);
+  // return redirect(`/organizations/${params.organizationSlug}/documents/${savedTemplate.id}`);
 }

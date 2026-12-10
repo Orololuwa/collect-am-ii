@@ -71,7 +71,7 @@ export async function createTermsAction({
     userId: user.id,
   });
   return redirectWithToast(
-    href("/organizations/:organizationSlug/terms/:termsId", {
+    href("/organizations/:organizationSlug/documents/terms/:termsId", {
       organizationSlug: params.organizationSlug,
       termsId: terms.id,
     }),
@@ -106,7 +106,7 @@ export async function saveTermsAction(
     throw notFound();
   }
   return redirectWithToast(
-    href("/organizations/:organizationSlug/terms/:termsId", {
+    href("/organizations/:organizationSlug/documents/terms/:termsId", {
       organizationSlug: params.organizationSlug,
       termsId,
     }),
@@ -135,7 +135,7 @@ export async function archiveTermsAction(
     throw notFound();
   }
   return redirectWithToast(
-    href("/organizations/:organizationSlug/terms", {
+    href("/organizations/:organizationSlug/documents/terms", {
       organizationSlug: params.organizationSlug,
     }),
     { title: i18n.t("terms:toasts.archived"), type: "success" },

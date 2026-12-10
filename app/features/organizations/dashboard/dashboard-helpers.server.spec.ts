@@ -103,6 +103,7 @@ describe("getDashboardData()", () => {
       period: 30,
       setup: {
         hasCheckoutPage: false,
+        hasLetterhead: false,
         hasPayment: false,
         hasTeammates: false,
         hasTemplate: false,
