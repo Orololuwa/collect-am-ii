@@ -44,6 +44,7 @@
     "jose": "6.2.13",
     "lucide-react": "0.555.0",
     "motion": "12.23.25",
+    "pdf-lib": "1.17.1",
     "pretty-cache-header": "1.0.0",
     "puppeteer": "^24.34.0",
     "radix-ui": "1.4.3",

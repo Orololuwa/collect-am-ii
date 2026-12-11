@@ -92,6 +92,7 @@ export function SectionWrapper({
           ? "outline-2 outline-primary outline-solid"
           : "outline-1 outline-transparent outline-dashed hover:outline-primary/50",
       )}
+      data-section-type={section.type}
       data-testid={`section-${section.id}`}
       onClick={onSelect}
       onKeyDown={handleKeyDown}

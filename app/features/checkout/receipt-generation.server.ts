@@ -4,6 +4,14 @@ import { createElement } from "react";
 
 import { ReceiptEmail } from "./components/receipt-email";
 import { getCurrencyMinorUnitExponent } from "~/features/checkout/money";
+import {
+  opensWithColourBlock,
+  parseLetterheadSnapshot,
+} from "~/features/documents/letterhead";
+import {
+  documentLookFor,
+  withLetterhead,
+} from "~/features/documents/letterhead-render.server";
 import translation from "~/features/localization/locales/en/translation";
 import { formatMoney } from "~/features/organizations/dashboard/dashboard-format";
 import {
@@ -13,6 +21,7 @@ import {
 import type { TemplateSection } from "~/features/templates/shared/types";
 import { sendDocumentEmail } from "~/features/templates/shared/utils/email-sender.server";
 import { generatePDF } from "~/features/templates/shared/utils/pdf-generator.server";
+import { fillSectionGaps } from "~/features/templates/shared/utils/section-gaps";
 import type { Prisma, Receipt } from "~/generated/client";
 import { prisma } from "~/utils/database.server";
 
@@ -209,6 +218,9 @@ export async function generateReceiptForPaymentInDatabaseById({
     where: { id: paymentId },
     include: {
       checkoutPage: true,
+      organization: {
+        select: { billingEmail: true, imageUrl: true, name: true },
+      },
       receipt: true,
     },
   });
@@ -247,10 +259,28 @@ export async function generateReceiptForPaymentInDatabaseById({
     templateSections,
   });
 
+  // Kept with the receipt, so it always looks the way it was issued.
+  const look = await documentLookFor({
+    organization: payment.organization,
+    organizationId: payment.organizationId,
+    template: {
+      builtIn: false,
+      colorPalette: (template.colorPalette as string[] | null) ?? [],
+      globalStyles: (template.globalStyles as Record<string, string>) ?? {},
+      headerStyle: template.headerStyle,
+      letterhead: template.letterhead,
+      sourceTemplateId: template.sourceTemplateId,
+      type: "receipt",
+      usesLetterhead: template.usesLetterhead,
+    },
+  });
   const created = await prisma.receipt.create({
     data: {
-      colorPalette: template.colorPalette as unknown as Prisma.InputJsonValue,
-      globalStyles: template.globalStyles as unknown as Prisma.InputJsonValue,
+      colorPalette: look.colorPalette as unknown as Prisma.InputJsonValue,
+      ...(look.letterhead
+        ? { letterhead: look.letterhead as unknown as Prisma.InputJsonValue }
+        : {}),
+      globalStyles: look.globalStyles as unknown as Prisma.InputJsonValue,
       issuedAt: new Date(),
       payment: { connect: { id: payment.id } },
       receiptNumber,
@@ -284,17 +314,13 @@ export async function sendReceiptEmailForReceiptInDatabaseById({
   if (!to) return receipt;
 
   const sections = receipt.sections as unknown as TemplateSection[];
-  const globalStyles = receipt.globalStyles as unknown as Record<
-    string,
-    string
-  >;
-  const colorPalette = (receipt.colorPalette as unknown as string[]) || [];
-
-  const html = generateReceiptExportHTML(sections, globalStyles, colorPalette);
+  const html = renderCheckoutReceiptHtml(receipt, "export");
+  const letterhead = parseLetterheadSnapshot(receipt.letterhead)?.letterhead;
   const pdfBuffer = await generatePDF(html);
 
   const header = sections.find((section) => section.type === "receipt-header");
   const storeName =
+    letterhead?.name ||
     (typeof header?.data.storeName === "string" && header.data.storeName) ||
     receipt.payment.organization.name;
   const appUrl = (process.env.APP_URL ?? "").replace(/\/$/, "");
@@ -307,7 +333,7 @@ export async function sendReceiptEmailForReceiptInDatabaseById({
     appName: translation.appName,
     receiptNumber: receipt.receiptNumber,
     receiptUrl: `${appUrl}/receipts/${receipt.id}`,
-    storeLogoUrl: receipt.payment.organization.imageUrl,
+    storeLogoUrl: letterhead?.logo || receipt.payment.organization.imageUrl,
     storeName,
   });
   const [emailHtml, emailText] = await Promise.all([
@@ -345,12 +371,37 @@ export async function generateReceiptPreviewHtmlForReceiptInDatabaseById({
   const receipt = await prisma.receipt.findUnique({ where: { id: receiptId } });
   if (!receipt) return null;
 
+  return renderCheckoutReceiptHtml(receipt, "preview");
+}
+
+/**
+ * A checkout receipt as HTML: the sections kept when it was issued, with
+ * the letterhead it was issued with and a paid stamp.
+ */
+export function renderCheckoutReceiptHtml(
+  receipt: Pick<
+    Receipt,
+    "sections" | "globalStyles" | "colorPalette" | "letterhead" | "issuedAt"
+  >,
+  mode: "preview" | "export",
+) {
   const sections = receipt.sections as unknown as TemplateSection[];
   const globalStyles = receipt.globalStyles as unknown as Record<
     string,
     string
   >;
+  const snapshot = parseLetterheadSnapshot(receipt.letterhead);
   const colorPalette = (receipt.colorPalette as unknown as string[]) || [];
-
-  return generateReceiptPreviewHTML(sections, globalStyles, colorPalette);
+  const render =
+    mode === "export" ? generateReceiptExportHTML : generateReceiptPreviewHTML;
+  return withLetterhead(
+    fillSectionGaps(render(sections, globalStyles, colorPalette)),
+    snapshot,
+    {
+      mode,
+      snug: opensWithColourBlock(sections, colorPalette),
+      stamp: { date: receipt.issuedAt, label: "PAID" },
+      templateType: "receipt",
+    },
+  );
 }

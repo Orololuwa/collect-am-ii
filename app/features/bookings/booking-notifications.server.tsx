@@ -67,10 +67,10 @@ export async function notifyNewBooking({
           })
         ).map((membership) => membership.member);
 
-  const path = `/organizations/${organization.slug}/bookings/${booking.id}`;
+  const path = `/organizations/${organization.slug}/forms/${booking.id}`;
   const summary = bookingSummary(booking);
   const headline = [
-    `New booking from ${booking.customerName || booking.phone || booking.email || "a customer"}`,
+    `New response from ${booking.customerName || booking.phone || booking.email || "a customer"}`,
     booking.packageAnswer,
     summary.find((detail) => detail.label === "Event")?.value,
   ]

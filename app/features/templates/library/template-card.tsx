@@ -66,15 +66,15 @@ export function TemplateCard({
   const [renaming, setRenaming] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const typeInfo = getTemplateTypeInfo(template.type);
-  const listUrl = href("/organizations/:organizationSlug/templates", {
+  const listUrl = `${href("/organizations/:organizationSlug/documents", {
     organizationSlug,
-  });
+  })}?index`;
   const openUrl = `${href(
-    "/organizations/:organizationSlug/templates/:templateId",
+    "/organizations/:organizationSlug/documents/:templateId",
     { organizationSlug, templateId: template.id },
   )}?mode=edit`;
   const previewUrl = href(
-    "/organizations/:organizationSlug/templates/:templateId/preview",
+    "/organizations/:organizationSlug/documents/:templateId/preview",
     { organizationSlug, templateId: template.id },
   );
 

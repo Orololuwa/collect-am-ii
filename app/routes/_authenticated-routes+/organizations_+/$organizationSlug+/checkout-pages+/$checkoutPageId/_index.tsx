@@ -596,7 +596,7 @@ export default function CheckoutPageEditRoute({
       setUrl(null);
       try {
         const response = await fetch(
-          `/organizations/${organizationSlug}/templates/${templateId}/preview`,
+          `/organizations/${organizationSlug}/documents/${templateId}/preview`,
           {
             method: "POST",
             headers: { "Content-Type": "application/json" },

@@ -43,6 +43,12 @@ import {
   generateSalesOrderPreviewHTML,
 } from "../../sales-order/utils/html-generator-sales-order.server";
 import type { TemplateSection, TemplateType } from "../types";
+import { fillSectionGaps } from "./section-gaps";
+
+/** Résumés lay out their sections their own way. */
+function laidOut(html: string, templateType: TemplateType) {
+  return templateType === "resume" ? html : fillSectionGaps(html);
+}
 
 /**
  * Routes to the appropriate HTML generator based on template type
@@ -52,6 +58,18 @@ export function generatePreviewHTML(
   globalStyles: Record<string, string>,
   templateType: TemplateType,
   colorPalette: string[] = [],
+): string {
+  return laidOut(
+    previewHTMLFor(sections, globalStyles, templateType, colorPalette),
+    templateType,
+  );
+}
+
+function previewHTMLFor(
+  sections: TemplateSection[],
+  globalStyles: Record<string, string>,
+  templateType: TemplateType,
+  colorPalette: string[],
 ): string {
   switch (templateType) {
     case "resume":
@@ -124,6 +142,18 @@ export function generateExportHTML(
   globalStyles: Record<string, string>,
   templateType: TemplateType,
   colorPalette: string[] = [],
+): string {
+  return laidOut(
+    exportHTMLFor(sections, globalStyles, templateType, colorPalette),
+    templateType,
+  );
+}
+
+function exportHTMLFor(
+  sections: TemplateSection[],
+  globalStyles: Record<string, string>,
+  templateType: TemplateType,
+  colorPalette: string[],
 ): string {
   switch (templateType) {
     case "resume":

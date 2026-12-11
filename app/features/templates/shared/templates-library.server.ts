@@ -6,6 +6,7 @@ import {
 } from "./templates-model.server";
 import type { Template, TemplateSection, TemplateType } from "./types";
 import { generateSectionId } from "./utils/generate-section-id";
+import { letterheadStartFor } from "~/features/documents/letterhead-render.server";
 import type { Prisma } from "~/generated/client";
 import { prisma } from "~/utils/database.server";
 
@@ -158,10 +159,12 @@ export function getStarterTemplates(type: TemplateType) {
 
 /**
  * A template with just the type's sections and their default content, in the
- * look of the type's first built-in design.
+ * plain look of the type's Simple design.
  */
 function buildBlankTemplate(type: TemplateType) {
-  const [base] = getTemplatesByType(type);
+  const starters = getTemplatesByType(type);
+  const base =
+    starters.find((starter) => starter.id === `${type}-simple`) ?? starters[0];
   const sections = Object.values(componentLibrary)
     .filter((component) => component.type.startsWith(`${type}-`))
     .map(
@@ -211,10 +214,22 @@ export async function createTemplateFromStarterInDatabase({
         }
       : buildBlankTemplate(type);
 
+  // New templates start from the letterhead: its colours, font, logo and
+  // details. Changing the letterhead later leaves them as they are.
+  const start = await letterheadStartFor({
+    content,
+    organizationId,
+    sourceTemplateId: starter?.id ?? null,
+    type,
+  });
   const created = await prisma.template.create({
     data: {
-      colorPalette: content.colorPalette as unknown as Prisma.InputJsonValue,
-      globalStyles: content.globalStyles as unknown as Prisma.InputJsonValue,
+      colorPalette: start.colorPalette as unknown as Prisma.InputJsonValue,
+      globalStyles: start.globalStyles as unknown as Prisma.InputJsonValue,
+      ...(start.letterhead
+        ? { letterhead: start.letterhead as unknown as Prisma.InputJsonValue }
+        : {}),
+      usesLetterhead: start.usesLetterhead,
       name,
       organizationId,
       sections: content.sections as unknown as Prisma.InputJsonValue,

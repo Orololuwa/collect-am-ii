@@ -43,12 +43,22 @@ export function SetupChecklist({
       }),
     },
     {
+      done: setup.hasLetterhead,
+      key: "letterhead",
+      actionKey: "steps.letterhead.action",
+      detailKey: "steps.letterhead.detail",
+      titleKey: "steps.letterhead.title",
+      to: href("/organizations/:organizationSlug/documents/letterhead", {
+        organizationSlug,
+      }),
+    },
+    {
       done: setup.hasTemplate,
       key: "template",
       actionKey: "steps.template.action",
       detailKey: "steps.template.detail",
       titleKey: "steps.template.title",
-      to: href("/organizations/:organizationSlug/templates", {
+      to: href("/organizations/:organizationSlug/documents", {
         organizationSlug,
       }),
     },

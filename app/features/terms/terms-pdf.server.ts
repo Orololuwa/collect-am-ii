@@ -2,7 +2,27 @@ import type { TermsClause } from "./terms";
 import { parseClauses } from "./terms";
 import type { DealDocumentType } from "~/features/deals/deal-documents";
 import { DOCUMENT_TYPE_NAMES } from "~/features/deals/deal-documents";
-import { resolveDocumentTemplate } from "~/features/deals/document-mapping.server";
+import {
+  lookTemplateOf,
+  resolveDocumentTemplate,
+} from "~/features/deals/document-mapping.server";
+import type { LetterheadSnapshot } from "~/features/documents/letterhead";
+import {
+  contrastRatio,
+  fontStack,
+  googleFontsUrl,
+  parseLetterheadSnapshot,
+  READABLE_CONTRAST,
+  WHITE,
+} from "~/features/documents/letterhead";
+import {
+  documentLookFor,
+  letterheadFooterHtml,
+  letterheadHeaderHtml,
+  liveLetterhead,
+  pageNumbersCss,
+  stampHtml,
+} from "~/features/documents/letterhead-render.server";
 import { generatePDF } from "~/features/templates/shared/utils/pdf-generator.server";
 import { prisma } from "~/utils/database.server";
 
@@ -72,37 +92,75 @@ export function readableAccent(palette: string[], fallback: string) {
 const SAFE_FONT = /^[\w\s,'"-]+$/;
 
 /**
- * The accent colour and font of the template a document uses, so the terms
- * look like the quote or invoice they're sent with.
+ * How the terms look: with the business's letterhead when it has one (its
+ * main colour and fonts), else the accent colour and font of the template
+ * the document uses, so the terms match the quote or invoice they go with.
  */
-export async function termsStyleFor({
+export async function termsLookFor({
   organizationId,
+  organization,
   type,
   templateId,
+  letterhead,
 }: {
   organizationId: string;
+  organization: { name: string; imageUrl: string; billingEmail: string };
   type: DealDocumentType;
   templateId: string | null;
-}): Promise<TermsStyle> {
+  /** The letterhead a sent document kept; looked up when left out. */
+  letterhead?: LetterheadSnapshot | null;
+}): Promise<{ style: TermsStyle; letterhead: LetterheadSnapshot | null }> {
   try {
     const template = await resolveDocumentTemplate({
       organizationId,
       templateId,
       type,
     });
+    // The letterhead the document went out with, else its template's,
+    // else the business's letterhead as it is today.
+    const snapshot =
+      letterhead ??
+      (
+        await documentLookFor({
+          organization,
+          organizationId,
+          template: lookTemplateOf(template, type),
+        })
+      ).letterhead ??
+      (await liveLetterhead({
+        organization,
+        organizationId,
+        sourceTemplateId: null,
+      }));
+    if (snapshot) {
+      const { mainColor, textColor, bodyFont } = snapshot.letterhead;
+      return {
+        letterhead: snapshot,
+        style: {
+          accent:
+            contrastRatio(mainColor, WHITE) >= READABLE_CONTRAST
+              ? mainColor
+              : textColor,
+          fontFamily: fontStack(bodyFont),
+        },
+      };
+    }
     // Template palettes start with backgrounds as often as with text
     // colours; the terms need one that reads on white.
     const accent = readableAccent(template.colorPalette, DEFAULT_STYLE.accent);
     const fontFamily = template.globalStyles.fontFamily;
     return {
-      accent,
-      fontFamily:
-        fontFamily && SAFE_FONT.test(fontFamily)
-          ? fontFamily
-          : DEFAULT_STYLE.fontFamily,
+      letterhead: null,
+      style: {
+        accent,
+        fontFamily:
+          fontFamily && SAFE_FONT.test(fontFamily)
+            ? fontFamily
+            : DEFAULT_STYLE.fontFamily,
+      },
     };
   } catch {
-    return DEFAULT_STYLE;
+    return { letterhead: null, style: DEFAULT_STYLE };
   }
 }
 
@@ -117,6 +175,7 @@ export function renderTermsHtml({
   version,
   style = DEFAULT_STYLE,
   acceptance,
+  letterhead = null,
 }: {
   organization: { name: string; imageUrl: string };
   termsName: string;
@@ -128,6 +187,8 @@ export function renderTermsHtml({
   };
   style?: TermsStyle;
   acceptance?: TermsAcceptance;
+  /** Drawn at the top and bottom instead of the plain logo and name. */
+  letterhead?: LetterheadSnapshot | null;
 }) {
   const date = (value: Date) =>
     new Intl.DateTimeFormat("en-GB", {
@@ -137,6 +198,12 @@ export function renderTermsHtml({
   const logo = /^https:\/\//i.test(organization.imageUrl)
     ? `<img alt="" class="logo" src="${escapeHtml(organization.imageUrl)}">`
     : "";
+  const header = letterhead
+    ? `<div class="letterhead">${letterheadHeaderHtml(letterhead)}</div>`
+    : `<header>${logo}<div class="business">${escapeHtml(organization.name)}</div></header>`;
+  const headingFont = letterhead
+    ? fontStack(letterhead.letterhead.headingFont)
+    : style.fontFamily;
   const clauses = version.clauses
     .map(
       (clause, index) => `
@@ -172,10 +239,20 @@ export function renderTermsHtml({
     .clause p { margin: 0 0 6px; }
     .acceptance { margin-top: 24px; border: 1.5px solid ${style.accent}; border-radius: 8px; padding: 12px 14px; break-inside: avoid; }
     .acceptance strong { color: ${style.accent}; }
+    h1, h2, h3 { font-family: ${headingFont}; }
+    .letterhead { margin-bottom: 4px; }
+    .letterhead-footer { margin-top: 28px; }
+    [data-letterhead] { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    ${letterhead ? pageNumbersCss(letterhead.letterhead) : ""}
   </style>
+  ${
+    letterhead
+      ? `<link rel="stylesheet" href="${escapeHtml(googleFontsUrl([letterhead.letterhead.headingFont, letterhead.letterhead.bodyFont]))}">`
+      : ""
+  }
 </head>
 <body>
-  <header>${logo}<div class="business">${escapeHtml(organization.name)}</div></header>
+  ${header}
   <h1>${escapeHtml(termsName)}</h1>
   <p class="meta">Version ${version.version} · ${date(version.createdAt)}</p>
   ${
@@ -189,6 +266,15 @@ export function renderTermsHtml({
       ? `<div class="acceptance"><strong>Accepted</strong> by ${escapeHtml(acceptance.name)} on ${date(acceptance.acceptedAt)}, with ${escapeHtml(acceptance.documentLabel)} (version ${version.version} of these terms).</div>`
       : ""
   }
+  ${
+    letterhead && acceptance
+      ? stampHtml(letterhead.letterhead, {
+          date: acceptance.acceptedAt,
+          label: "ACCEPTED",
+        })
+      : ""
+  }
+  ${letterhead ? `<div class="letterhead-footer">${letterheadFooterHtml(letterhead)}</div>` : ""}
 </body>
 </html>`;
 }
@@ -199,7 +285,14 @@ export async function loadTermsVersion(versionId: string) {
     include: {
       terms: {
         include: {
-          organization: { select: { id: true, imageUrl: true, name: true } },
+          organization: {
+            select: {
+              billingEmail: true,
+              id: true,
+              imageUrl: true,
+              name: true,
+            },
+          },
         },
       },
     },
@@ -226,6 +319,7 @@ export async function renderDealTermsPdf(documentId: string) {
     include: {
       deal: { select: { organizationId: true } },
       step: { select: { templateId: true, termsVersionId: true } },
+      versions: { select: { letterhead: true }, where: { state: "current" } },
     },
     where: { id: documentId },
   });
@@ -233,7 +327,10 @@ export async function renderDealTermsPdf(documentId: string) {
   if (!document || !versionId) return null;
   const loaded = await loadTermsVersion(versionId);
   if (!loaded) return null;
-  const style = await termsStyleFor({
+  const { style, letterhead } = await termsLookFor({
+    // The letterhead the document was sent with, when it was.
+    letterhead: parseLetterheadSnapshot(document.versions[0]?.letterhead),
+    organization: loaded.organization,
     organizationId: document.deal.organizationId,
     templateId: document.step.templateId,
     type: document.type as DealDocumentType,
@@ -246,7 +343,7 @@ export async function renderDealTermsPdf(documentId: string) {
           name: document.acceptedByName,
         }
       : undefined;
-  const html = renderTermsHtml({ ...loaded, acceptance, style });
+  const html = renderTermsHtml({ ...loaded, acceptance, letterhead, style });
   return {
     accepted: Boolean(acceptance),
     filename: `${loaded.termsName}${acceptance ? " (accepted)" : ""}.pdf`,

@@ -5,14 +5,26 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { FilePlusIcon } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 
 import { useBuilderStore } from "../store/builder-store";
 import type { Template, TemplateSection } from "../types";
+import { resolveColorReference } from "../utils/color-resolver";
 import { generateSectionId } from "../utils/generate-section-id";
+import { SECTION_GAP, sectionBackground } from "../utils/section-gaps";
 import { componentLibrary } from "./component-library-registry";
 import { SectionRenderer } from "./section-renderer";
 import { SectionWrapper } from "./section-wrapper";
+import {
+  LetterheadFooter,
+  LetterheadHeader,
+} from "~/features/documents/components/letterhead-parts";
+import type { LetterheadSnapshot } from "~/features/documents/letterhead";
+import {
+  footerSurface,
+  googleFontsUrl,
+  opensWithColourBlock,
+} from "~/features/documents/letterhead";
 import { cn } from "~/lib/utils";
 
 // Create default section config for new sections using template data
@@ -87,7 +99,14 @@ export function createDefaultSectionConfig(
 /** A4 at 96 dpi. */
 const PAGE_WIDTH = 794;
 
-export function TemplateCanvas({ zoom = 1 }: { zoom?: number } = {}) {
+export function TemplateCanvas({
+  zoom = 1,
+  letterhead = null,
+}: {
+  zoom?: number;
+  /** The template's copy of the letterhead, drawn above and below the page. */
+  letterhead?: LetterheadSnapshot | null;
+} = {}) {
   const {
     currentTemplate,
     selectedSectionId,
@@ -238,6 +257,8 @@ export function TemplateCanvas({ zoom = 1 }: { zoom?: number } = {}) {
     return () => observer.disconnect();
   }, []);
   const scale = zoom * fit;
+  // The letterhead decides the template's colours, so it's drawn as it is.
+  const letterheadLook = currentTemplate ? letterhead : null;
 
   if (!currentTemplate) {
     return (
@@ -250,6 +271,24 @@ export function TemplateCanvas({ zoom = 1 }: { zoom?: number } = {}) {
   const sortedSections = [...currentTemplate.sections].sort(
     (a, b) => a.order - b.order,
   );
+  // A full-width coloured last section carries on to the letterhead's
+  // footer, and the footer takes its colours, as in the PDF.
+  const lastVisible = sortedSections
+    .filter((section) => section.styles.visibility !== "hidden")
+    .at(-1);
+  const lastIsInset =
+    lastVisible !== undefined &&
+    Object.keys(lastVisible.styles).some((key) => key.startsWith("margin"));
+  const surface =
+    letterheadLook && lastVisible && !lastIsInset
+      ? footerSurface(
+          sectionBackground(lastVisible, currentTemplate.colorPalette ?? []),
+          resolveColorReference(
+            lastVisible.styles.color ?? "",
+            currentTemplate.colorPalette ?? [],
+          ),
+        )
+      : null;
 
   // Create a droppable canvas area
   const DroppableCanvas = () => {
@@ -260,7 +299,7 @@ export function TemplateCanvas({ zoom = 1 }: { zoom?: number } = {}) {
     return (
       <div
         className={cn(
-          "flex min-h-[400px] flex-col gap-3 rounded-[3px] transition-colors md:min-h-[600px]",
+          "flex min-h-[400px] flex-1 flex-col rounded-[3px] transition-colors md:min-h-[600px]",
           isOver && "bg-primary/5 outline-2 outline-primary/40 outline-dashed",
           sortedSections.length === 0 && "items-center justify-center",
         )}
@@ -286,19 +325,41 @@ export function TemplateCanvas({ zoom = 1 }: { zoom?: number } = {}) {
             items={sortedSections.map((s) => s.id)}
             strategy={verticalListSortingStrategy}
           >
-            {sortedSections.map((section) => (
-              <SectionWrapper
-                isSelected={selectedSectionId === section.id}
-                key={section.id}
-                onSelect={() => selectSection(section.id)}
-                section={section}
-              >
-                <SectionRenderer
+            {sortedSections.map((section, index) => (
+              <Fragment key={section.id}>
+                <SectionWrapper
+                  isSelected={selectedSectionId === section.id}
                   onSelect={() => selectSection(section.id)}
                   section={section}
-                />
-              </SectionWrapper>
+                >
+                  <SectionRenderer
+                    onSelect={() => selectSection(section.id)}
+                    section={section}
+                  />
+                </SectionWrapper>
+                {/* The space under a section takes its colour, as in the PDF. */}
+                {index < sortedSections.length - 1 ? (
+                  <div
+                    aria-hidden="true"
+                    style={{
+                      background:
+                        sectionBackground(
+                          section,
+                          currentTemplate.colorPalette ?? [],
+                        ) || undefined,
+                      height: SECTION_GAP,
+                    }}
+                  />
+                ) : null}
+              </Fragment>
             ))}
+            {surface ? (
+              <div
+                aria-hidden="true"
+                className="flex-1"
+                style={{ background: surface.background }}
+              />
+            ) : null}
           </SortableContext>
         )}
       </div>
@@ -313,10 +374,45 @@ export function TemplateCanvas({ zoom = 1 }: { zoom?: number } = {}) {
     >
       {/* An A4 sheet, scaled by the zoom and to fit narrow screens. */}
       <div
-        className="mx-auto min-h-[1123px] w-[794px] bg-white px-12 pt-12 pb-12 text-gray-900 shadow-[0_1px_3px_rgba(0,0,0,0.08),0_8px_24px_rgba(0,0,0,0.06)]"
+        className={cn(
+          "mx-auto flex min-h-[1123px] w-[794px] flex-col bg-white text-gray-900 shadow-[0_1px_3px_rgba(0,0,0,0.08),0_8px_24px_rgba(0,0,0,0.06)]",
+          // With a letterhead, the page starts with it, as in the PDF.
+          letterhead ? "lh-canvas px-12 pb-12" : "px-12 pt-12 pb-12",
+        )}
         style={scale === 1 ? undefined : { zoom: scale }}
       >
-        <DroppableCanvas />
+        {letterheadLook ? (
+          <>
+            {/* The letterhead replaces each header's own company block. */}
+            <style>{`.lh-canvas [data-section-type$="-header"] .flex.justify-between > div:first-child { display: none; } .lh-canvas [data-section-type$="-header"] .flex.justify-between { justify-content: flex-end; } .lh-canvas [data-section-type$="-items"] thead tr, .lh-canvas [data-section-type$="-items"] thead th { background: ${letterheadLook.letterhead.highlight}; color: ${letterheadLook.letterhead.textColor}; }`}</style>
+            <link
+              href={googleFontsUrl([
+                letterheadLook.letterhead.headingFont,
+                letterheadLook.letterhead.bodyFont,
+              ])}
+              rel="stylesheet"
+            />
+            <LetterheadHeader
+              headerStyle={letterheadLook.headerStyle}
+              letterhead={letterheadLook.letterhead}
+              snug={opensWithColourBlock(
+                currentTemplate.sections,
+                currentTemplate.colorPalette ?? [],
+              )}
+            />
+            {/* Inside the page's padding, like the sections. */}
+            <div className="mt-3 flex flex-1 flex-col">
+              <DroppableCanvas />
+            </div>
+            <LetterheadFooter
+              headerStyle={letterheadLook.headerStyle}
+              letterhead={letterheadLook.letterhead}
+              surface={surface}
+            />
+          </>
+        ) : (
+          <DroppableCanvas />
+        )}
       </div>
     </div>
   );

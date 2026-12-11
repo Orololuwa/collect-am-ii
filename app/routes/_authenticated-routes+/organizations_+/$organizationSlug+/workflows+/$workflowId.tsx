@@ -165,7 +165,7 @@ export default function WorkflowRoute({
         serverIssues={serverIssues}
         templates={templates}
         termsOptions={termsOptions}
-        termsUrl={href("/organizations/:organizationSlug/terms", {
+        termsUrl={href("/organizations/:organizationSlug/documents/terms", {
           organizationSlug: params.organizationSlug,
         })}
         toolbarExtra={

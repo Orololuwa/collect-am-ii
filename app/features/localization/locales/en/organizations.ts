@@ -50,8 +50,8 @@ export default {
     pageTitle: "Analytics",
   },
   templates: {
-    breadcrumb: "Templates",
-    pageTitle: "Templates",
+    breadcrumb: "Documents",
+    pageTitle: "Documents",
   },
   dashboard: {
     activity: {
@@ -205,6 +205,11 @@ export default {
           detail: "A link you share for a product, a deposit or an invoice.",
           title: "Publish your first checkout page",
         },
+        letterhead: {
+          action: "Set up letterhead",
+          detail: "Your logo, colours and contact details on every document.",
+          title: "Set up your letterhead",
+        },
         organization: {
           action: "Open settings",
           detail: "Your organization is set up and ready.",
@@ -234,7 +239,7 @@ export default {
     templates: {
       edited: "edited {{when}}",
       empty: "No templates yet.",
-      open: "Open templates",
+      open: "Open documents",
       summary_one: "{{count}} template · {{thisMonth}} added this month",
       summary_other: "{{count}} templates · {{thisMonth}} added this month",
       title: "Document templates",
@@ -295,10 +300,9 @@ export default {
           workflows: "Workflows",
           deals: "Deals",
           assistant: "Assistant",
-          terms: "Terms",
-          bookings: "Bookings",
+          documents: "Documents",
+          bookings: "Forms",
           analytics: "Analytics",
-          templates: "Templates",
           dashboard: "Dashboard",
           jobsAndClients: "Jobs and Clients",
           projects: {

@@ -1,11 +1,10 @@
 import {
   CalendarCheckIcon,
   CircleHelpIcon,
-  HammerIcon,
+  FileTextIcon,
   HandshakeIcon,
   LayoutDashboardIcon,
   PackageIcon,
-  ScrollTextIcon,
   SettingsIcon,
   ShoppingCartIcon,
   SparklesIcon,
@@ -68,9 +67,9 @@ export function AppSidebar({
               }),
             },
             {
-              icon: HammerIcon,
-              title: t("app.templates"),
-              url: href("/organizations/:organizationSlug/templates", {
+              icon: FileTextIcon,
+              title: t("app.documents"),
+              url: href("/organizations/:organizationSlug/documents", {
                 organizationSlug,
               }),
             },
@@ -110,16 +109,9 @@ export function AppSidebar({
               }),
             },
             {
-              icon: ScrollTextIcon,
-              title: t("app.terms"),
-              url: href("/organizations/:organizationSlug/terms", {
-                organizationSlug,
-              }),
-            },
-            {
               icon: CalendarCheckIcon,
               title: t("app.bookings"),
-              url: href("/organizations/:organizationSlug/bookings", {
+              url: href("/organizations/:organizationSlug/forms", {
                 organizationSlug,
               }),
             },

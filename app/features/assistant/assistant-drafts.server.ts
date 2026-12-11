@@ -19,10 +19,12 @@ import type { TemplateChoice } from "~/features/deals/document-mapping.server";
 import {
   buildDocumentGlobalStyles,
   buildDocumentSections,
+  lookTemplateOf,
   renderDocumentHtml,
   resolveDocumentTemplate,
 } from "~/features/deals/document-mapping.server";
 import { eventDateTime } from "~/features/deals/event-time";
+import { documentLookFor } from "~/features/documents/letterhead-render.server";
 import { defaultCurrency } from "~/features/products/default-currency.server";
 import {
   majorToMinorUnits,
@@ -552,10 +554,15 @@ export type SendDocumentDescription = Awaited<
 >;
 
 /** The document as the customer would see it, for the card's preview. */
-export function renderSendDocumentPreview(
+export async function renderSendDocumentPreview(
   deal: SendDocumentDeal,
   description: SendDocumentDescription,
-  organization: { name: string; imageUrl: string; billingEmail: string },
+  organization: {
+    id: string;
+    name: string;
+    imageUrl: string;
+    billingEmail: string;
+  },
 ) {
   const { customer, template, type } = description;
   const sections = buildDocumentSections({
@@ -572,14 +579,23 @@ export function renderSendDocumentPreview(
     parties: { customer: customerParty(customer), organization },
     template,
   });
+  const look = await documentLookFor({
+    organization,
+    organizationId: organization.id,
+    template: lookTemplateOf(template, type),
+  });
   return renderDocumentHtml(
     {
-      colorPalette: template.colorPalette,
-      globalStyles: buildDocumentGlobalStyles(template, deal.currency),
+      colorPalette: look.colorPalette,
+      globalStyles: buildDocumentGlobalStyles(
+        { ...template, globalStyles: look.globalStyles },
+        deal.currency,
+      ),
       sections,
       type,
     },
     "preview",
+    { letterhead: look.letterhead },
   );
 }
 

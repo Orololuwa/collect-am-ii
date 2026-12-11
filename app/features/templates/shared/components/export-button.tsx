@@ -23,7 +23,7 @@ export function ExportButton() {
 
     try {
       const response = await fetch(
-        `/organizations/${params.organizationSlug}/templates/${params.templateId}/export`,
+        `/organizations/${params.organizationSlug}/documents/${params.templateId}/export`,
         {
           method: "POST",
           headers: {

@@ -1,13 +1,13 @@
 export default {
-  breadcrumb: "Terms",
-  pageTitle: "Terms and conditions",
+  breadcrumb: "Terms & Conditions",
+  pageTitle: "Terms & Conditions",
   newBreadcrumb: "New terms",
   newPageTitle: "New terms",
   newTitle: "New terms and conditions",
   newDescription:
     "Customers read and accept these in the deal room before your quote or invoice is confirmed, and get a copy by email.",
   list: {
-    title: "Terms and conditions",
+    title: "Terms & Conditions",
     description:
       "The terms customers accept with a quote or invoice. Choose them on a workflow step that needs acceptance.",
     new: "New terms",

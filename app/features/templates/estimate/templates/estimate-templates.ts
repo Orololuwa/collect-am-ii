@@ -1,7 +1,8 @@
+import { starterLineup } from "../../shared/templates/elegant";
 import type { Template } from "../../shared/types";
 import { PLACEHOLDER_LOGO_URLS } from "~/utils/static-assets";
 
-export const estimateTemplates: Template[] = [
+export const estimateTemplates: Template[] = starterLineup([
   {
     createdAt: new Date(),
     colorPalette: ["#ffffff", "#000000"],
@@ -212,4 +213,4 @@ export const estimateTemplates: Template[] = [
     ],
     updatedAt: new Date(),
   },
-];
+]);

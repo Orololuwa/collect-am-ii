@@ -15,8 +15,10 @@ import type { DealEventType } from "./deals-constants";
 import {
   buildDocumentGlobalStyles,
   buildDocumentSections,
+  lookTemplateOf,
   resolveDocumentTemplate,
 } from "./document-mapping.server";
+import { documentLookFor } from "~/features/documents/letterhead-render.server";
 import type {
   DealDocument,
   DealDocumentVersion,
@@ -445,10 +447,22 @@ async function sendDocumentInTransaction(
     template,
   });
 
+  // Kept with the version, so it always looks the way it was sent.
+  const look = await documentLookFor({
+    organization: fresh.organization,
+    organizationId: fresh.organizationId,
+    template: lookTemplateOf(template, type),
+  });
   await tx.dealDocumentVersion.update({
     data: {
-      colorPalette: template.colorPalette,
-      globalStyles: buildDocumentGlobalStyles(template, fresh.currency),
+      colorPalette: look.colorPalette,
+      globalStyles: buildDocumentGlobalStyles(
+        { ...template, globalStyles: look.globalStyles },
+        fresh.currency,
+      ),
+      ...(look.letterhead
+        ? { letterhead: look.letterhead as unknown as Prisma.InputJsonValue }
+        : {}),
       sections: sections as unknown as Prisma.InputJsonValue,
     },
     where: { id: version.id },

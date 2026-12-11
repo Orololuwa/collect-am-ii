@@ -1,6 +1,5 @@
 import type { Route } from "./+types/pdf";
-import { generateReceiptExportHTML } from "~/features/templates/receipt/utils/html-generator-receipt.server";
-import type { TemplateSection } from "~/features/templates/shared/types";
+import { renderCheckoutReceiptHtml } from "~/features/checkout/receipt-generation.server";
 import { generatePDF } from "~/features/templates/shared/utils/pdf-generator.server";
 import { contentDisposition } from "~/utils/content-disposition.server";
 import { prisma } from "~/utils/database.server";
@@ -13,14 +12,7 @@ export async function loader({ params }: Route.LoaderArgs) {
 
   if (!receipt) throw notFound();
 
-  const sections = receipt.sections as unknown as TemplateSection[];
-  const globalStyles = receipt.globalStyles as unknown as Record<
-    string,
-    string
-  >;
-  const colorPalette = (receipt.colorPalette as unknown as string[]) || [];
-
-  const html = generateReceiptExportHTML(sections, globalStyles, colorPalette);
+  const html = renderCheckoutReceiptHtml(receipt, "export");
   const pdfBuffer = await generatePDF(html);
 
   return new Response(new Uint8Array(pdfBuffer), {

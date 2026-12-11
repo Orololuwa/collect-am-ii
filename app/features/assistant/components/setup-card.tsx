@@ -240,7 +240,7 @@ export function SetupCard({
         {card.template && (
           <Button asChild size="sm" variant="ghost">
             <Link
-              to={href("/organizations/:organizationSlug/templates", {
+              to={href("/organizations/:organizationSlug/documents", {
                 organizationSlug,
               })}
             >

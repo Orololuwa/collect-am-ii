@@ -64,9 +64,12 @@ export function TermsEditor({
 }) {
   const { t } = useTranslation("terms", { keyPrefix: "editor" });
   const { organizationSlug = "" } = useParams();
-  const importUrl = href("/organizations/:organizationSlug/terms/import", {
-    organizationSlug,
-  });
+  const importUrl = href(
+    "/organizations/:organizationSlug/documents/terms/import",
+    {
+      organizationSlug,
+    },
+  );
   const [clauses, setClauses] = useState<EditorClause[]>(() =>
     (defaults.clauses.length > 0
       ? defaults.clauses

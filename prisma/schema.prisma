@@ -77,6 +77,7 @@ model Organization {
   bookingSources              BookingSource[]
   bookingRequests             BookingRequest[]
   terms                       Terms[]
+  letterhead                  Letterhead?
 }
 
 /// The workflow editor's views: a list of steps, or a canvas of who acts when.
@@ -281,6 +282,14 @@ model Template {
   /// The template deals use for this type when a workflow step doesn't pick
   /// one. At most one per organization and type.
   isDefault                   Boolean        @default(false)
+  /// Documents from this template carry its letterhead (`letterhead`).
+  usesLetterhead              Boolean        @default(false)
+  /// The letterhead copied in when the template was made, or refreshed from
+  /// the editor (see `LetterheadSnapshot`). Its colours follow the
+  /// template's own palette, so editing the template changes them too.
+  letterhead                  Json?
+  /// Overrides the copied letterhead's header style; null keeps it.
+  headerStyle                 LetterheadHeaderStyle?
   organization                Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   checkoutPagesUsingAsReceipt CheckoutPage[] @relation("CheckoutReceiptTemplate")
   workflowSteps               WorkflowStep[]
@@ -392,6 +401,8 @@ model Receipt {
   sections     Json
   globalStyles Json
   colorPalette Json?
+  /// The letterhead as it was when issued; null when it had none.
+  letterhead   Json?
 
   receiptNumber String   @unique
   issuedAt      DateTime @default(now())
@@ -872,6 +883,9 @@ model DealDocumentVersion {
   createdBy      UserAccount?     @relation("DealVersionCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
   /// The document as sent: template sections with the deal's data filled in.
   sections       Json?
+  /// The letterhead as it was when sent (see `LetterheadSnapshot`); null
+  /// when the document was sent without one.
+  letterhead     Json?
   globalStyles   Json?
   colorPalette   Json?
 
@@ -1189,4 +1203,57 @@ model TermsVersion {
   dealDocuments DealDocument[] @relation("DealDocumentTerms")
 
   @@unique([termsId, version])
+}
+
+/// How the top of a document carries the letterhead.
+enum LetterheadHeaderStyle {
+  /// Logo left, details beside it, a thin line in the main colour.
+  classic
+  /// A strip in the main colour with the logo and name on it.
+  band
+  /// Logo above the name, details on one line under it.
+  centred
+}
+
+enum LetterheadLogoSize {
+  small
+  medium
+  large
+}
+
+/// The business's look on every document it sends: logo, colours, fonts and
+/// contact details. Applied when a document is drawn, so changing it reaches
+/// every new document and never one already sent. Empty text fields fall
+/// back to the organization's own name, logo and billing email.
+model Letterhead {
+  organizationId     String                @id
+  organization       Organization          @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdAt          DateTime              @default(now())
+  updatedAt          DateTime              @updatedAt
+  updatedById        String?
+  /// "" uses the organization's logo.
+  logoUrl            String                @default("")
+  logoSize           LetterheadLogoSize    @default(medium)
+  /// "" uses the organization's name.
+  displayName        String                @default("")
+  tagline            String                @default("")
+  /// Hex colours, "#rrggbb".
+  mainColor          String                @default("#1f2937")
+  /// "" follows the main colour.
+  accentColor        String                @default("")
+  textColor          String                @default("#111827")
+  headingFont        String                @default("Inter")
+  bodyFont           String                @default("Inter")
+  headerStyle        LetterheadHeaderStyle @default(classic)
+  address            String                @default("")
+  phone              String                @default("")
+  /// "" uses the organization's billing email.
+  email              String                @default("")
+  website            String                @default("")
+  instagram          String                @default("")
+  /// RC number, TIN or similar.
+  registrationNumber String                @default("")
+  footerText         String                @default("")
+  footerContact      Boolean               @default(true)
+  pageNumbers        Boolean               @default(true)
 }

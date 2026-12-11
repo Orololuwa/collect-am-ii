@@ -8,6 +8,7 @@ import { DOCUMENT_TYPE_NAMES } from "./deal-documents";
 import type { DealEffects } from "./deal-engine.server";
 import { renderDealDocument } from "./deal-rendering.server";
 import { createDealShareUrl } from "./deal-share-link.server";
+import { emailSenderFor } from "~/features/documents/letterhead-email.server";
 import { formatMoney } from "~/features/organizations/dashboard/dashboard-format";
 import {
   getDocumentSender,
@@ -91,6 +92,10 @@ export async function emailDealDocument({
           onlineNote:
             "You can also view it online, along with every document for this deal.",
         };
+  const sender = await emailSenderFor({
+    organization: deal.organization,
+    organizationId: deal.organizationId,
+  });
   const email = (
     <DealDocumentEmail
       appName={appName}
@@ -99,10 +104,7 @@ export async function emailDealDocument({
       dealTitle={deal.title}
       documentLabel={documentLabel}
       onlineNote={onlineNote}
-      sender={{
-        logoUrl: deal.organization.imageUrl,
-        name: deal.organization.name,
-      }}
+      sender={sender}
       shareUrl={shareUrl}
       termsNote={
         sendsTerms
@@ -185,6 +187,10 @@ export async function emailAcceptedTerms({
   const { deal } = document;
   const typeName = DOCUMENT_TYPE_NAMES[document.type as DealDocumentType];
   const termsName = document.termsVersion.terms.name;
+  const sender = await emailSenderFor({
+    organization: deal.organization,
+    organizationId: deal.organizationId,
+  });
   const email = (
     <AcceptedTermsEmail
       acceptedOn={new Intl.DateTimeFormat("en-GB", {
@@ -194,10 +200,7 @@ export async function emailAcceptedTerms({
       appName={appName}
       customerName={deal.customer.name}
       documentLabel={`${typeName.toLowerCase()} ${document.number}`}
-      sender={{
-        logoUrl: deal.organization.imageUrl,
-        name: deal.organization.name,
-      }}
+      sender={sender}
       termsName={termsName}
     />
   );
@@ -289,6 +292,10 @@ export async function emailCautionNotice({
   const { deal } = settlement.step;
   const money = (amountMinor: number) =>
     formatMoney({ amountMinor, currency: deal.currency, locale: "en" });
+  const sender = await emailSenderFor({
+    organization: deal.organization,
+    organizationId: deal.organizationId,
+  });
   const email = (
     <CautionEmail
       appName={appName}
@@ -306,8 +313,9 @@ export async function emailCautionNotice({
       held={money(settlement.heldMinor)}
       kind={kind}
       nothingToRefund={settlement.refundMinor === 0}
-      organizationLogoUrl={deal.organization.imageUrl}
-      organizationName={deal.organization.name}
+      organizationAccentColor={sender.accentColor}
+      organizationLogoUrl={sender.logoUrl}
+      organizationName={sender.name}
       reference={settlement.refundReference || undefined}
       refund={money(settlement.refundMinor)}
       refundedTo={

@@ -8,6 +8,7 @@ import customers from "./customers";
 import dealRoom from "./deal-room";
 import deals from "./deals";
 import docs from "./docs";
+import documents from "./documents";
 import dragAndDrop from "./drag-and-drop";
 import landing from "./landing";
 import notifications from "./notifications";
@@ -29,6 +30,7 @@ export default {
   dealRoom,
   deals,
   docs,
+  documents,
   dragAndDrop,
   landing,
   notifications,

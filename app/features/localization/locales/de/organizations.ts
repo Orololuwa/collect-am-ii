@@ -54,8 +54,8 @@ export default {
     pageTitle: "Analytik",
   },
   templates: {
-    breadcrumb: "Vorlagen",
-    pageTitle: "Vorlagen",
+    breadcrumb: "Dokumente",
+    pageTitle: "Dokumente",
   },
   dashboard: {
     activity: {
@@ -214,6 +214,12 @@ export default {
             "Ein Link, den du für ein Produkt, eine Anzahlung oder eine Rechnung teilst.",
           title: "Veröffentliche deine erste Checkout-Seite",
         },
+        letterhead: {
+          action: "Briefkopf einrichten",
+          detail:
+            "Dein Logo, deine Farben und Kontaktdaten auf jedem Dokument.",
+          title: "Richte deinen Briefkopf ein",
+        },
         organization: {
           action: "Einstellungen öffnen",
           detail: "Deine Organisation ist eingerichtet und bereit.",
@@ -244,7 +250,7 @@ export default {
     templates: {
       edited: "bearbeitet {{when}}",
       empty: "Noch keine Vorlagen.",
-      open: "Vorlagen öffnen",
+      open: "Dokumente öffnen",
       summary_one: "{{count}} Vorlage · {{thisMonth}} diesen Monat hinzugefügt",
       summary_other:
         "{{count}} Vorlagen · {{thisMonth}} diesen Monat hinzugefügt",
@@ -306,10 +312,9 @@ export default {
           workflows: "Workflows",
           deals: "Deals",
           assistant: "Assistent",
-          terms: "AGB",
-          bookings: "Buchungen",
+          documents: "Dokumente",
+          bookings: "Formulare",
           analytics: "Analytik",
-          templates: "Vorlagen",
           dashboard: "Dashboard",
           jobsAndClients: "Jobs und Kunden",
           projects: {

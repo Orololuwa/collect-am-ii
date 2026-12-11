@@ -8,6 +8,7 @@ import {
   PlusIcon,
 } from "lucide-react";
 import { useState } from "react";
+import { href, Link, useParams } from "react-router";
 
 import { COMMON_CURRENCIES } from "../common-currencies";
 import { getSectionInfo, getSectionTypesFor } from "../section-info";
@@ -258,8 +259,9 @@ function CurrencyPicker() {
   );
 }
 
-function DocumentStyle() {
+function DocumentStyle({ letterheadOn }: { letterheadOn: boolean }) {
   const { currentTemplate } = useBuilderStore();
+  const { organizationSlug = "" } = useParams();
   const [paletteOpen, setPaletteOpen] = useState(false);
   if (!currentTemplate) return null;
   const palette = currentTemplate.colorPalette ?? [];
@@ -270,7 +272,35 @@ function DocumentStyle() {
       <h2 className="px-1.5 font-semibold text-muted-foreground text-xs uppercase tracking-wide">
         Document style
       </h2>
-      {palette.length > 0 ? (
+      {palette.length > 0 && letterheadOn ? (
+        <div className="flex flex-col gap-2 px-1.5">
+          <span className="font-medium text-sm">Colours</span>
+          <div className="flex flex-wrap items-center gap-2">
+            {palette.map((color, index) => (
+              <span
+                className="size-7 rounded-full shadow-[inset_0_0_0_1px_rgba(0,0,0,0.12)]"
+                key={`${color}-${index.toString()}`}
+                style={{ background: resolveColorReference(color, palette) }}
+              />
+            ))}
+          </div>
+          <span className="text-muted-foreground text-xs">
+            Your letterhead sets this template's colours and font.{" "}
+            <Link
+              className="font-medium text-foreground underline-offset-2 hover:underline"
+              to={href(
+                "/organizations/:organizationSlug/documents/letterhead",
+                {
+                  organizationSlug,
+                },
+              )}
+            >
+              Change them on the Letterhead page
+            </Link>
+            .
+          </span>
+        </div>
+      ) : palette.length > 0 ? (
         <div className="flex flex-col gap-2 px-1.5">
           <span className="font-medium text-sm">Colours</span>
           <ColorPaletteEditor
@@ -316,7 +346,14 @@ function DocumentStyle() {
 }
 
 /** The builder's left panel: the document's sections and its look. */
-export function BuilderSectionsPanel({ className }: { className?: string }) {
+export function BuilderSectionsPanel({
+  className,
+  letterheadOn = false,
+}: {
+  className?: string;
+  /** The template uses the letterhead, which sets its colours. */
+  letterheadOn?: boolean;
+}) {
   return (
     <div
       className={cn("flex flex-col gap-6 overflow-y-auto p-3", className)}
@@ -324,7 +361,7 @@ export function BuilderSectionsPanel({ className }: { className?: string }) {
     >
       <SectionsList />
       <div className="border-t" />
-      <DocumentStyle />
+      <DocumentStyle letterheadOn={letterheadOn} />
     </div>
   );
 }

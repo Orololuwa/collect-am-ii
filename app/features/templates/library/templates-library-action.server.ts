@@ -24,6 +24,7 @@ import {
 } from "./templates-library-constants";
 import { organizationMembershipContext } from "~/features/organizations/organizations-middleware.server";
 import { combineHeaders } from "~/utils/combine-headers.server";
+import { prisma } from "~/utils/database.server";
 import { badRequest, notFound } from "~/utils/http-responses.server";
 import { createToastHeaders, redirectWithToast } from "~/utils/toast.server";
 import { validateFormData } from "~/utils/validate-form-data.server";
@@ -80,7 +81,7 @@ export async function templatesLibraryAction({
       type: body.type,
     });
     return redirectWithToast(
-      `${href("/organizations/:organizationSlug/templates/:templateId", {
+      `${href("/organizations/:organizationSlug/documents/:templateId", {
         organizationSlug: params.organizationSlug,
         templateId: created.id,
       })}?mode=edit`,
@@ -97,15 +98,22 @@ export async function templatesLibraryAction({
     if (!source) {
       return notFound({ error: "Template not found" }, { headers });
     }
-    await createTemplateInDatabase({
-      colorPalette: source.colorPalette,
-      globalStyles: source.globalStyles,
-      name: `${source.name} (copy)`,
-      organizationId: organization.id,
-      sections: source.sections,
-      sourceTemplateId: source.sourceTemplateId,
-      type: source.type,
+    const sourceLetterhead = await prisma.template.findUniqueOrThrow({
+      select: { headerStyle: true, letterhead: true, usesLetterhead: true },
+      where: { id: source.id },
     });
+    await createTemplateInDatabase(
+      {
+        colorPalette: source.colorPalette,
+        globalStyles: source.globalStyles,
+        name: `${source.name} (copy)`,
+        organizationId: organization.id,
+        sections: source.sections,
+        sourceTemplateId: source.sourceTemplateId,
+        type: source.type,
+      },
+      { mode: "copy", ...sourceLetterhead },
+    );
     return data({ ok: true }, { headers: await toast("Template duplicated") });
   }
 

@@ -162,7 +162,7 @@ export function SendEmailModal({
       });
 
       const response = await fetch(
-        `/organizations/${params.organizationSlug}/templates/${params.templateId}/send-email`,
+        `/organizations/${params.organizationSlug}/documents/${params.templateId}/send-email`,
         {
           method: "POST",
           headers: {

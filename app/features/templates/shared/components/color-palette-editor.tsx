@@ -26,6 +26,7 @@ function ColorInput({ index, initialColor, onColorChange }: ColorInputProps) {
   const [localColor, setLocalColor] = useState(initialColor);
   const [hexInput, setHexInput] = useState(initialColor);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingRef = useRef<string | null>(null);
 
   // Sync with external changes
   useEffect(() => {
@@ -43,7 +44,9 @@ function ColorInput({ index, initialColor, onColorChange }: ColorInputProps) {
     }
 
     // Debounce the store update
+    pendingRef.current = newColor;
     debounceRef.current = setTimeout(() => {
+      pendingRef.current = null;
       onColorChange(index, newColor);
     }, 1000);
   };
@@ -64,21 +67,28 @@ function ColorInput({ index, initialColor, onColorChange }: ColorInputProps) {
         }
 
         // Debounce the store update
+        pendingRef.current = hexValue;
         debounceRef.current = setTimeout(() => {
+          pendingRef.current = null;
           onColorChange(index, hexValue);
         }, 1000);
       }
     }
   };
 
-  // Cleanup on unmount
+  // Closing the editor before the debounce fires still keeps the colour.
+  const onColorChangeRef = useRef(onColorChange);
+  onColorChangeRef.current = onColorChange;
   useEffect(() => {
     return () => {
       if (debounceRef.current) {
         clearTimeout(debounceRef.current);
       }
+      if (pendingRef.current) {
+        onColorChangeRef.current(index, pendingRef.current);
+      }
     };
-  }, []);
+  }, [index]);
 
   return (
     <div className="flex items-center gap-2 mt-1">

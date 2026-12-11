@@ -34,8 +34,8 @@ export function BookingRequestEmail({
   return (
     <EmailLayout
       appName={appName}
-      footer={`Sent by ${appName} because this address is set to hear about new bookings for ${organizationName}.`}
-      preview={`New booking from ${customer} on ${formName}`}
+      footer={`Sent by ${appName} because this address is set to hear about new form responses for ${organizationName}.`}
+      preview={`New response from ${customer} on ${formName}`}
       sender={{ logoUrl: organizationLogoUrl, name: organizationName }}
     >
       <EmailText>
@@ -52,9 +52,9 @@ export function BookingRequestEmail({
           </Text>
         ))}
       </Section>
-      <EmailButton href={bookingUrl}>Open the booking</EmailButton>
+      <EmailButton href={bookingUrl}>Open the response</EmailButton>
       <EmailText muted>
-        Every answer from the form is on the booking page. You'll need to sign
+        Every answer from the form is on the response page. You'll need to sign
         in to {appName} to see it.
       </EmailText>
     </EmailLayout>

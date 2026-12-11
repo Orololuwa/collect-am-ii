@@ -180,12 +180,12 @@ describe("/api/v1/booking-sources/:sourceId/responses route action", () => {
       where: { userId: user.id },
     });
     expect(notification?.notification.content).toMatchObject({
-      href: `/organizations/${organization.slug}/bookings/${booking.id}`,
-      text: expect.stringContaining("New booking from Tolu Adeyemi"),
+      href: `/organizations/${organization.slug}/forms/${booking.id}`,
+      text: expect.stringContaining("New response from Tolu Adeyemi"),
     });
     for (const address of [user.email.toLowerCase(), notifyEmail]) {
       const email = await readEmail(address);
-      expect(email?.subject).toContain("New booking from Tolu Adeyemi");
+      expect(email?.subject).toContain("New response from Tolu Adeyemi");
       expect(email?.html).toContain("0812 874 3495");
       expect(email?.html).toContain("12 Admiralty Way, Lekki");
     }

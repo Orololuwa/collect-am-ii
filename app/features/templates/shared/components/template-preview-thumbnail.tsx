@@ -31,7 +31,7 @@ export function TemplatePreviewThumbnail({
 
     try {
       const response = await fetch(
-        `/organizations/${organizationSlug}/templates/${template.id}/preview`,
+        `/organizations/${organizationSlug}/documents/${template.id}/preview`,
         {
           method: "POST",
           headers: {

@@ -1,7 +1,8 @@
+import { starterLineup } from "../../shared/templates/elegant";
 import type { Template } from "../../shared/types";
 import { PLACEHOLDER_LOGO_URLS } from "~/utils/static-assets";
 
-export const packingSlipTemplates: Template[] = [
+export const packingSlipTemplates: Template[] = starterLineup([
   {
     createdAt: new Date(),
     colorPalette: ["#ffffff", "#000000"],
@@ -87,12 +88,14 @@ export const packingSlipTemplates: Template[] = [
   },
   {
     createdAt: new Date(),
-    colorPalette: ["#1e3a5f", "#ffffff", "#3b82f6", "#f8fafc"],
+    // The last slot is the body text, apart from the header's colour, so
+    // with a letterhead the text and the header take different colours.
+    colorPalette: ["#1e3a5f", "#ffffff", "#3b82f6", "#f8fafc", "#1e3a5f"],
     globalStyles: {
       backgroundColor: "$colorPalette[3]",
       fontFamily: "Inter, system-ui, -apple-system, sans-serif",
       fontSize: "14px",
-      color: "$colorPalette[0]",
+      color: "$colorPalette[4]",
     },
     id: "packing-slip-professional",
     name: "Professional Packing Slip",
@@ -154,7 +157,7 @@ export const packingSlipTemplates: Template[] = [
         order: 1,
         styles: {
           backgroundColor: "$colorPalette[3]",
-          color: "$colorPalette[0]",
+          color: "$colorPalette[4]",
           borderBottom: "2px solid $colorPalette[2]",
           padding: "1.5rem 2rem",
         },
@@ -171,7 +174,7 @@ export const packingSlipTemplates: Template[] = [
         order: 2,
         styles: {
           backgroundColor: "$colorPalette[3]",
-          color: "$colorPalette[0]",
+          color: "$colorPalette[4]",
           padding: "1.5rem 2rem 2rem",
         },
         type: "packing-slip-footer",
@@ -179,4 +182,4 @@ export const packingSlipTemplates: Template[] = [
     ],
     updatedAt: new Date(),
   },
-];
+]);
