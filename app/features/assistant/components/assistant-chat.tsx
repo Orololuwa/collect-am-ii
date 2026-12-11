@@ -31,6 +31,7 @@ const KNOWN_TOOLS = [
   "create_template",
   "create_terms",
   "get_booking_request",
+  "get_letterhead",
   "create_workflow",
   "find_customers",
   "get_deal",
@@ -43,6 +44,7 @@ const KNOWN_TOOLS = [
   "list_workflow_samples",
   "list_workflows",
   "read_document",
+  "read_logo_colors",
   "record_payment",
   "resend_document",
   "revise_draft",
@@ -51,6 +53,7 @@ const KNOWN_TOOLS = [
   "set_default_template",
   "share_document",
   "update_customer",
+  "update_letterhead",
 ] as const;
 type KnownTool = (typeof KNOWN_TOOLS)[number];
 

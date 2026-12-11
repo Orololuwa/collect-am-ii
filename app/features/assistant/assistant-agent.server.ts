@@ -36,7 +36,11 @@ export type { AssistantEvent } from "./assistant-types";
 
 const DRAFT_TOOLS = DRAFT_TOOL_NAMES;
 const ACTION_TOOLS = new Set(["record_payment", "resend_document"]);
-const SETUP_TOOLS = new Set(["set_default_template", "create_workflow"]);
+const SETUP_TOOLS = new Set([
+  "set_default_template",
+  "create_workflow",
+  "update_letterhead",
+]);
 
 /** Retries for a reply whose tool input couldn't be parsed or was cut off. */
 const MAX_STREAM_RETRIES = 2;

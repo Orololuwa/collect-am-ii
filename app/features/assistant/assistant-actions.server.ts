@@ -15,6 +15,8 @@ import {
   renderSendDocumentPreview,
   resolveSendDocumentPayload,
 } from "./assistant-drafts.server";
+import type { UpdateLetterheadResult } from "./assistant-letterhead.server";
+import { executeLetterheadChange } from "./assistant-letterhead.server";
 import { updateNote } from "./assistant-prompt.server";
 import type {
   CreateWorkflowResult,
@@ -211,7 +213,8 @@ export type AssistantActionResult =
   | RecordPaymentResult
   | ResendDocumentResult
   | SetDefaultTemplateResult
-  | CreateWorkflowResult;
+  | CreateWorkflowResult
+  | UpdateLetterheadResult;
 
 type RecordPaymentPayload = {
   dealId: string;
@@ -394,6 +397,8 @@ export async function confirmAssistantAction({
             context,
             translateWorkflow,
           );
+        case "updateLetterhead":
+          return await executeLetterheadChange(action, context);
       }
     },
     id: actionId,

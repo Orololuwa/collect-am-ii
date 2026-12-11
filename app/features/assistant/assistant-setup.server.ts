@@ -1,4 +1,5 @@
 import { addConversationNote } from "./assistant-conversations.server";
+import { letterheadCardFor } from "./assistant-letterhead.server";
 import { updateNote } from "./assistant-prompt.server";
 import type { AssistantToolContext } from "./assistant-tool";
 import { AssistantToolError } from "./assistant-tool";
@@ -355,7 +356,7 @@ export async function executeCreateWorkflow(
   };
 }
 
-/** The card for a template or workflow change waiting for the member. */
+/** The card for a template, workflow or letterhead change waiting for the member. */
 export async function buildSetupCard({
   actionId,
   organizationId,
@@ -368,7 +369,9 @@ export async function buildSetupCard({
   });
   if (
     !action ||
-    (action.kind !== "setDefaultTemplate" && action.kind !== "createWorkflow")
+    (action.kind !== "setDefaultTemplate" &&
+      action.kind !== "createWorkflow" &&
+      action.kind !== "updateLetterhead")
   ) {
     return null;
   }
@@ -386,6 +389,16 @@ export async function buildSetupCard({
     status,
   };
 
+  if (action.kind === "updateLetterhead") {
+    return {
+      ...base,
+      kind: "updateLetterhead",
+      letterhead: await letterheadCardFor(action, organizationId),
+      template: null,
+      workflow: null,
+    };
+  }
+
   if (action.kind === "setDefaultTemplate") {
     const { templateId } = action.payload as unknown as SetDefaultPayload;
     const template = await prisma.template.findFirst({
@@ -399,6 +412,7 @@ export async function buildSetupCard({
         status: "unavailable",
         template: null,
         workflow: null,
+        letterhead: null,
       };
     const current = await prisma.template.findFirst({
       select: { name: true },
@@ -419,6 +433,7 @@ export async function buildSetupCard({
         typeLabel: label(template.type),
       },
       workflow: null,
+      letterhead: null,
     };
   }
 
@@ -445,5 +460,6 @@ export async function buildSetupCard({
       sampleKey: payload.sampleKey,
       steps: sampleStepTypes(payload.sampleKey),
     },
+    letterhead: null,
   };
 }
