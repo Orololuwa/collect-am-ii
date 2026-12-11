@@ -1,4 +1,5 @@
 import { formatCurrency } from "../../invoice/utils/currency-formatter";
+import { DEFAULT_CURRENCY } from "../../shared/common-currencies";
 import type { SectionStyles, TemplateSection } from "../../shared/types";
 import {
   getSectionColorPalette,
@@ -39,7 +40,7 @@ function objectToCSS(
 
 function renderQuoteSectionToHTML(
   section: TemplateSection,
-  currency: string = "USD",
+  currency: string = DEFAULT_CURRENCY,
   globalColorPalette: string[] = [],
 ): string {
   const sectionColorPalette = getSectionColorPalette(
@@ -230,7 +231,7 @@ function generateQuoteHTML(
 ): string {
   const sortedSections = [...sections].sort((a, b) => a.order - b.order);
   const globalCSS = objectToCSS(globalStyles as SectionStyles, colorPalette);
-  const currency = (globalStyles.currency as string) || "USD";
+  const currency = (globalStyles.currency as string) || DEFAULT_CURRENCY;
   const sectionsHTML = sortedSections
     .map((section) => renderQuoteSectionToHTML(section, currency, colorPalette))
     .join("\n");

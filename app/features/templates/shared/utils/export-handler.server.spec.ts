@@ -182,7 +182,7 @@ describe("Export Handler Integration – Invoice", () => {
     expect(htmlArg).toContain("Acme Corp");
     expect(htmlArg).toContain("INV-001");
     expect(htmlArg).toContain("Service");
-    expect(htmlArg).toContain("$500.00");
+    expect(htmlArg).toContain("₦500.00");
   });
 
   test("given: an invoice with EUR currency, should: format amounts in EUR in the HTML", async () => {

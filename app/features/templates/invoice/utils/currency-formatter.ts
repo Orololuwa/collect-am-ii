@@ -1,14 +1,16 @@
+import { DEFAULT_CURRENCY } from "../../shared/common-currencies";
+
 /**
  * Formats a numeric value as currency using international formatting
  * @param value - The numeric value to format (can be string or number)
  * @param locale - The locale to use for formatting (default: 'en-US')
- * @param currency - The currency code (default: 'USD')
- * @returns Formatted currency string (e.g., "$1,234.56")
+ * @param currency - The currency code (default: naira)
+ * @returns Formatted currency string (e.g., "₦1,234.56")
  */
 export function formatCurrency(
   value: string | number | undefined | null,
   locale: string = "en-US",
-  currency: string = "USD",
+  currency: string = DEFAULT_CURRENCY,
 ): string {
   if (value === null || value === undefined || value === "") {
     return formatCurrency(0, locale, currency);

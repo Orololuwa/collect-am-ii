@@ -16,8 +16,9 @@ import {
   PopoverTrigger,
 } from "~/components/ui/popover";
 import {
-  COMMON_CURRENCIES,
+  DEFAULT_CURRENCY,
   getCommonCurrencyLabel,
+  SUPPORTED_CURRENCIES,
 } from "~/features/templates/shared/common-currencies";
 import { cn } from "~/lib/utils";
 
@@ -37,7 +38,7 @@ export function CurrencyPicker({
   disabled,
 }: CurrencyPickerProps) {
   const [open, setOpen] = React.useState(false);
-  const normalized = value.trim().toUpperCase() || "USD";
+  const normalized = value.trim().toUpperCase() || DEFAULT_CURRENCY;
 
   React.useEffect(() => {
     if (disabled) setOpen(false);
@@ -67,7 +68,7 @@ export function CurrencyPicker({
           <CommandList>
             <CommandEmpty>No currency found.</CommandEmpty>
             <CommandGroup>
-              {COMMON_CURRENCIES.map((currency) => (
+              {SUPPORTED_CURRENCIES.map((currency) => (
                 <CommandItem
                   key={currency.code}
                   onSelect={() => {

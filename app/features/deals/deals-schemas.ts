@@ -34,14 +34,11 @@ import {
   START_DEAL_INTENT,
   UPLOAD_CAUTION_EVIDENCE_INTENT,
 } from "./deals-constants";
-import { COMMON_CURRENCIES } from "~/features/templates/shared/common-currencies";
+import { SUPPORTED_CURRENCY_CODES } from "~/features/templates/shared/common-currencies";
 
 z.config({ jitless: true });
 
-const currencyCodes = COMMON_CURRENCIES.map((currency) => currency.code) as [
-  string,
-  ...string[],
-];
+const currencyCodes = SUPPORTED_CURRENCY_CODES;
 
 /** Browsers submit textarea line breaks as \r\n; store plain \n. */
 const normalizeNewlines = (value: string) => value.replace(/\r\n?/g, "\n");

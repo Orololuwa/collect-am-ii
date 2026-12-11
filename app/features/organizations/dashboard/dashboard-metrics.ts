@@ -1,5 +1,7 @@
 import { addDays, startOfDay, subDays } from "date-fns";
 
+import { DEFAULT_CURRENCY } from "~/features/templates/shared/common-currencies";
+
 export const DASHBOARD_PERIODS = [7, 30, 90] as const;
 export type DashboardPeriod = (typeof DASHBOARD_PERIODS)[number];
 export const DEFAULT_DASHBOARD_PERIOD: DashboardPeriod = 30;
@@ -46,7 +48,7 @@ export function pickDashboardCurrency({
   if (wanted && paymentCurrencies.includes(wanted)) {
     return wanted;
   }
-  return paymentCurrencies[0] ?? fallback?.toUpperCase() ?? "USD";
+  return paymentCurrencies[0] ?? fallback?.toUpperCase() ?? DEFAULT_CURRENCY;
 }
 
 /** Change from `previous` to `current` in percent, or null if there's no base. */

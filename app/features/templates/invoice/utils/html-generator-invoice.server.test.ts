@@ -144,8 +144,8 @@ describe("Invoice HTML Generation – Section Rendering", () => {
       expect(html).toContain("invoice-items-table");
       expect(html).toContain("Web Development");
       expect(html).toContain("10");
-      expect(html).toContain("$100.00");
-      expect(html).toContain("$1,000.00");
+      expect(html).toContain("₦100.00");
+      expect(html).toContain("₦1,000.00");
     });
 
     test("given: empty items array, should: render 'No items' placeholder", () => {
@@ -212,13 +212,13 @@ describe("Invoice HTML Generation – Section Rendering", () => {
       const html = generateInvoicePreviewHTML([section], {});
 
       expect(html).toContain("Subtotal:");
-      expect(html).toContain("$1,000.00");
+      expect(html).toContain("₦1,000.00");
       expect(html).toContain("Tax (10%):");
-      expect(html).toContain("$100.00");
+      expect(html).toContain("₦100.00");
       expect(html).toContain("Discount (5%):");
-      expect(html).toContain("$50.00");
+      expect(html).toContain("₦50.00");
       expect(html).toContain("Total:");
-      expect(html).toContain("$1,050.00");
+      expect(html).toContain("₦1,050.00");
     });
 
     test("given: zero tax and zero discount, should: not render tax and discount rows", () => {

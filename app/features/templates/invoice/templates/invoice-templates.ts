@@ -1,3 +1,4 @@
+import { DEFAULT_CURRENCY } from "../../shared/common-currencies";
 import { starterLineup } from "../../shared/templates/elegant";
 import type { Template } from "../../shared/types";
 import { PLACEHOLDER_LOGO_URLS } from "~/utils/static-assets";
@@ -8,7 +9,7 @@ export const invoiceTemplates: Template[] = starterLineup([
     colorPalette: ["#ffffff", "#000000"],
     globalStyles: {
       backgroundColor: "$colorPalette[0]",
-      currency: "USD",
+      currency: DEFAULT_CURRENCY,
       fontFamily: "Arial, sans-serif",
       fontSize: "14px",
       textColor: "$colorPalette[1]",
@@ -104,7 +105,7 @@ export const invoiceTemplates: Template[] = starterLineup([
     globalStyles: {
       backgroundColor: "$colorPalette[3]",
       color: "$colorPalette[1]",
-      currency: "USD",
+      currency: DEFAULT_CURRENCY,
       fontFamily: "Inter, system-ui, -apple-system, sans-serif",
       fontSize: "14px",
     },

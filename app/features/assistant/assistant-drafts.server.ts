@@ -30,17 +30,14 @@ import {
   majorToMinorUnits,
   minorUnitsToMajorString,
 } from "~/features/products/products-format";
-import { COMMON_CURRENCIES } from "~/features/templates/shared/common-currencies";
+import { SUPPORTED_CURRENCY_CODES } from "~/features/templates/shared/common-currencies";
 import { WORKFLOW_DOCUMENT_TYPES } from "~/features/workflows/workflow-steps";
 import type { Customer, WorkflowStep } from "~/generated/client";
 import { prisma } from "~/utils/database.server";
 
 z.config({ jitless: true });
 
-const currencyCodes = COMMON_CURRENCIES.map((currency) => currency.code) as [
-  string,
-  ...string[],
-];
+const currencyCodes = SUPPORTED_CURRENCY_CODES;
 
 /** Document types that carry a due or "valid until" date. */
 const DATED_TYPES: ReadonlySet<DealDocumentType> = new Set([

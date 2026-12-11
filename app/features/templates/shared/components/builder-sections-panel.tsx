@@ -10,7 +10,7 @@ import {
 import { useState } from "react";
 import { href, Link, useParams } from "react-router";
 
-import { COMMON_CURRENCIES } from "../common-currencies";
+import { COMMON_CURRENCIES, SUPPORTED_CURRENCIES } from "../common-currencies";
 import { getSectionInfo, getSectionTypesFor } from "../section-info";
 import { useBuilderStore } from "../store/builder-store";
 import { getTemplateTypeInfo } from "../template-types";
@@ -232,7 +232,7 @@ function CurrencyPicker() {
           <CommandList>
             <CommandEmpty>No currency found.</CommandEmpty>
             <CommandGroup>
-              {COMMON_CURRENCIES.map((option) => (
+              {SUPPORTED_CURRENCIES.map((option) => (
                 <CommandItem
                   key={option.code}
                   onSelect={() => {

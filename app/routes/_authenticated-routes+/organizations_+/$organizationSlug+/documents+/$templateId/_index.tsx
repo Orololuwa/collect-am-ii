@@ -49,6 +49,7 @@ import {
 } from "~/features/documents/letterhead-render.server";
 import { getInstance } from "~/features/localization/i18next-middleware.server";
 import { organizationMembershipContext } from "~/features/organizations/organizations-middleware.server";
+import { DEFAULT_CURRENCY } from "~/features/templates/shared/common-currencies";
 import { ApiPayloadModal } from "~/features/templates/shared/components/api-payload-modal";
 import { BuilderSectionsPanel } from "~/features/templates/shared/components/builder-sections-panel";
 import { PreviewModal } from "~/features/templates/shared/components/preview-modal";
@@ -643,7 +644,7 @@ export default function BuilderEditorRoute({
         | undefined;
 
       if (getTemplateTypeInfo(template.type)?.usedInDeals && !currencyToUse) {
-        currencyToUse = "USD";
+        currencyToUse = DEFAULT_CURRENCY;
       }
 
       const editableTemplate = {

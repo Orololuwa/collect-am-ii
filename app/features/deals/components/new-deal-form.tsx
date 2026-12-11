@@ -22,7 +22,7 @@ import {
 } from "~/components/ui/field";
 import { Input, inputClassName } from "~/components/ui/input";
 import { Spinner } from "~/components/ui/spinner";
-import { COMMON_CURRENCIES } from "~/features/templates/shared/common-currencies";
+import { SUPPORTED_CURRENCIES } from "~/features/templates/shared/common-currencies";
 import { WorkflowStepChips } from "~/features/workflows/components/workflow-step-chips";
 import type { WorkflowStepKind } from "~/generated/browser";
 import { cn } from "~/lib/utils";
@@ -146,7 +146,7 @@ export function NewDealForm({
                   onChange={(event) => setCurrency(event.target.value)}
                   value={currency}
                 >
-                  {COMMON_CURRENCIES.map((option) => (
+                  {SUPPORTED_CURRENCIES.map((option) => (
                     <option key={option.code} value={option.code}>
                       {option.code}
                     </option>

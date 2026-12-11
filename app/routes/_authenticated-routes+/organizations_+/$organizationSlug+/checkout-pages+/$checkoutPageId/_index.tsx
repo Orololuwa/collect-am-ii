@@ -46,7 +46,10 @@ import { formatMinorUnits } from "~/features/checkout/money";
 import { isCurrencySupportedByPaystack } from "~/features/checkout/payment-provider-currencies";
 import { resolveInvoiceTemplateCurrency } from "~/features/checkout/resolve-invoice-template-currency";
 import { organizationMembershipContext } from "~/features/organizations/organizations-middleware.server";
-import { getCommonCurrencyLabel } from "~/features/templates/shared/common-currencies";
+import {
+  DEFAULT_CURRENCY,
+  getCommonCurrencyLabel,
+} from "~/features/templates/shared/common-currencies";
 import { getTemplateById } from "~/features/templates/shared/templates";
 import {
   retrieveTemplateFromDatabaseById,
@@ -80,7 +83,7 @@ const updateSchema = z.object({
     .transform((val) =>
       typeof val === "string" ? val.split(",").filter(Boolean) : val,
     ),
-  defaultCurrency: z.string().min(3).default("USD"),
+  defaultCurrency: z.string().min(3).default(DEFAULT_CURRENCY),
   allowedCurrencies: z
     .union([z.array(z.string()), z.string()])
     .transform((val) =>
@@ -91,7 +94,7 @@ const updateSchema = z.object({
             .filter(Boolean)
         : val,
     )
-    .default(["USD"]),
+    .default([DEFAULT_CURRENCY]),
   isActive: z
     .union([z.boolean(), z.string()])
     .transform((v) => v === true || v === "on"),

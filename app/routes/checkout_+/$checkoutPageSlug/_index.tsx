@@ -19,6 +19,7 @@ import {
   getIsCheckoutAccessValid,
   setCheckoutAccessSession,
 } from "~/features/checkout/public-checkout-session.server";
+import { DEFAULT_CURRENCY } from "~/features/templates/shared/common-currencies";
 import { notFound } from "~/utils/http-responses.server";
 import { validateFormData } from "~/utils/validate-form-data.server";
 
@@ -162,7 +163,7 @@ export default function PublicCheckoutRoute({
   const [email, setEmail] = React.useState("");
   const [name, setName] = React.useState("");
   const [currency, setCurrency] = React.useState(
-    checkoutState === "open" ? checkoutPage.defaultCurrency : "USD",
+    checkoutState === "open" ? checkoutPage.defaultCurrency : DEFAULT_CURRENCY,
   );
 
   if (checkoutState === "expired") {

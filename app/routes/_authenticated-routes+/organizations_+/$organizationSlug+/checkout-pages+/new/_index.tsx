@@ -51,7 +51,10 @@ import {
 } from "~/features/checkout/payment-provider-currencies";
 import { resolveInvoiceTemplateCurrency } from "~/features/checkout/resolve-invoice-template-currency";
 import { organizationMembershipContext } from "~/features/organizations/organizations-middleware.server";
-import { getCommonCurrencyLabel } from "~/features/templates/shared/common-currencies";
+import {
+  DEFAULT_CURRENCY,
+  getCommonCurrencyLabel,
+} from "~/features/templates/shared/common-currencies";
 import { getTemplateById } from "~/features/templates/shared/templates";
 import {
   retrieveTemplateFromDatabaseById,
@@ -70,7 +73,9 @@ const cuid = init({ length: 6 });
 
 function initialCurrencyForNewCheckoutPage(templates: Template[]): string {
   const first = templates[0];
-  return first ? resolveInvoiceTemplateCurrency(first.id, templates) : "USD";
+  return first
+    ? resolveInvoiceTemplateCurrency(first.id, templates)
+    : DEFAULT_CURRENCY;
 }
 
 /** Short debounce keeps checks snappy while avoiding a request per keystroke. */
@@ -115,7 +120,7 @@ const createSchema = z.object({
     .refine((arr) => arr.includes("stripe") || arr.includes("paystack"), {
       message: "Select at least one payment provider",
     }),
-  defaultCurrency: z.string().min(3).default("USD"),
+  defaultCurrency: z.string().min(3).default(DEFAULT_CURRENCY),
   allowedCurrencies: z
     .union([z.array(z.string()), z.string()])
     .transform((val) =>
@@ -126,7 +131,7 @@ const createSchema = z.object({
             .filter(Boolean)
         : val,
     )
-    .default(["USD"]),
+    .default([DEFAULT_CURRENCY]),
   isPasswordProtected: z
     .union([z.boolean(), z.string()])
     .transform((val) => val === true || val === "on"),
