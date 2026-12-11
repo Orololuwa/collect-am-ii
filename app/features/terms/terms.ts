@@ -121,6 +121,54 @@ function rejoinLines(lines: string[]) {
   );
 }
 
+/** "3" for "3. Delays", "3.1 Notice" or "Clause 3". */
+function clauseNumber(line: string) {
+  return Number(/^\s*(?:clause\s+)?(\d+)/i.exec(line)?.[1] ?? Number.NaN);
+}
+
+/**
+ * The lines that start a clause. After the first, a numbered line that
+ * follows a sentence still being written is the document's line wrapping
+ * ("… additional performance time (clause" then "4) and any other …"),
+ * unless it's the next clause's number with a heading after it.
+ */
+function clauseStarts(lines: readonly string[]) {
+  const starts: number[] = [];
+  let current: number | null = null;
+  /** The last line with text, and whether it was a clause's own line. */
+  let previous = { text: "", start: false };
+  lines.forEach((line, index) => {
+    const text = line.trim();
+    if (!text) {
+      // A blank line ends what came before it, like a full stop.
+      previous = { start: false, text: "" };
+      return;
+    }
+    let start = false;
+    if (NUMBERED_HEADING.test(line)) {
+      const midSentence =
+        current !== null &&
+        previous.text !== "" &&
+        !previous.start &&
+        !BULLET.test(previous.text) &&
+        !ENDS_SENTENCE.test(previous.text);
+      const words = NUMBERED_HEADING.exec(line)?.[1] ?? "";
+      const nextHeading =
+        current !== null &&
+        clauseNumber(line) === current + 1 &&
+        words.length <= 80 &&
+        !ENDS_SENTENCE.test(words);
+      if (!midSentence || nextHeading) {
+        starts.push(index);
+        current = clauseNumber(line);
+        start = true;
+      }
+    }
+    previous = { start, text };
+  });
+  return starts;
+}
+
 /** Terms read from a document or pasted text, for the member to check. */
 export type TermsDraft = {
   /** The document's title, when it starts with one. */
@@ -149,9 +197,7 @@ export function parseTermsDocument(text: string): TermsDraft {
     .replace(/\r\n?/g, "\n")
     .split("\n")
     .filter((line) => !PAGE_MARKER.test(line));
-  const headings = lines.flatMap((line, index) =>
-    NUMBERED_HEADING.test(line) ? [index] : [],
-  );
+  const headings = clauseStarts(lines);
   const firstLine = lines.find((line) => line.trim())?.trim() ?? "";
   const name =
     firstLine.length <= 100 &&

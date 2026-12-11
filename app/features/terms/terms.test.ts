@@ -67,6 +67,41 @@ Date signed`;
     ]);
   });
 
+  test("given: a clause number the document wrapped onto the start of a line, should: keep it in the sentence", () => {
+    const text = `1. Booking and confirmation
+A booking is confirmed only after payment.
+2. ₦50,000 refundable security deposit
+A refundable security deposit of ₦50,000 is payable separately. It is held to
+cover delay deductions (clause 3), approved additional performance time (clause
+4) and any other specific deductions expressly agreed in writing. It is not an
+additional package fee.
+3. Waiting time and delays
+The customer agrees to a grace period of 10 minutes.
+4. Additional performance time
+Extra time is charged per 30 minutes, see clause
+3.1 Notice
+Extra time must be asked for during the performance.`;
+
+    expect(parseTermsDocument(text).clauses).toEqual([
+      {
+        body: "A booking is confirmed only after payment.",
+        heading: "Booking and confirmation",
+      },
+      {
+        body: "A refundable security deposit of ₦50,000 is payable separately. It is held to cover delay deductions (clause 3), approved additional performance time (clause 4) and any other specific deductions expressly agreed in writing. It is not an additional package fee.",
+        heading: "₦50,000 refundable security deposit",
+      },
+      {
+        body: "The customer agrees to a grace period of 10 minutes.",
+        heading: "Waiting time and delays",
+      },
+      {
+        body: "Extra time is charged per 30 minutes, see clause 3.1 Notice Extra time must be asked for during the performance.",
+        heading: "Additional performance time",
+      },
+    ]);
+  });
+
   test("given: no numbered lines, should: make a clause per paragraph", () => {
     expect(
       parseTermsDocument("First paragraph.\n\nSecond one.").clauses,
