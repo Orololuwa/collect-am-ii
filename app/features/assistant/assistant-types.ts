@@ -2,6 +2,8 @@
  * Shapes shared by the assistant's server code and the chat in the browser.
  */
 
+import type { LetterheadSnapshot } from "~/features/documents/letterhead";
+
 /** Tools whose result is a draft, shown as a draft card. */
 export const DRAFT_TOOL_NAMES: ReadonlySet<string> = new Set([
   "draft_document",
@@ -99,13 +101,42 @@ export type ActionCard = {
   receiptNumber: string | null;
 };
 
+/** Letterhead settings the assistant can change. */
+export type LetterheadChangeField =
+  | "mainColor"
+  | "accentColor"
+  | "textColor"
+  | "headingFont"
+  | "bodyFont"
+  | "headerStyle"
+  | "logoSize"
+  | "displayName"
+  | "tagline"
+  | "address"
+  | "phone"
+  | "email"
+  | "website"
+  | "instagram"
+  | "registrationNumber"
+  | "footerText"
+  | "footerContact"
+  | "pageNumbers";
+
+/** One setting before and after. "" accent follows the main colour. */
+export type LetterheadChange = {
+  field: LetterheadChangeField;
+  from: string | boolean;
+  to: string | boolean;
+};
+
 /**
  * A change to how the business works that waits for the member: making a
- * template the default, or creating a workflow from a sample.
+ * template the default, creating a workflow from a sample, or changing the
+ * letterhead.
  */
 export type SetupCard = {
   actionId: string;
-  kind: "setDefaultTemplate" | "createWorkflow";
+  kind: "setDefaultTemplate" | "createWorkflow" | "updateLetterhead";
   status: "pending" | "done" | "cancelled" | "expired" | "unavailable";
   payloadHash: string;
   template: {
@@ -128,6 +159,11 @@ export type SetupCard = {
     bankAccount: string | null;
     /** Set once it's been created. */
     createdId: string | null;
+  } | null;
+  letterhead: {
+    changes: LetterheadChange[];
+    /** The top of a document with the change made. */
+    preview: LetterheadSnapshot;
   } | null;
 };
 

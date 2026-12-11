@@ -5,7 +5,8 @@ import { preparePages, printPages } from "./pdf-page-strips.server";
 
 let browserInstance: Browser | null = null;
 
-async function getBrowserInstance(): Promise<Browser> {
+/** The shared headless browser (PDFs, and reading logos on the server). */
+export async function getBrowserInstance(): Promise<Browser> {
   // Check if browser exists and is still connected
   if (browserInstance?.isConnected()) {
     return browserInstance;

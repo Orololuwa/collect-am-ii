@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 /** How many swatches to suggest. */
 const SUGGESTIONS = 4;
 /** Pixels sampled along each side; the logo is drawn this small first. */
-const SAMPLE_SIZE = 64;
+export const SAMPLE_SIZE = 64;
 
 type Rgb = [number, number, number];
 

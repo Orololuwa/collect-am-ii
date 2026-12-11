@@ -305,7 +305,11 @@ export async function buildDraftCard({
 
 const DRAFT_TOOLS = DRAFT_TOOL_NAMES;
 const ACTION_TOOLS = new Set(["record_payment", "resend_document"]);
-const SETUP_TOOLS = new Set(["set_default_template", "create_workflow"]);
+const SETUP_TOOLS = new Set([
+  "set_default_template",
+  "create_workflow",
+  "update_letterhead",
+]);
 
 function parseToolResult(content: unknown): unknown {
   const text =

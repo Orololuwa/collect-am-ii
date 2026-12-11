@@ -943,6 +943,8 @@ enum AssistantActionKind {
   setDefaultTemplate
   /// Creates a workflow from one of the built-in samples.
   createWorkflow
+  /// Changes the organization's letterhead.
+  updateLetterhead
 }
 
 enum AssistantActionStatus {

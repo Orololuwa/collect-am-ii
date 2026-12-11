@@ -25,6 +25,12 @@ import {
   searchBusinessDocuments,
 } from "./assistant-documents.server";
 import { draftInputSchema } from "./assistant-drafts.server";
+import {
+  draftLetterheadChange,
+  getLetterheadForAssistant,
+  letterheadChangeInputSchema,
+  readLetterheadLogoColors,
+} from "./assistant-letterhead.server";
 import type { AssistantToolDefinition } from "./assistant-model.server";
 import {
   createTemplateFromDesign,
@@ -543,6 +549,33 @@ const setDefaultTemplate = defineAssistantTool({
   run: async (input, context) => await draftSetDefaultTemplate(input, context),
 });
 
+const getLetterhead = defineAssistantTool({
+  description:
+    "Shows the letterhead every document carries: its colours (main, accent, text), fonts, header style, logo size, the name and contact details it prints, and the footer, with the fonts and header styles it can take. saved is false until the member saves one; documents use it only after that.",
+  effect: "read",
+  input: z.object({}),
+  name: "get_letterhead",
+  run: async (_input, context) => await getLetterheadForAssistant(context),
+});
+
+const readLogoColors = defineAssistantTool({
+  description:
+    "Reads the strongest colours from the business's logo, most common first, with a suggested main and accent colour. Use it for \"use my logo's colours\", then pass the suggestion to update_letterhead.",
+  effect: "read",
+  input: z.object({}),
+  name: "read_logo_colors",
+  run: async (_input, context) => await readLetterheadLogoColors(context),
+});
+
+const updateLetterhead = defineAssistantTool({
+  description:
+    "Prepares a change to the letterhead: pass only the settings that change. Colours are hex. Nothing changes until the member confirms on the card; then new and draft documents use it, and sent ones keep theirs. Mention any warnings it returns.",
+  effect: "draft",
+  input: letterheadChangeInputSchema,
+  name: "update_letterhead",
+  run: async (input, context) => await draftLetterheadChange(input, context),
+});
+
 const listWorkflowSamplesTool = defineAssistantTool({
   description:
     'Lists the built-in workflow samples with their steps, e.g. "Simple invoice" (invoice, payment, receipt) or "Freelance or consulting job" (quote, invoice, payment, receipt). Use it when no existing workflow fits what the member wants to send.',
@@ -740,6 +773,9 @@ export const ASSISTANT_TOOLS: readonly AssistantTool[] = [
   setDefaultTemplate,
   listWorkflowSamplesTool,
   createWorkflow,
+  getLetterhead,
+  readLogoColors,
+  updateLetterhead,
   listDocuments,
   searchDocuments,
   readDocument,
