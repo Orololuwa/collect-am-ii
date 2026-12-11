@@ -12,6 +12,7 @@ import {
   parseLetterheadSnapshot,
   resolveLetterhead,
   startFromLetterhead,
+  textSlotsOf,
 } from "./letterhead";
 import { stampHtml, wrapWithLetterhead } from "./letterhead-render.server";
 import {
@@ -345,5 +346,35 @@ describe("the footer under a coloured last section", () => {
         /<footer data-letterhead="footer" style="padding:0 32px"/,
       );
     }
+  });
+});
+
+describe("Professional templates with a letterhead", () => {
+  const slotOf = (value: unknown) =>
+    Number(/^\$colorPalette\[(\d+)\]$/.exec(String(value ?? ""))?.[1] ?? -1);
+  const professional = Object.values(predefinedTemplates)
+    .flat()
+    .filter((template) => /^[a-z-]+-professional$/.test(template.id))
+    .filter((template) => template.type !== "resume");
+
+  test.each(
+    professional.map((template) => [template.id, template] as const),
+  )("given: %s, should: paint its header in the letterhead's brand colour and its body text in the text colour", (_, template) => {
+    const palette = brandPalette(
+      template.colorPalette,
+      letterhead,
+      textSlotsOf(template.globalStyles),
+    );
+    const [header] = [...template.sections].sort((a, b) => a.order - b.order);
+    const headerFill = palette[slotOf(header?.styles.backgroundColor)];
+    const bodyText =
+      palette[
+        slotOf(template.globalStyles.color ?? template.globalStyles.textColor)
+      ];
+
+    expect([letterhead.mainColor, letterhead.accentColor]).toContain(
+      headerFill,
+    );
+    expect(bodyText).toEqual(letterhead.textColor);
   });
 });
