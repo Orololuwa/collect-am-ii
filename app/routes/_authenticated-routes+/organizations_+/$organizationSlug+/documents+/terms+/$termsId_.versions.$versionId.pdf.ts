@@ -4,14 +4,14 @@ import { generatePDF } from "~/features/templates/shared/utils/pdf-generator.ser
 import {
   loadTermsVersion,
   renderTermsHtml,
-  termsStyleFor,
+  termsLookFor,
 } from "~/features/terms/terms-pdf.server";
 import { contentDisposition } from "~/utils/content-disposition.server";
 import { notFound } from "~/utils/http-responses.server";
 
 /**
- * One version of the terms as a PDF, styled like the organization's default
- * quote, to check before customers see it. `?view=html` returns the page for
+ * One version of the terms as a PDF, with the letterhead (or styled like the
+ * organization's default quote), to check before customers see it. `?view=html` returns the page for
  * the preview instead.
  */
 export async function loader({ params, context, request }: Route.LoaderArgs) {
@@ -24,12 +24,13 @@ export async function loader({ params, context, request }: Route.LoaderArgs) {
   ) {
     throw notFound();
   }
-  const style = await termsStyleFor({
+  const { style, letterhead } = await termsLookFor({
+    organization,
     organizationId: organization.id,
     templateId: null,
     type: "quote",
   });
-  const html = renderTermsHtml({ ...loaded, style });
+  const html = renderTermsHtml({ ...loaded, letterhead, style });
   // ?view=html shows the page itself, for the preview on the terms page.
   if (new URL(request.url).searchParams.get("view") === "html") {
     return new Response(html, {

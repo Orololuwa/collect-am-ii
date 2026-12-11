@@ -13,6 +13,7 @@ import {
   Text,
 } from "@react-email/components";
 import type { CSSProperties, ReactNode } from "react";
+import { createContext, useContext } from "react";
 
 /** The app's primary colour, as hex for email clients. */
 export const EMAIL_PRIMARY = "#f44250";
@@ -37,7 +38,12 @@ export type EmailSender = {
   name: string;
   /** The organization's logo; left out when it isn't a full https address. */
   logoUrl?: string | null;
+  /** The business's main colour for buttons, when white text reads on it. */
+  accentColor?: string | null;
 };
+
+/** The button colour: the business's, else the app's. */
+const ButtonColor = createContext(EMAIL_PRIMARY);
 
 /** Only absolute https images load in email clients. */
 function usableLogo(url: string | null | undefined) {
@@ -180,58 +186,60 @@ export function EmailLayout({
   children: ReactNode;
 }) {
   return (
-    <Html dir="ltr" lang="en">
-      <Head />
-      <Preview>{preview}</Preview>
-      <Body
-        style={{
-          backgroundColor: colors.page,
-          fontFamily,
-          margin: 0,
-          padding: "32px 12px",
-        }}
-      >
-        <Container
+    <ButtonColor.Provider value={sender?.accentColor || EMAIL_PRIMARY}>
+      <Html dir="ltr" lang="en">
+        <Head />
+        <Preview>{preview}</Preview>
+        <Body
           style={{
-            backgroundColor: "#ffffff",
-            border: `1px solid ${colors.border}`,
-            borderRadius: "12px",
-            maxWidth: "520px",
-            padding: "32px",
+            backgroundColor: colors.page,
+            fontFamily,
+            margin: 0,
+            padding: "32px 12px",
           }}
         >
-          {sender ? (
-            <HeaderMark
-              logoUrl={usableLogo(sender.logoUrl)}
-              name={sender.name}
-            />
-          ) : (
-            <HeaderMark logoUrl={LOGO_URL} name={appName} />
-          )}
-
-          {children}
-
-          {footer ? (
-            <>
-              <Hr
-                style={{ borderColor: colors.border, margin: "24px 0 16px" }}
+          <Container
+            style={{
+              backgroundColor: "#ffffff",
+              border: `1px solid ${colors.border}`,
+              borderRadius: "12px",
+              maxWidth: "520px",
+              padding: "32px",
+            }}
+          >
+            {sender ? (
+              <HeaderMark
+                logoUrl={usableLogo(sender.logoUrl)}
+                name={sender.name}
               />
-              <Text
-                style={{
-                  color: colors.faint,
-                  fontSize: "12px",
-                  lineHeight: "18px",
-                  margin: 0,
-                }}
-              >
-                {footer}
-              </Text>
-            </>
-          ) : null}
-          {sender ? <PoweredBy appName={appName} /> : null}
-        </Container>
-      </Body>
-    </Html>
+            ) : (
+              <HeaderMark logoUrl={LOGO_URL} name={appName} />
+            )}
+
+            {children}
+
+            {footer ? (
+              <>
+                <Hr
+                  style={{ borderColor: colors.border, margin: "24px 0 16px" }}
+                />
+                <Text
+                  style={{
+                    color: colors.faint,
+                    fontSize: "12px",
+                    lineHeight: "18px",
+                    margin: 0,
+                  }}
+                >
+                  {footer}
+                </Text>
+              </>
+            ) : null}
+            {sender ? <PoweredBy appName={appName} /> : null}
+          </Container>
+        </Body>
+      </Html>
+    </ButtonColor.Provider>
   );
 }
 
@@ -317,11 +325,12 @@ export function EmailButton({
   href: string;
   children: ReactNode;
 }) {
+  const backgroundColor = useContext(ButtonColor);
   return (
     <Button
       href={href}
       style={{
-        backgroundColor: EMAIL_PRIMARY,
+        backgroundColor,
         borderRadius: "10px",
         color: "#ffffff",
         display: "block",

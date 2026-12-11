@@ -13,6 +13,12 @@ import { generateSectionId } from "../utils/generate-section-id";
 import { componentLibrary } from "./component-library-registry";
 import { SectionRenderer } from "./section-renderer";
 import { SectionWrapper } from "./section-wrapper";
+import {
+  LetterheadFooter,
+  LetterheadHeader,
+} from "~/features/documents/components/letterhead-parts";
+import type { LetterheadSnapshot } from "~/features/documents/letterhead";
+import { googleFontsUrl } from "~/features/documents/letterhead";
 import { cn } from "~/lib/utils";
 
 // Create default section config for new sections using template data
@@ -87,7 +93,14 @@ export function createDefaultSectionConfig(
 /** A4 at 96 dpi. */
 const PAGE_WIDTH = 794;
 
-export function TemplateCanvas({ zoom = 1 }: { zoom?: number } = {}) {
+export function TemplateCanvas({
+  zoom = 1,
+  letterhead = null,
+}: {
+  zoom?: number;
+  /** The template's copy of the letterhead, drawn above and below the page. */
+  letterhead?: LetterheadSnapshot | null;
+} = {}) {
   const {
     currentTemplate,
     selectedSectionId,
@@ -238,6 +251,8 @@ export function TemplateCanvas({ zoom = 1 }: { zoom?: number } = {}) {
     return () => observer.disconnect();
   }, []);
   const scale = zoom * fit;
+  // The letterhead decides the template's colours, so it's drawn as it is.
+  const letterheadLook = currentTemplate ? letterhead : null;
 
   if (!currentTemplate) {
     return (
@@ -313,10 +328,40 @@ export function TemplateCanvas({ zoom = 1 }: { zoom?: number } = {}) {
     >
       {/* An A4 sheet, scaled by the zoom and to fit narrow screens. */}
       <div
-        className="mx-auto min-h-[1123px] w-[794px] bg-white px-12 pt-12 pb-12 text-gray-900 shadow-[0_1px_3px_rgba(0,0,0,0.08),0_8px_24px_rgba(0,0,0,0.06)]"
+        className={cn(
+          "mx-auto flex min-h-[1123px] w-[794px] flex-col bg-white text-gray-900 shadow-[0_1px_3px_rgba(0,0,0,0.08),0_8px_24px_rgba(0,0,0,0.06)]",
+          "px-12 pt-12 pb-12",
+          letterhead && "lh-canvas gap-3",
+        )}
         style={scale === 1 ? undefined : { zoom: scale }}
       >
-        <DroppableCanvas />
+        {letterheadLook ? (
+          <>
+            {/* The letterhead replaces each header's own company block. */}
+            <style>{`.lh-canvas [data-section-type$="-header"] .flex.justify-between > div:first-child { display: none; } .lh-canvas [data-section-type$="-header"] .flex.justify-between { justify-content: flex-end; } .lh-canvas [data-section-type$="-items"] thead tr, .lh-canvas [data-section-type$="-items"] thead th { background: ${letterheadLook.letterhead.highlight}; color: ${letterheadLook.letterhead.textColor}; }`}</style>
+            <link
+              href={googleFontsUrl([
+                letterheadLook.letterhead.headingFont,
+                letterheadLook.letterhead.bodyFont,
+              ])}
+              rel="stylesheet"
+            />
+            <LetterheadHeader
+              headerStyle={letterheadLook.headerStyle}
+              letterhead={letterheadLook.letterhead}
+            />
+            {/* Inside the page's padding, like the sections. */}
+            <div className="flex-1">
+              <DroppableCanvas />
+            </div>
+            <LetterheadFooter
+              headerStyle={letterheadLook.headerStyle}
+              letterhead={letterheadLook.letterhead}
+            />
+          </>
+        ) : (
+          <DroppableCanvas />
+        )}
       </div>
     </div>
   );

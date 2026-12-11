@@ -4,9 +4,13 @@ import { calculateDealTotals, parseDealItems } from "./deal-items";
 import {
   buildDocumentGlobalStyles,
   buildDocumentSections,
+  lookTemplateOf,
   renderDocumentHtml,
   resolveDocumentTemplate,
 } from "./document-mapping.server";
+import { parseLetterheadSnapshot } from "~/features/documents/letterhead";
+import type { DocumentStamp } from "~/features/documents/letterhead-render.server";
+import { documentLookFor } from "~/features/documents/letterhead-render.server";
 import type { TemplateSection } from "~/features/templates/shared/types";
 import { prisma } from "~/utils/database.server";
 
@@ -51,6 +55,7 @@ export async function renderDealDocument({
   }
 
   const type = document.type as DealDocumentType;
+  const stamp = stampFor(document);
   const html = version.sections
     ? renderDocumentHtml(
         {
@@ -60,6 +65,7 @@ export async function renderDealDocument({
           type,
         },
         mode,
+        { letterhead: parseLetterheadSnapshot(version.letterhead), stamp },
       )
     : await renderDraft();
 
@@ -77,10 +83,18 @@ export async function renderDealDocument({
     const paymentStep = deal.steps.find(
       (candidate) => candidate.position === step.position - 1,
     );
+    const look = await documentLookFor({
+      organization: deal.organization,
+      organizationId: deal.organizationId,
+      template: lookTemplateOf(template, type),
+    });
     return renderDocumentHtml(
       {
-        colorPalette: template.colorPalette,
-        globalStyles: buildDocumentGlobalStyles(template, deal.currency),
+        colorPalette: look.colorPalette,
+        globalStyles: buildDocumentGlobalStyles(
+          { ...template, globalStyles: look.globalStyles },
+          deal.currency,
+        ),
         sections: buildDocumentSections({
           content: {
             currency: deal.currency,
@@ -106,6 +120,25 @@ export async function renderDealDocument({
         type,
       },
       mode,
+      { letterhead: look.letterhead, stamp },
     );
   }
+}
+
+/**
+ * A receipt is stamped paid from when it was issued; a document the
+ * customer accepted is stamped accepted.
+ */
+function stampFor(document: {
+  type: string;
+  issuedAt: Date | null;
+  acceptedAt: Date | null;
+}): DocumentStamp | null {
+  if (document.type === "receipt" && document.issuedAt) {
+    return { date: document.issuedAt, label: "PAID" };
+  }
+  if (document.acceptedAt) {
+    return { date: document.acceptedAt, label: "ACCEPTED" };
+  }
+  return null;
 }

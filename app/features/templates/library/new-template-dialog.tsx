@@ -152,9 +152,9 @@ export function NewTemplateDialog({
         </DialogHeader>
 
         <Form
-          action={href("/organizations/:organizationSlug/documents", {
+          action={`${href("/organizations/:organizationSlug/documents", {
             organizationSlug,
-          })}
+          })}?index`}
           className="flex min-h-0 flex-1 flex-col"
           method="POST"
         >

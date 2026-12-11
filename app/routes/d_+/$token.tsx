@@ -12,6 +12,7 @@ import {
   toDealRoomView,
 } from "~/features/deals/deal-room.server";
 import { dealRoomAction } from "~/features/deals/deal-room-action.server";
+import { dealRoomBrandFor } from "~/features/documents/letterhead.server";
 import { getInstance } from "~/features/localization/i18next-middleware.server";
 import { notFound } from "~/utils/http-responses.server";
 import { getClientIp } from "~/utils/rate-limit.server";
@@ -61,7 +62,22 @@ export async function loader({ params, request, context }: Route.LoaderArgs) {
     }
   }
 
-  const view = toDealRoomView(room);
+  const brand = await dealRoomBrandFor(
+    room.deal.organizationId,
+    room.deal.organization,
+  );
+  const plainView = toDealRoomView(room);
+  // The deal room carries the business's letterhead name and logo.
+  const view = brand
+    ? {
+        ...plainView,
+        organization: {
+          ...plainView.organization,
+          imageUrl: brand.logo,
+          name: brand.name,
+        },
+      }
+    : plainView;
   const paymentStep = view.steps.find(
     (step) =>
       step.status === "active" &&
@@ -118,6 +134,10 @@ export async function loader({ params, request, context }: Route.LoaderArgs) {
               }
             : null,
       },
+      brand:
+        brand?.primary && brand.onPrimary
+          ? { onPrimary: brand.onPrimary, primary: brand.primary }
+          : null,
       room: view,
     },
     { headers: privateHeaders },
@@ -144,6 +164,7 @@ export default function DealRoomRoute({
   return (
     <DealRoom
       appName={loaderData.appName}
+      brand={loaderData.brand}
       payment={loaderData.payment}
       room={loaderData.room}
       token={params.token}

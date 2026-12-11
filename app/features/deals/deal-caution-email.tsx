@@ -14,6 +14,8 @@ type CautionEmailProps = {
   organizationName: string;
   /** The business's logo, shown at the top. */
   organizationLogoUrl?: string | null;
+  /** The business's button colour, from its letterhead. */
+  organizationAccentColor?: string | null;
   dealTitle: string;
   held: string;
   deductions: Array<{ reason: string; amount: string }>;
@@ -35,6 +37,7 @@ export function CautionEmail({
   customerName,
   organizationName,
   organizationLogoUrl,
+  organizationAccentColor,
   dealTitle,
   held,
   deductions,
@@ -58,7 +61,11 @@ export function CautionEmail({
             ? `${organizationName} settled your caution`
             : `${organizationName} sent your caution refund of ${refund}`
       }
-      sender={{ logoUrl: organizationLogoUrl, name: organizationName }}
+      sender={{
+        accentColor: organizationAccentColor,
+        logoUrl: organizationLogoUrl,
+        name: organizationName,
+      }}
     >
       <EmailText>Hi {customerName},</EmailText>
       <EmailText>

@@ -40,6 +40,13 @@ import {
   SheetHeader,
   SheetTitle,
 } from "~/components/ui/sheet";
+import { TemplateLetterheadMenu } from "~/features/documents/components/template-letterhead-menu";
+import { LETTERHEAD_HEADER_STYLES } from "~/features/documents/letterhead";
+import {
+  documentLookFor,
+  letterheadStartFor,
+  templateLetterheadControls,
+} from "~/features/documents/letterhead-render.server";
 import { getInstance } from "~/features/localization/i18next-middleware.server";
 import { organizationMembershipContext } from "~/features/organizations/organizations-middleware.server";
 import { ApiPayloadModal } from "~/features/templates/shared/components/api-payload-modal";
@@ -61,6 +68,7 @@ import type {
   TemplateSection,
 } from "~/features/templates/shared/types";
 import { cn } from "~/lib/utils";
+import { prisma } from "~/utils/database.server";
 import { getPageTitle } from "~/utils/get-page-title.server";
 import { validateFormData } from "~/utils/validate-form-data.server";
 
@@ -120,9 +128,23 @@ const initTemplateSchema = z.object({
   mode: z.enum(["edit", "customize"]),
 });
 
+const letterheadSettingsSchema = z.object({
+  headerStyle: z
+    .enum(["", ...LETTERHEAD_HEADER_STYLES])
+    .optional()
+    .default("")
+    .transform((value) => value || null),
+  intent: z.literal("letterhead"),
+  templateId: z.string().min(1),
+  usesLetterhead: z
+    .enum(["true", "false"])
+    .transform((value) => value === "true"),
+});
+
 const actionSchema = z.discriminatedUnion("intent", [
   saveTemplateSchema,
   initTemplateSchema,
+  letterheadSettingsSchema,
 ]);
 
 export async function loader({ params, context, request }: Route.LoaderArgs) {
@@ -171,22 +193,50 @@ export async function loader({ params, context, request }: Route.LoaderArgs) {
 
     if (sourceTemplate) {
       // Create a new template from the source
-      template = await createTemplateInDatabase({
-        colorPalette: sourceTemplate.colorPalette,
-        globalStyles: sourceTemplate.globalStyles,
-        name: `${sourceTemplate.name} (Copy)`,
-        organizationId: organization.id,
-        sections: sourceTemplate.sections,
-        sourceTemplateId: sourceTemplate.id, // Store reference to source template
-        type: sourceTemplate.type,
+      // A saved template keeps its letterhead settings; a built-in one
+      // starts from the letterhead, like any new template.
+      const savedSource = await prisma.template.findFirst({
+        select: { headerStyle: true, letterhead: true, usesLetterhead: true },
+        where: { id: sourceTemplate.id, organizationId: organization.id },
       });
+      template = await createTemplateInDatabase(
+        {
+          colorPalette: sourceTemplate.colorPalette,
+          globalStyles: sourceTemplate.globalStyles,
+          name: `${sourceTemplate.name} (Copy)`,
+          organizationId: organization.id,
+          sections: sourceTemplate.sections,
+          sourceTemplateId: sourceTemplate.id, // Store reference to source template
+          type: sourceTemplate.type,
+        },
+        savedSource ? { mode: "copy", ...savedSource } : { mode: "start" },
+      );
       isNewFromDefault = true;
     }
   }
 
   // Fallback to predefined templates if not found in database (for viewing only)
   if (!template && mode === "edit") {
-    template = getTemplateById(typedParams.templateId) || null;
+    const builtIn = getTemplateById(typedParams.templateId);
+    // Shown as a copy of it would start: in the letterhead's colours.
+    const start = builtIn
+      ? await letterheadStartFor({
+          content: {
+            colorPalette: builtIn.colorPalette,
+            globalStyles: builtIn.globalStyles,
+          },
+          organizationId: organization.id,
+          sourceTemplateId: builtIn.id,
+          type: builtIn.type,
+        })
+      : null;
+    template = builtIn
+      ? {
+          ...builtIn,
+          colorPalette: start?.colorPalette ?? builtIn.colorPalette,
+          globalStyles: start?.globalStyles ?? builtIn.globalStyles,
+        }
+      : null;
   }
 
   // Load source template if available
@@ -206,9 +256,41 @@ export async function loader({ params, context, request }: Route.LoaderArgs) {
     }
   }
 
+  const letterhead = template
+    ? await templateLetterheadControls({
+        organizationId: organization.id,
+        template,
+      })
+    : null;
+  // A template that uses the letterhead opens in its colours and font,
+  // as its documents will look; the letterhead decides them.
+  if (template && letterhead?.editable && letterhead.usesLetterhead) {
+    const look = await documentLookFor({
+      organization,
+      organizationId: organization.id,
+      template: {
+        builtIn: false,
+        colorPalette: template.colorPalette,
+        globalStyles: template.globalStyles,
+        headerStyle: letterhead.headerStyle,
+        letterhead: null,
+        sourceTemplateId: template.sourceTemplateId ?? null,
+        type: template.type,
+        usesLetterhead: true,
+      },
+    });
+    template = {
+      ...template,
+      colorPalette: look.colorPalette,
+      globalStyles: look.globalStyles,
+    };
+  }
+
   return {
+    letterhead,
     breadcrumb: {
-      title: t("organizations:templates.breadcrumb"),
+      // "Documents" comes from the layout; this is the template's own crumb.
+      title: template?.name ?? t("organizations:templates.breadcrumb"),
       to: href("/organizations/:organizationSlug/documents/:templateId", {
         organizationSlug: typedParams.organizationSlug,
         templateId: typedParams.templateId,
@@ -254,6 +336,19 @@ export async function action({ request, context }: Route.ActionArgs) {
       });
 
       return data({ success: true, template: savedTemplate }, { headers });
+    }
+
+    case "letterhead": {
+      // Whether this template's documents use the letterhead, and in which
+      // header style.
+      await prisma.template.updateMany({
+        data: {
+          headerStyle: body.headerStyle,
+          usesLetterhead: body.usesLetterhead,
+        },
+        where: { id: body.templateId, organizationId: organization.id },
+      });
+      return data({ success: true }, { headers });
     }
 
     case "init": {
@@ -677,11 +772,11 @@ export default function BuilderEditorRoute({
             </Link>
           </Button>
           <div className="hidden h-5 w-px bg-border sm:block" />
-          <div className="flex min-w-0 flex-1 items-center gap-2">
-            <h1 className="min-w-0 flex-1 md:flex-none">
+          <div className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
+            <h1 className="min-w-0 flex-1 md:max-w-72">
               <input
                 aria-label="Template name"
-                className="w-full min-w-0 truncate rounded-md border border-transparent bg-transparent px-2 py-1 font-semibold text-base outline-none transition-colors hover:border-input focus:border-ring focus:ring-2 focus:ring-ring/30 md:w-72"
+                className="w-full min-w-0 truncate rounded-md border border-transparent bg-transparent px-2 py-1 font-semibold text-base outline-none transition-colors hover:border-input focus:border-ring focus:ring-2 focus:ring-ring/30"
                 data-testid="template-editor-title"
                 maxLength={120}
                 onBlur={(event) => {
@@ -695,7 +790,7 @@ export default function BuilderEditorRoute({
             </h1>
             {typeInfo ? (
               <Badge
-                className="hidden gap-1 sm:inline-flex"
+                className="hidden shrink-0 gap-1 sm:inline-flex"
                 variant="secondary"
               >
                 <typeInfo.icon aria-hidden="true" className="size-3" />
@@ -703,11 +798,11 @@ export default function BuilderEditorRoute({
               </Badge>
             ) : null}
             {loaderData.template?.isDefault ? (
-              <Badge className="hidden bg-primary/10 text-primary sm:inline-flex">
+              <Badge className="hidden shrink-0 bg-primary/10 text-primary sm:inline-flex">
                 Default
               </Badge>
             ) : null}
-            <div className="hidden lg:block">
+            <div className="hidden shrink-0 xl:block">
               <SaveStatusText
                 lastSavedAt={lastSavedAt}
                 onRetry={() => performSave()}
@@ -717,6 +812,13 @@ export default function BuilderEditorRoute({
           </div>
 
           <div className="flex shrink-0 items-center gap-1.5">
+            {loaderData.letterhead ? (
+              <TemplateLetterheadMenu
+                controls={loaderData.letterhead}
+                organizationSlug={loaderData.organizationSlug}
+                templateId={loaderData.templateId}
+              />
+            ) : null}
             <fieldset
               aria-label="Zoom"
               className="mr-1 hidden items-center rounded-md border xl:flex"
@@ -832,14 +934,22 @@ export default function BuilderEditorRoute({
             aria-label="Sections and style"
             className="hidden w-64 shrink-0 border-r bg-background lg:flex"
           >
-            <BuilderSectionsPanel className="w-full" />
+            <BuilderSectionsPanel
+              className="w-full"
+              letterheadOn={Boolean(loaderData.letterhead?.canvas)}
+            />
           </aside>
 
-          <TemplateCanvas zoom={zoom} />
+          <TemplateCanvas
+            letterhead={loaderData.letterhead?.canvas ?? null}
+            zoom={zoom}
+          />
 
           {/* Right: the selected section's content */}
           <div className="hidden md:block">
-            <PropertiesPanel />
+            <PropertiesPanel
+              letterheadOn={Boolean(loaderData.letterhead?.canvas)}
+            />
           </div>
         </div>
 
@@ -849,7 +959,10 @@ export default function BuilderEditorRoute({
             <SheetHeader className="border-b">
               <SheetTitle>Sections and style</SheetTitle>
             </SheetHeader>
-            <BuilderSectionsPanel className="flex-1" />
+            <BuilderSectionsPanel
+              className="flex-1"
+              letterheadOn={Boolean(loaderData.letterhead?.canvas)}
+            />
           </SheetContent>
         </Sheet>
 
@@ -865,7 +978,9 @@ export default function BuilderEditorRoute({
             open={propertiesPanelOpen}
           >
             <SheetContent className="w-full p-0 sm:w-80">
-              <PropertiesPanel />
+              <PropertiesPanel
+                letterheadOn={Boolean(loaderData.letterhead?.canvas)}
+              />
             </SheetContent>
           </Sheet>
         )}

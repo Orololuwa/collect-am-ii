@@ -190,6 +190,7 @@ export function LetterheadFooter({
   pages = 1,
   headerStyle = letterhead.headerStyle,
   pageLabel,
+  showPageNumbers = letterhead.pageNumbers,
 }: {
   letterhead: ResolvedLetterhead;
   page?: number;
@@ -197,13 +198,14 @@ export function LetterheadFooter({
   headerStyle?: LetterheadHeaderStyle;
   /** "Page 1 of 1", in the document's language. */
   pageLabel?: string;
+  /** Off when the PDF prints page numbers in the page margin instead. */
+  showPageNumbers?: boolean;
 }) {
   // The band has no room for contact details, so they always move here.
   const showContact =
     (letterhead.footerContact || headerStyle === "band") &&
     letterhead.contact.length > 0;
-  const hidden =
-    !letterhead.footerText && !showContact && !letterhead.pageNumbers;
+  const hidden = !letterhead.footerText && !showContact && !showPageNumbers;
   if (hidden) return null;
   return (
     <footer
@@ -240,7 +242,7 @@ export function LetterheadFooter({
           </span>
         ) : null}
       </div>
-      {letterhead.pageNumbers ? (
+      {showPageNumbers ? (
         <span style={{ whiteSpace: "nowrap" }}>
           {pageLabel ?? `Page ${page} of ${pages}`}
         </span>

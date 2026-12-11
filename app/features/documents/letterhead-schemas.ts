@@ -41,7 +41,23 @@ const font = z
   .refine(isLetterheadFont, { message: "documents:letterhead.fonts.invalid" });
 
 export const letterheadFormSchema = z.object({
-  accentColor: color,
+  /** "" follows the main colour. */
+  accentColor: z
+    .string()
+    .optional()
+    .default("")
+    .transform((value, context) => {
+      if (!value.trim()) return "";
+      const hex = normalizeHex(value);
+      if (!hex) {
+        context.addIssue({
+          code: "custom",
+          message: "documents:letterhead.colors.invalid",
+        });
+        return z.NEVER;
+      }
+      return hex;
+    }),
   address: text(),
   bodyFont: font,
   displayName: text(),

@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import type { Route } from "./+types/preview";
+import { renderTemplateWithLetterhead } from "~/features/documents/letterhead-render.server";
 import { organizationMembershipContext } from "~/features/organizations/organizations-middleware.server";
 import { getTemplateById } from "~/features/templates/shared/templates";
 import { retrieveTemplateFromDatabaseById } from "~/features/templates/shared/templates-model.server";
@@ -29,20 +30,24 @@ export async function loader({ context, params }: Route.LoaderArgs) {
   if (!template) {
     throw new Response("Template not found", { status: 404 });
   }
-  return new Response(
-    generatePreviewHTML(
-      template.sections,
-      template.globalStyles,
-      template.type,
-      template.colorPalette,
-    ),
-    {
-      headers: {
-        "Cache-Control": "private, max-age=30",
-        "Content-Type": "text/html; charset=utf-8",
-      },
+  const html = await renderTemplateWithLetterhead({
+    mode: "preview",
+    organization,
+    render: (look) =>
+      generatePreviewHTML(
+        template.sections,
+        look.globalStyles,
+        template.type,
+        look.colorPalette,
+      ),
+    template,
+  });
+  return new Response(html, {
+    headers: {
+      "Cache-Control": "private, max-age=30",
+      "Content-Type": "text/html; charset=utf-8",
     },
-  );
+  });
 }
 
 export async function action({ request, context, params }: Route.ActionArgs) {
@@ -86,12 +91,19 @@ export async function action({ request, context, params }: Route.ActionArgs) {
     const mergedSections = mergeDataIntoTemplate(template, body.sections || {});
 
     // Generate HTML using template config and merged sections
-    const html = generatePreviewHTML(
-      mergedSections,
-      template.globalStyles,
-      template.type,
-      template.colorPalette,
-    );
+    const found = template;
+    const html = await renderTemplateWithLetterhead({
+      mode: "preview",
+      organization,
+      render: (look) =>
+        generatePreviewHTML(
+          mergedSections,
+          look.globalStyles,
+          found.type,
+          look.colorPalette,
+        ),
+      template: found,
+    });
 
     return new Response(html, {
       headers: {

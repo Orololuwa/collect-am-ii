@@ -2,6 +2,15 @@ import type { DealDocumentType } from "./deal-documents";
 import { BUILDER_TEMPLATE_TYPES } from "./deal-documents";
 import type { DealLineItem, DealTotals } from "./deal-items";
 import { lineSubtotalMinor } from "./deal-items";
+import type {
+  LetterheadHeaderStyle,
+  LetterheadSnapshot,
+} from "~/features/documents/letterhead";
+import type {
+  DocumentStamp,
+  LookTemplate,
+} from "~/features/documents/letterhead-render.server";
+import { withLetterhead } from "~/features/documents/letterhead-render.server";
 import { minorUnitsToMajorString } from "~/features/products/products-format";
 import { componentLibrary } from "~/features/templates/shared/components/component-library-registry";
 import { getTemplatesByType } from "~/features/templates/shared/templates";
@@ -44,6 +53,14 @@ export type DocumentTemplate = {
    * organization's own details go in instead.
    */
   sampleValues: ReadonlySet<string>;
+  /** Whether documents from it carry the letterhead. */
+  usesLetterhead: boolean;
+  /** Its own header style, or null to follow its built-in template. */
+  headerStyle: LetterheadHeaderStyle | null;
+  /** The built-in template it came from, if any. */
+  sourceTemplateId: string | null;
+  /** Its own copy of the letterhead, when it has one. */
+  letterhead?: unknown;
 };
 
 /** Which template a document uses, and why that one. */
@@ -152,10 +169,14 @@ export async function resolveDocumentTemplate({
   const select = {
     colorPalette: true,
     globalStyles: true,
+    headerStyle: true,
     id: true,
     isDefault: true,
     name: true,
+    letterhead: true,
     sections: true,
+    sourceTemplateId: true,
+    usesLetterhead: true,
   } as const;
   // The step's own template, else the type's default, else the latest edited.
   const template = await prisma.template.findFirst({
@@ -187,8 +208,12 @@ export async function resolveDocumentTemplate({
       },
       colorPalette: (fallback.colorPalette as string[] | null) ?? [],
       globalStyles: (fallback.globalStyles as Record<string, string>) ?? {},
+      headerStyle: fallback.headerStyle,
+      letterhead: fallback.letterhead,
       sampleValues,
       sections: fallback.sections as unknown as TemplateSection[],
+      sourceTemplateId: fallback.sourceTemplateId,
+      usesLetterhead: fallback.usesLetterhead,
     };
   }
 
@@ -200,8 +225,11 @@ export async function resolveDocumentTemplate({
     choice: { id: null, name: builtIn.name, source: "builtIn" },
     colorPalette: builtIn.colorPalette,
     globalStyles: builtIn.globalStyles,
+    headerStyle: null,
     sampleValues,
     sections: builtIn.sections,
+    sourceTemplateId: builtIn.id,
+    usesLetterhead: true,
   };
 }
 
@@ -390,12 +418,41 @@ export type RenderedDocument = {
 export function renderDocumentHtml(
   document: RenderedDocument,
   mode: "preview" | "export",
+  options: {
+    /** The letterhead to draw it with; null or left out draws it without. */
+    letterhead?: LetterheadSnapshot | null;
+    stamp?: DocumentStamp | null;
+  } = {},
 ) {
   const render = mode === "preview" ? generatePreviewHTML : generateExportHTML;
-  return render(
+  const letterhead = options.letterhead ?? null;
+  const templateType = BUILDER_TEMPLATE_TYPES[document.type];
+  const html = render(
     document.sections,
     document.globalStyles,
-    BUILDER_TEMPLATE_TYPES[document.type],
+    templateType,
     document.colorPalette,
   );
+  return withLetterhead(html, letterhead, {
+    mode,
+    stamp: options.stamp,
+    templateType,
+  });
+}
+
+/** A resolved template in the shape `documentLookFor` reads. */
+export function lookTemplateOf(
+  template: ResolvedDocumentTemplate,
+  type: DealDocumentType,
+): LookTemplate {
+  return {
+    builtIn: template.choice.source === "builtIn",
+    colorPalette: template.colorPalette,
+    globalStyles: template.globalStyles,
+    headerStyle: template.headerStyle,
+    letterhead: template.letterhead ?? null,
+    sourceTemplateId: template.sourceTemplateId,
+    type: BUILDER_TEMPLATE_TYPES[type],
+    usesLetterhead: template.usesLetterhead,
+  };
 }

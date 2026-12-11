@@ -133,6 +133,14 @@ export function tint(hex: string, amount: number) {
     .join("")}`;
 }
 
+/**
+ * The colour for table headers and tinted blocks: a light accent (lime,
+ * pale pink) works as it is; a strong one is lightened so text reads on it.
+ */
+export function highlightOf(accent: string) {
+  return contrastRatio(accent, WHITE) < 1.6 ? accent : tint(accent, 0.88);
+}
+
 /** What the letterhead page warns about before she saves. */
 export type ColorWarning = "mainOnWhite" | "textOnWhite" | "accentOnWhite";
 
@@ -147,7 +155,8 @@ export function colorWarnings(colors: {
   if (contrastRatio(colors.textColor, WHITE) < READABLE_CONTRAST) {
     warnings.push("textOnWhite");
   }
-  if (contrastRatio(colors.accentColor, WHITE) < 1.5) {
+  // An empty accent follows the main colour.
+  if (colors.accentColor && contrastRatio(colors.accentColor, WHITE) < 1.5) {
     warnings.push("accentOnWhite");
   }
   return warnings;
@@ -177,7 +186,8 @@ export type LetterheadSettings = {
 };
 
 export const DEFAULT_LETTERHEAD: LetterheadSettings = {
-  accentColor: "#6b7280",
+  /** "" follows the main colour. */
+  accentColor: "",
   address: "",
   bodyFont: DEFAULT_FONT,
   displayName: "",
@@ -212,7 +222,8 @@ export type ResolvedLetterhead = Omit<LetterheadSettings, "headerStyle"> & {
   /** Contact details in print order, empty ones left out. */
   contact: { kind: ContactKind; value: string }[];
   onMain: string;
-  mainTint: string;
+  /** Table headers and tinted blocks: a light accent as it is, else a tint of it. */
+  highlight: string;
 };
 
 export type ContactKind =
@@ -259,12 +270,209 @@ export function resolveLetterhead(
   };
   return {
     ...merged,
+    accentColor: merged.accentColor || merged.mainColor,
     contact: CONTACT_ORDER.flatMap((kind) =>
       values[kind] ? [{ kind, value: values[kind] }] : [],
     ),
     logo: merged.logoUrl || organization.imageUrl,
-    mainTint: tint(merged.mainColor, 0.92),
+    highlight: highlightOf(merged.accentColor || merged.mainColor),
     name: merged.displayName.trim() || organization.name,
     onMain: textOn(merged.mainColor),
+  };
+}
+
+/** What a template's palette slot is for, read from its colour. */
+export type PaletteRole = "page" | "tint" | "text" | "main" | "accent";
+
+function saturation(hex: string) {
+  const [r, g, b] = channels(hex).map((value) => value / 255) as [
+    number,
+    number,
+    number,
+  ];
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const lightness = (max + min) / 2;
+  return max === min ? 0 : (max - min) / (1 - Math.abs(2 * lightness - 1));
+}
+
+/**
+ * Guesses each slot's role. Built-in templates put backgrounds and text in
+ * different slots ("#eff6ff, #0F2854, …" or "#1e3a5f, #ffffff, …"), so the
+ * colour itself says what it's for: white is the page, other very light
+ * colours are tints, the darkest is the main colour (or the text when it's
+ * grey), and what's left is the accent.
+ */
+export function guessPaletteRoles(palette: string[]): PaletteRole[] {
+  const hexes = palette.map((color) => normalizeHex(color));
+  const darkest = hexes.reduce<number>((best, hex, index) => {
+    if (!hex) return best;
+    const current = hexes[best];
+    return !current || relativeLuminance(hex) < relativeLuminance(current)
+      ? index
+      : best;
+  }, 0);
+  return hexes.map((hex, index) => {
+    if (!hex) return "accent";
+    const luminance = relativeLuminance(hex);
+    if (index === darkest && luminance < 0.2) {
+      return saturation(hex) < 0.15 ? "text" : "main";
+    }
+    if (luminance > 0.97) return "page";
+    if (luminance > 0.8) return "tint";
+    return "accent";
+  });
+}
+
+/**
+ * The palette slots a template uses for its page text ("$colorPalette[1]"
+ * in its global `color`), so body text takes the letterhead's text colour
+ * rather than its brand colour.
+ */
+export function textSlotsOf(globalStyles: Record<string, string> = {}) {
+  return [globalStyles.color, globalStyles.textColor].flatMap((value) => {
+    const slot = /^\$colorPalette\[(\d+)\]$/.exec(value ?? "")?.[1];
+    return slot === undefined ? [] : [Number(slot)];
+  });
+}
+
+/** The template's palette with each slot repainted in the letterhead's colours. */
+export function brandPalette(
+  palette: string[],
+  letterhead: ResolvedLetterhead,
+  textSlots: number[] = [],
+) {
+  // Templates put white text on their accent slot (a header band, a total),
+  // so an accent too light for that falls back to the main colour.
+  const accent =
+    contrastRatio(letterhead.accentColor, WHITE) >= 3
+      ? letterhead.accentColor
+      : letterhead.mainColor;
+  const colors: Record<PaletteRole, string> = {
+    accent,
+    main: letterhead.mainColor,
+    page: WHITE,
+    text: letterhead.textColor,
+    tint: letterhead.highlight,
+  };
+  return guessPaletteRoles(palette).map((role, index) =>
+    textSlots.includes(index) ? letterhead.textColor : colors[role],
+  );
+}
+
+/**
+ * The header style a template uses: its own choice, else the built-in
+ * template it came from (Professional ones use the band), else the
+ * letterhead's default.
+ */
+export function headerStyleFor({
+  headerStyle,
+  sourceTemplateId,
+  letterheadDefault,
+}: {
+  headerStyle: LetterheadHeaderStyle | null;
+  sourceTemplateId: string | null;
+  letterheadDefault: LetterheadHeaderStyle;
+}): LetterheadHeaderStyle {
+  if (headerStyle) return headerStyle;
+  if (sourceTemplateId?.endsWith("-professional")) return "band";
+  if (sourceTemplateId?.endsWith("-simple")) return "classic";
+  return letterheadDefault;
+}
+
+/** The letterhead as a document was drawn with it, kept on sent versions. */
+export type LetterheadSnapshot = {
+  letterhead: ResolvedLetterhead;
+  headerStyle: LetterheadHeaderStyle;
+};
+
+/** Reads a stored snapshot, or null when there isn't a usable one. */
+export function parseLetterheadSnapshot(
+  value: unknown,
+): LetterheadSnapshot | null {
+  if (!value || typeof value !== "object") return null;
+  const snapshot = value as Partial<LetterheadSnapshot>;
+  const letterhead = snapshot.letterhead;
+  if (
+    !letterhead ||
+    typeof letterhead.name !== "string" ||
+    !isHexColor(letterhead.mainColor ?? "") ||
+    !LETTERHEAD_HEADER_STYLES.includes(
+      snapshot.headerStyle as LetterheadHeaderStyle,
+    )
+  ) {
+    return null;
+  }
+  return snapshot as LetterheadSnapshot;
+}
+
+/** What the template editor's letterhead menu shows for a template. */
+export type TemplateLetterheadControls = {
+  /** Only templates saved in the organization can change these. */
+  editable: boolean;
+  usesLetterhead: boolean;
+  /** The template's own style; null uses `defaultStyle`. */
+  headerStyle: LetterheadHeaderStyle | null;
+  /** The style it gets without one: Band for Professional, Classic for Simple, else the letterhead's. */
+  defaultStyle: LetterheadHeaderStyle;
+  letterheadSaved: boolean;
+  /** What the editor's page draws: the letterhead in the style the template uses; null when off. */
+  canvas: LetterheadSnapshot | null;
+};
+
+/**
+ * A template's copy of the letterhead in the template's current colours:
+ * its brand colour (main, else accent slot) and its text colour, so editing
+ * the template's colours recolours its header and footer too.
+ */
+export function followTemplateColors(
+  letterhead: ResolvedLetterhead,
+  palette: string[],
+  globalStyles: Record<string, string> = {},
+): ResolvedLetterhead {
+  // The slots the template sets its text in are text, however dark and
+  // saturated they are.
+  const textSlots = textSlotsOf(globalStyles);
+  const roles = guessPaletteRoles(palette).map((role, index) =>
+    textSlots.includes(index) ? "text" : role,
+  );
+  const slot = (role: PaletteRole) => {
+    const index = roles.indexOf(role);
+    return index === -1 ? null : normalizeHex(palette[index] ?? "");
+  };
+  const textSlot = textSlots[0];
+  const mainColor = slot("main") ?? slot("accent") ?? letterhead.mainColor;
+  const textColor =
+    (textSlot === undefined ? null : normalizeHex(palette[textSlot] ?? "")) ??
+    slot("text") ??
+    letterhead.textColor;
+  return {
+    ...letterhead,
+    accentColor: slot("accent") ?? mainColor,
+    mainColor,
+    highlight: highlightOf(slot("accent") ?? mainColor),
+    onMain: textOn(mainColor),
+    textColor,
+  };
+}
+
+/**
+ * A template's colours and font started from the letterhead: its palette
+ * repainted in the letterhead's colours and its font set to the body font.
+ */
+export function startFromLetterhead(
+  content: { colorPalette: string[]; globalStyles: Record<string, string> },
+  letterhead: ResolvedLetterhead,
+) {
+  return {
+    colorPalette: brandPalette(
+      content.colorPalette,
+      letterhead,
+      textSlotsOf(content.globalStyles),
+    ),
+    globalStyles: {
+      ...content.globalStyles,
+      fontFamily: fontStack(letterhead.bodyFont),
+    },
   };
 }

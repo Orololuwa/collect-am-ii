@@ -21,8 +21,11 @@ const template = (
 ): DocumentTemplate => ({
   colorPalette: [],
   globalStyles: { currency: "USD" },
+  headerStyle: null,
   sampleValues: new Set(sampleValues),
   sections,
+  sourceTemplateId: null,
+  usesLetterhead: true,
 });
 
 const parties: DocumentParties = {

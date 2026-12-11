@@ -70,6 +70,7 @@ function ColorField({
   value,
   onChange,
   errors,
+  follows,
 }: {
   name: ColorKey;
   label: string;
@@ -77,16 +78,21 @@ function ColorField({
   value: string;
   onChange: (value: string) => void;
   errors?: string[];
+  /** Lets "" stand for another colour, such as the accent following the main. */
+  follows?: { label: string; value: string };
 }) {
   const id = useId();
-  const valid = normalizeHex(value);
+  const following = Boolean(follows) && !value;
+  const shown = following ? (follows?.value ?? "") : value;
+  const valid = normalizeHex(shown);
   return (
     <Field data-invalid={errors?.length ? true : undefined}>
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
       <div className="flex items-center gap-2">
         <input
           aria-label={label}
-          className="h-9 w-11 shrink-0 cursor-pointer rounded-md border bg-transparent p-1"
+          className="h-9 w-11 shrink-0 cursor-pointer rounded-md border bg-transparent p-1 disabled:cursor-not-allowed disabled:opacity-60"
+          disabled={following}
           onChange={(event) => onChange(event.target.value)}
           type="color"
           value={valid ?? "#000000"}
@@ -94,14 +100,28 @@ function ColorField({
         <Input
           autoComplete="off"
           className="font-mono uppercase"
+          disabled={following}
           id={id}
           maxLength={7}
-          name={name}
+          name={following ? undefined : name}
           onChange={(event) => onChange(event.target.value)}
           spellCheck={false}
-          value={value}
+          value={shown}
         />
+        {following ? <input name={name} type="hidden" value="" /> : null}
       </div>
+      {follows ? (
+        <div className="flex items-center gap-2 text-sm">
+          <Checkbox
+            checked={following}
+            id={`${id}-follows`}
+            onCheckedChange={(checked) =>
+              onChange(checked === true ? "" : follows.value)
+            }
+          />
+          <label htmlFor={`${id}-follows`}>{follows.label}</label>
+        </div>
+      ) : null}
       <FieldDescription>{hint}</FieldDescription>
       <FieldError errors={errors} />
     </Field>
@@ -155,7 +175,9 @@ export function LetterheadEditor({
   const previewSettings = useMemo(
     () => ({
       ...values,
-      accentColor: normalizeHex(values.accentColor) ?? settings.accentColor,
+      accentColor: values.accentColor
+        ? (normalizeHex(values.accentColor) ?? settings.accentColor)
+        : "",
       logoUrl: shownLogoUrl,
       mainColor: normalizeHex(values.mainColor) ?? settings.mainColor,
       textColor: normalizeHex(values.textColor) ?? settings.textColor,
@@ -329,6 +351,10 @@ export function LetterheadEditor({
               />
               <ColorField
                 errors={errorsOf("accentColor")}
+                follows={{
+                  label: t("colors.sameAsMain"),
+                  value: normalizeHex(values.mainColor) ?? settings.mainColor,
+                }}
                 hint={t("colors.accentHint")}
                 label={t("colors.accent")}
                 name="accentColor"

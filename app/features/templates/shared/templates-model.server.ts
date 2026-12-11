@@ -1,4 +1,6 @@
 import type { Template, TemplateSection } from "./types";
+import type { LetterheadHeaderStyle } from "~/features/documents/letterhead";
+import { letterheadStartFor } from "~/features/documents/letterhead-render.server";
 import type { Prisma } from "~/generated/client";
 import { TemplateType } from "~/generated/enums";
 import { prisma } from "~/utils/database.server";
@@ -188,13 +190,47 @@ export async function countTemplatesByOrganizationIdAndType({
  */
 export async function createTemplateInDatabase(
   template: Omit<Template, "id" | "createdAt" | "updatedAt">,
+  /**
+   * `start`: begin from the organization's letterhead, like a new template.
+   * `copy`: keep another template's letterhead settings (a duplicate).
+   * Left out: no letterhead.
+   */
+  letterhead?:
+    | { mode: "start" }
+    | {
+        mode: "copy";
+        letterhead: unknown;
+        usesLetterhead: boolean;
+        headerStyle: LetterheadHeaderStyle | null;
+      },
 ): Promise<Template> {
+  const start =
+    letterhead?.mode === "start"
+      ? await letterheadStartFor({
+          content: {
+            colorPalette: template.colorPalette ?? [],
+            globalStyles: template.globalStyles,
+          },
+          organizationId: template.organizationId,
+          sourceTemplateId: template.sourceTemplateId ?? null,
+          type: template.type,
+        })
+      : null;
+  const copied = letterhead?.mode === "copy" ? letterhead : null;
+  const colorPalette = start?.colorPalette ?? template.colorPalette;
+  const savedLetterhead = start?.letterhead ?? copied?.letterhead ?? null;
   const created = await prisma.template.create({
     data: {
-      colorPalette: template.colorPalette
-        ? (template.colorPalette as unknown as Prisma.JsonArray)
+      colorPalette: colorPalette
+        ? (colorPalette as unknown as Prisma.JsonArray)
         : undefined,
-      globalStyles: template.globalStyles as unknown as Prisma.JsonObject,
+      globalStyles: (start?.globalStyles ??
+        template.globalStyles) as unknown as Prisma.JsonObject,
+      headerStyle: copied?.headerStyle ?? null,
+      ...(savedLetterhead
+        ? { letterhead: savedLetterhead as unknown as Prisma.InputJsonValue }
+        : {}),
+      usesLetterhead: start?.usesLetterhead ?? copied?.usesLetterhead ?? false,
       name: template.name,
       organizationId: template.organizationId,
       sections: template.sections as unknown as Prisma.JsonArray,
@@ -336,14 +372,17 @@ export async function saveTemplateToDatabase({
   }
 
   // Create new template
-  return await createTemplateInDatabase({
-    colorPalette: template.colorPalette,
-    globalStyles: template.globalStyles,
-    name: template.name,
-    organizationId,
-    sections: template.sections,
-    type: template.type,
-  });
+  return await createTemplateInDatabase(
+    {
+      colorPalette: template.colorPalette,
+      globalStyles: template.globalStyles,
+      name: template.name,
+      organizationId,
+      sections: template.sections,
+      type: template.type,
+    },
+    { mode: "start" },
+  );
 }
 
 /* DELETE */

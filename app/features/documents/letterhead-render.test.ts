@@ -1,0 +1,204 @@
+import { describe, expect, test } from "vitest";
+
+import type { LetterheadSnapshot } from "./letterhead";
+import {
+  brandPalette,
+  DEFAULT_LETTERHEAD,
+  followTemplateColors,
+  guessPaletteRoles,
+  headerStyleFor,
+  parseLetterheadSnapshot,
+  resolveLetterhead,
+  startFromLetterhead,
+} from "./letterhead";
+import { stampHtml, wrapWithLetterhead } from "./letterhead-render.server";
+import { getTemplateById } from "~/features/templates/shared/templates";
+import { generateExportHTML } from "~/features/templates/shared/utils/html-generator.server";
+
+const letterhead = resolveLetterhead(
+  {
+    ...DEFAULT_LETTERHEAD,
+    accentColor: "#f8bbd0",
+    footerText: "Thank you for choosing us",
+    headingFont: "Poppins",
+    mainColor: "#c2185b",
+    phone: "0812 874 3495",
+    tagline: "Surprises · Smiles · Unforgettable Moments",
+  },
+  {
+    billingEmail: "hello@mascotmoments.ng",
+    imageUrl: "",
+    name: "Mascot 'N' Momentz",
+  },
+);
+
+describe("guessPaletteRoles()", () => {
+  test.each([
+    [
+      ["#ffffff", "#000000"],
+      ["page", "text"],
+    ],
+    [
+      ["#eff6ff", "#0F2854", "#4988C4", "#ffffff"],
+      ["tint", "main", "accent", "page"],
+    ],
+    [
+      ["#1e3a5f", "#ffffff", "#3b82f6", "#f8fafc"],
+      ["main", "page", "accent", "tint"],
+    ],
+  ])("given: the palette %j, should: read the roles %j", (palette, roles) => {
+    expect(guessPaletteRoles(palette)).toEqual(roles);
+  });
+
+  test("given: a professional palette and a light accent, should: repaint it in the letterhead's colours, keeping the main colour behind white text", () => {
+    expect(
+      brandPalette(["#eff6ff", "#0F2854", "#4988C4", "#ffffff"], letterhead),
+    ).toEqual([letterhead.highlight, "#c2185b", "#c2185b", "#ffffff"]);
+  });
+
+  test("given: a strong accent, should: use it where the template has its accent", () => {
+    expect(
+      brandPalette(["#eff6ff", "#0F2854", "#4988C4", "#ffffff"], {
+        ...letterhead,
+        accentColor: "#00695c",
+      })[2],
+    ).toEqual("#00695c");
+  });
+
+  test("given: no accent of its own, should: follow the main colour", () => {
+    expect(
+      resolveLetterhead(
+        { ...DEFAULT_LETTERHEAD, mainColor: "#c2185b" },
+        { billingEmail: "", imageUrl: "", name: "Acme" },
+      ).accentColor,
+    ).toEqual("#c2185b");
+  });
+});
+
+describe("headerStyleFor()", () => {
+  test("given: no choice of its own, should: follow its built-in template, else the letterhead", () => {
+    const style = (
+      headerStyle: "classic" | "band" | "centred" | null,
+      sourceTemplateId: string | null,
+    ) =>
+      headerStyleFor({
+        headerStyle,
+        letterheadDefault: "centred",
+        sourceTemplateId,
+      });
+    expect(style(null, "invoice-professional")).toEqual("band");
+    expect(style(null, "quote-simple")).toEqual("classic");
+    expect(style(null, null)).toEqual("centred");
+    expect(style("classic", "invoice-professional")).toEqual("classic");
+  });
+});
+
+describe("parseLetterheadSnapshot()", () => {
+  test("given: a stored snapshot and junk, should: read only the snapshot", () => {
+    const snapshot: LetterheadSnapshot = { headerStyle: "band", letterhead };
+    expect(
+      parseLetterheadSnapshot(JSON.parse(JSON.stringify(snapshot))),
+    ).toEqual(snapshot);
+    expect(parseLetterheadSnapshot(null)).toBeNull();
+    expect(parseLetterheadSnapshot({ headerStyle: "band" })).toBeNull();
+  });
+});
+
+describe("wrapWithLetterhead()", () => {
+  const template = getTemplateById("invoice-professional");
+  if (!template) throw new Error("no built-in invoice");
+  const html = generateExportHTML(
+    template.sections,
+    template.globalStyles,
+    "invoice",
+    template.colorPalette,
+  );
+
+  test("given: an invoice and a band letterhead, should: put the band first, hide the template's company block, and number pages in the margin", () => {
+    const wrapped = wrapWithLetterhead(
+      html,
+      { headerStyle: "band", letterhead },
+      { mode: "export", templateType: "invoice" },
+    );
+
+    const container = wrapped.indexOf('<div class="template-container">');
+    expect(wrapped.indexOf('data-letterhead="band"')).toBeGreaterThan(
+      container,
+    );
+    expect(wrapped.indexOf('data-letterhead="band"')).toBeLessThan(
+      wrapped.indexOf('class="lh-document"'),
+    );
+    expect(wrapped).toContain(
+      ".invoice-company-info { display: none !important; }",
+    );
+    expect(wrapped).toContain('counter(page) " of " counter(pages)');
+    expect(wrapped).toContain("Thank you for choosing us");
+    // The band moves contact details to the footer.
+    expect(wrapped).toContain("0812 874 3495");
+    expect(wrapped).toContain("family=Poppins");
+  });
+
+  test("given: a receipt stamp, should: draw the business name stamped paid with the date", () => {
+    const stamp = stampHtml(letterhead, {
+      date: new Date("2026-12-10T10:00:00.000Z"),
+      label: "PAID",
+    });
+
+    expect(stamp).toContain("PAID");
+    expect(stamp).toContain("Mascot &#039;N&#039; Momentz");
+    expect(stamp).toContain("10 DEC 2026");
+    expect(stamp).toContain("#c2185b");
+  });
+
+  test("given: a page the generators didn't make, should: leave it alone", () => {
+    expect(
+      wrapWithLetterhead(
+        "<html><body><p>hi</p></body></html>",
+        { headerStyle: "classic", letterhead },
+        { mode: "preview", templateType: "invoice" },
+      ),
+    ).toEqual("<html><body><p>hi</p></body></html>");
+  });
+});
+
+describe("templates started from the letterhead", () => {
+  test("given: a professional template, should: start in the letterhead's colours and body font", () => {
+    const started = startFromLetterhead(
+      {
+        colorPalette: ["#eff6ff", "#0F2854", "#4988C4", "#ffffff"],
+        globalStyles: { color: "$colorPalette[1]", fontFamily: "Inter" },
+      },
+      letterhead,
+    );
+
+    expect(started.colorPalette).toEqual([
+      letterhead.highlight,
+      letterhead.textColor,
+      "#c2185b",
+      "#ffffff",
+    ]);
+    expect(started.globalStyles.fontFamily).toMatch(/^"Inter"/);
+  });
+
+  test("given: its colours changed in the editor, should: recolour its letterhead to match", () => {
+    const recoloured = followTemplateColors(
+      letterhead,
+      ["#e0f2f1", "#111827", "#00695c", "#ffffff"],
+      { color: "$colorPalette[1]" },
+    );
+
+    expect(recoloured.mainColor).toEqual("#00695c");
+    expect(recoloured.textColor).toEqual("#111827");
+    expect(recoloured.onMain).toEqual("#ffffff");
+    // Everything else stays as copied.
+    expect(recoloured.name).toEqual(letterhead.name);
+  });
+
+  test("given: a black-and-white template, should: keep the letterhead's own brand colour", () => {
+    expect(
+      followTemplateColors(letterhead, ["#ffffff", "#111827"], {
+        color: "$colorPalette[1]",
+      }).mainColor,
+    ).toEqual("#c2185b");
+  });
+});

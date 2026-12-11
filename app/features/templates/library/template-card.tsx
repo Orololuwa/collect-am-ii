@@ -66,9 +66,9 @@ export function TemplateCard({
   const [renaming, setRenaming] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const typeInfo = getTemplateTypeInfo(template.type);
-  const listUrl = href("/organizations/:organizationSlug/documents", {
+  const listUrl = `${href("/organizations/:organizationSlug/documents", {
     organizationSlug,
-  });
+  })}?index`;
   const openUrl = `${href(
     "/organizations/:organizationSlug/documents/:templateId",
     { organizationSlug, templateId: template.id },

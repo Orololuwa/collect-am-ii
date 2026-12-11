@@ -16,6 +16,22 @@ export default {
     emptyHint:
       "Vorlagen bestimmen, wie deine Angebote, Rechnungen und Quittungen aussehen, wenn Deals sie versenden.",
   },
+  templateMenu: {
+    button: "Briefkopf",
+    title: "Briefkopf auf dieser Vorlage",
+    statusOn:
+      "Dokumente daraus nutzen Farben, Schrift, Logo und Daten deines Briefkopfs im Stil {{style}}.",
+    statusOff: "Dokumente daraus nutzen nur den eigenen Kopf der Vorlage.",
+    statusNotSetUp:
+      "Du hast noch keinen Briefkopf eingerichtet. Danach übernehmen Vorlagen, die ihn nutzen, seine Farben, Schrift, Logo und Daten.",
+    uses: "Meinen Briefkopf nutzen",
+    style: "Kopfzeilen-Stil",
+    inherit: "Standard für diese Vorlage ({{style}})",
+    builtIn:
+      "Das ist eine eingebaute Vorlage. Speichere eine Kopie, um ihre Briefkopf-Einstellungen zu wählen.",
+    edit: "Briefkopf bearbeiten",
+    setUp: "Briefkopf einrichten",
+  },
   setupBanner: {
     title: "Richte deinen Briefkopf ein",
     body: "Deine Dokumente tragen nur dein Logo und deinen Namen. Hinterlege einmal Farben, Schriften und Kontaktdaten, und jedes Angebot, jede Rechnung und Quittung nutzt sie.",
@@ -25,7 +41,7 @@ export default {
     breadcrumb: "Briefkopf",
     pageTitle: "Briefkopf",
     description:
-      "Dein Logo, deine Farben, Schriften und Kontaktdaten auf jedem Angebot, jeder Rechnung, Quittung und AGB-PDF. Bereits versendete Dokumente behalten den Briefkopf, mit dem sie verschickt wurden.",
+      "Dein Logo, deine Farben, Schriften und Kontaktdaten. Neue Vorlagen beginnen damit, ebenso dein AGB-PDF, E-Mails und der Deal-Raum. Bestehende Vorlagen behalten ihr Aussehen; aktualisiere eine über ihr Briefkopf-Menü.",
     notSavedYet:
       "Noch nicht gespeichert. Bis dahin zeigen Dokumente nur das Logo und den Namen deiner Organisation.",
     sections: {
@@ -61,6 +77,7 @@ export default {
       text: "Text",
       textHint: "Fließtext.",
       invalid: "Nutze eine Hex-Farbe wie #c2185b.",
+      sameAsMain: "Wie die Hauptfarbe",
       fromLogo: "Aus deinem Logo",
       fromLogoHint: "Tippe auf eine Farbe, um sie als Hauptfarbe zu nutzen.",
       fromLogoFailed: "Aus diesem Logo konnten keine Farben gelesen werden.",

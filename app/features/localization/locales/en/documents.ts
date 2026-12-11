@@ -16,6 +16,22 @@ export default {
     emptyHint:
       "Templates set how your quotes, invoices and receipts look when deals send them.",
   },
+  templateMenu: {
+    button: "Letterhead",
+    title: "Letterhead on this template",
+    statusOn:
+      "Documents from it use your letterhead's colours, font, logo and details, {{style}} style.",
+    statusOff: "Documents from it use the template's own header only.",
+    statusNotSetUp:
+      "You haven't set up a letterhead yet. Once you do, templates that use it take its colours, font, logo and details.",
+    uses: "Use my letterhead",
+    style: "Header style",
+    inherit: "Default for this template ({{style}})",
+    builtIn:
+      "This is a built-in template. Save a copy of it to choose its letterhead settings.",
+    edit: "Edit letterhead",
+    setUp: "Set up letterhead",
+  },
   setupBanner: {
     title: "Set up your letterhead",
     body: "Your documents only carry your logo and name. Add your colours, fonts and contact details once, and every quote, invoice and receipt uses them.",
@@ -25,7 +41,7 @@ export default {
     breadcrumb: "Letterhead",
     pageTitle: "Letterhead",
     description:
-      "Your logo, colours, fonts and contact details, on every quote, invoice, receipt and terms PDF. Documents already sent keep the letterhead they were sent with.",
+      "Your logo, colours, fonts and contact details. New templates start from them, and so do your terms PDF, emails and deal room. Templates you already have keep their own look; update one from its Letterhead menu.",
     notSavedYet:
       "Not saved yet. Until you save, documents show your organization's logo and name only.",
     sections: {
@@ -60,6 +76,7 @@ export default {
       text: "Text",
       textHint: "Body text.",
       invalid: "Use a hex colour like #c2185b.",
+      sameAsMain: "Same as main colour",
       fromLogo: "From your logo",
       fromLogoHint: "Tap a swatch to use it as your main colour.",
       fromLogoFailed: "Couldn't read colours from this logo.",

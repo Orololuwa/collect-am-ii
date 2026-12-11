@@ -1,4 +1,9 @@
-import type { LetterheadSettings } from "./letterhead";
+import type { LetterheadOrganization, LetterheadSettings } from "./letterhead";
+import {
+  contrastRatio,
+  READABLE_CONTRAST,
+  resolveLetterhead,
+} from "./letterhead";
 import { LOGO_FOLDER } from "~/features/organizations/organization-constants";
 import { prisma } from "~/utils/database.server";
 import { removeImageFromStorage, uploadImage } from "~/utils/storage.server";
@@ -83,4 +88,26 @@ export async function saveLetterhead({
     update: data,
     where: { organizationId },
   });
+}
+
+/**
+ * The deal room's look from the letterhead: its name and logo, and its main
+ * colour for buttons and highlights when text reads on it. Null without a
+ * saved letterhead.
+ */
+export async function dealRoomBrandFor(
+  organizationId: string,
+  organization: LetterheadOrganization,
+) {
+  const settings = await retrieveLetterhead(organizationId);
+  if (!settings) return null;
+  const letterhead = resolveLetterhead(settings, organization);
+  const readable =
+    contrastRatio(letterhead.mainColor, letterhead.onMain) >= READABLE_CONTRAST;
+  return {
+    logo: letterhead.logo,
+    name: letterhead.name,
+    onPrimary: readable ? letterhead.onMain : null,
+    primary: readable ? letterhead.mainColor : null,
+  };
 }

@@ -51,9 +51,10 @@ export async function generatePDF(html: string): Promise<Buffer> {
     browser = await getBrowserInstance();
     page = await browser.newPage();
 
-    // Set content and wait for images to load
+    // Wait for the whole page: images (logos) and stylesheets (fonts)
+    // included, so nothing is printed before it has loaded.
     await page.setContent(html, {
-      waitUntil: "domcontentloaded",
+      waitUntil: "load",
       timeout: 30_000, // 30 second timeout
     });
 

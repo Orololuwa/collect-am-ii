@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import type { ResolvedLetterhead } from "../letterhead";
-import { fontStack, googleFontsUrl } from "../letterhead";
+import { contrastRatio, fontStack, googleFontsUrl, WHITE } from "../letterhead";
 import { LetterheadFooter, LetterheadHeader } from "./letterhead-parts";
 
 export const PREVIEW_TYPES = ["invoice", "receipt", "quote", "terms"] as const;
@@ -112,7 +112,11 @@ function DocumentBody({
       >
         <span
           style={{
-            color: letterhead.accentColor,
+            // A pale accent wouldn't read as text on white.
+            color:
+              contrastRatio(letterhead.accentColor, WHITE) >= 3
+                ? letterhead.accentColor
+                : letterhead.mainColor,
             fontSize: 9.5,
             fontWeight: 600,
             letterSpacing: "0.06em",
@@ -129,8 +133,8 @@ function DocumentBody({
         <thead>
           <tr
             style={{
-              background: letterhead.mainTint,
-              color: letterhead.mainColor,
+              background: letterhead.highlight,
+              color: letterhead.textColor,
             }}
           >
             <th style={{ ...cell, textAlign: "left" }}>Item</th>

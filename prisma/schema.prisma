@@ -282,6 +282,14 @@ model Template {
   /// The template deals use for this type when a workflow step doesn't pick
   /// one. At most one per organization and type.
   isDefault                   Boolean        @default(false)
+  /// Documents from this template carry its letterhead (`letterhead`).
+  usesLetterhead              Boolean        @default(false)
+  /// The letterhead copied in when the template was made, or refreshed from
+  /// the editor (see `LetterheadSnapshot`). Its colours follow the
+  /// template's own palette, so editing the template changes them too.
+  letterhead                  Json?
+  /// Overrides the copied letterhead's header style; null keeps it.
+  headerStyle                 LetterheadHeaderStyle?
   organization                Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   checkoutPagesUsingAsReceipt CheckoutPage[] @relation("CheckoutReceiptTemplate")
   workflowSteps               WorkflowStep[]
@@ -393,6 +401,8 @@ model Receipt {
   sections     Json
   globalStyles Json
   colorPalette Json?
+  /// The letterhead as it was when issued; null when it had none.
+  letterhead   Json?
 
   receiptNumber String   @unique
   issuedAt      DateTime @default(now())
@@ -873,6 +883,9 @@ model DealDocumentVersion {
   createdBy      UserAccount?     @relation("DealVersionCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
   /// The document as sent: template sections with the deal's data filled in.
   sections       Json?
+  /// The letterhead as it was when sent (see `LetterheadSnapshot`); null
+  /// when the document was sent without one.
+  letterhead     Json?
   globalStyles   Json?
   colorPalette   Json?
 
@@ -1226,7 +1239,8 @@ model Letterhead {
   tagline            String                @default("")
   /// Hex colours, "#rrggbb".
   mainColor          String                @default("#1f2937")
-  accentColor        String                @default("#6b7280")
+  /// "" follows the main colour.
+  accentColor        String                @default("")
   textColor          String                @default("#111827")
   headingFont        String                @default("Inter")
   bodyFont           String                @default("Inter")

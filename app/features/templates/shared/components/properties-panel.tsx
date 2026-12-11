@@ -1,4 +1,4 @@
-import { InfoIcon, Plus, Trash2, X } from "lucide-react";
+import { InfoIcon, Plus, StampIcon, Trash2, X } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { getSectionInfo } from "../section-info";
@@ -162,7 +162,32 @@ function RichTextEditor({
   );
 }
 
-export function PropertiesPanel() {
+/** The header fields a template's letterhead takes the place of. */
+const LETTERHEAD_FIELDS = [
+  "companyLogo",
+  "companyName",
+  "companyAddress",
+  "companyEmail",
+  "companyPhone",
+  "companyWebsite",
+  "storeLogo",
+  "storeName",
+  "storeAddress",
+  "storeEmail",
+  "storePhone",
+];
+const LETTERHEAD_FIELDS_CSS = LETTERHEAD_FIELDS.map(
+  (field) => `[data-letterhead-on] div:has(> label[for="${field}"])`,
+)
+  .join(",")
+  .concat(" { display: none; }");
+
+export function PropertiesPanel({
+  letterheadOn = false,
+}: {
+  /** The template uses its letterhead, which replaces its business fields. */
+  letterheadOn?: boolean;
+} = {}) {
   const { currentTemplate, selectedSectionId, updateSection, selectSection } =
     useBuilderStore();
 
@@ -4055,6 +4080,25 @@ export function PropertiesPanel() {
       </div>
 
       <div className="p-4 space-y-4">
+        {letterheadOn && section.type.endsWith("-header") ? (
+          <div
+            className="flex gap-2.5 rounded-lg border bg-background p-3"
+            data-testid="business-from-letterhead"
+          >
+            <StampIcon
+              aria-hidden="true"
+              className="mt-0.5 size-4 shrink-0 text-muted-foreground"
+            />
+            <div className="flex flex-col gap-1 text-xs">
+              <span className="font-semibold text-sm">From the letterhead</span>
+              <span className="text-muted-foreground">
+                Your logo, business name and contact details come from this
+                template's letterhead. Change them under Documents, Letterhead,
+                then use Update from letterhead in the Letterhead menu above.
+              </span>
+            </div>
+          </div>
+        ) : null}
         {sectionInfo?.filledByDeal ? (
           <div
             className="flex gap-2.5 rounded-lg border border-sky-200 bg-sky-50 p-3 text-sky-950 dark:border-sky-900 dark:bg-sky-950/40 dark:text-sky-100"
@@ -4070,15 +4114,23 @@ export function PropertiesPanel() {
                 its customer. You see sample values here.
               </span>
               <ul className="list-disc space-y-0.5 pl-4">
-                {sectionInfo.filledByDeal.map((field) => (
-                  <li key={field}>{field}</li>
-                ))}
+                {sectionInfo.filledByDeal
+                  .filter(
+                    (field) =>
+                      !(letterheadOn && field.startsWith("Business details")),
+                  )
+                  .map((field) => (
+                    <li key={field}>{field}</li>
+                  ))}
               </ul>
             </div>
           </div>
         ) : null}
-        {renderContentEditor()}
-        <SectionColorPaletteEditor section={section} />
+        <div data-letterhead-on={letterheadOn ? "" : undefined}>
+          {letterheadOn ? <style>{LETTERHEAD_FIELDS_CSS}</style> : null}
+          {renderContentEditor()}
+        </div>
+        {letterheadOn ? null : <SectionColorPaletteEditor section={section} />}
       </div>
     </div>
   );

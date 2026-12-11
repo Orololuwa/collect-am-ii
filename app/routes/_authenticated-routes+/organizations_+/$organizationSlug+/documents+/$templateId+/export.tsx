@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import type { Route } from "./+types/export";
+import { renderTemplateWithLetterhead } from "~/features/documents/letterhead-render.server";
 import { organizationMembershipContext } from "~/features/organizations/organizations-middleware.server";
 import { getTemplateById } from "~/features/templates/shared/templates";
 import { retrieveTemplateFromDatabaseById } from "~/features/templates/shared/templates-model.server";
@@ -58,12 +59,19 @@ export async function action({ request, context, params }: Route.ActionArgs) {
     const mergedSections = mergeDataIntoTemplate(template, body.sections || {});
 
     // Generate PDF using template config and merged sections
-    const html = generateExportHTML(
-      mergedSections,
-      template.globalStyles,
-      template.type,
-      template.colorPalette,
-    );
+    const found = template;
+    const html = await renderTemplateWithLetterhead({
+      mode: "export",
+      organization,
+      render: (look) =>
+        generateExportHTML(
+          mergedSections,
+          look.globalStyles,
+          found.type,
+          look.colorPalette,
+        ),
+      template: found,
+    });
 
     const pdfBuffer = await generatePDF(html);
 

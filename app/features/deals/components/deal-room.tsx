@@ -13,6 +13,7 @@ import {
   Undo2Icon,
   XIcon,
 } from "lucide-react";
+import type { CSSProperties } from "react";
 import { useEffect, useId, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useFetcher, useRevalidator } from "react-router";
@@ -1622,7 +1623,10 @@ export function DealRoom({
   token,
   appName,
   payment,
+  brand = null,
 }: {
+  /** The business's main colour from its letterhead, for buttons and highlights. */
+  brand?: { primary: string; onPrimary: string } | null;
   payment: RoomPayment;
   room: DealRoomView;
   token: string;
@@ -1641,7 +1645,18 @@ export function DealRoom({
   };
 
   return (
-    <div className="min-h-svh bg-muted/30">
+    <div
+      className="min-h-svh bg-muted/30"
+      style={
+        brand
+          ? ({
+              "--primary": brand.primary,
+              "--primary-foreground": brand.onPrimary,
+              "--ring": brand.primary,
+            } as CSSProperties)
+          : undefined
+      }
+    >
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-8 lg:px-6">
         <header className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
