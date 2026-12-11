@@ -1,6 +1,10 @@
 import type { CSSProperties } from "react";
 
-import type { LetterheadHeaderStyle, ResolvedLetterhead } from "../letterhead";
+import type {
+  FooterSurface,
+  LetterheadHeaderStyle,
+  ResolvedLetterhead,
+} from "../letterhead";
 import { fontStack, LOGO_HEIGHTS } from "../letterhead";
 
 /*
@@ -9,6 +13,11 @@ import { fontStack, LOGO_HEIGHTS } from "../letterhead";
  */
 
 const MUTED = "#555555";
+
+const PRINT_EXACT: CSSProperties = {
+  printColorAdjust: "exact",
+  WebkitPrintColorAdjust: "exact",
+};
 
 function Logo({ letterhead }: { letterhead: ResolvedLetterhead }) {
   if (!letterhead.logo) return null;
@@ -189,6 +198,7 @@ export function LetterheadFooter({
   headerStyle = letterhead.headerStyle,
   pageLabel,
   showPageNumbers = letterhead.pageNumbers,
+  surface = null,
 }: {
   letterhead: ResolvedLetterhead;
   page?: number;
@@ -198,6 +208,11 @@ export function LetterheadFooter({
   pageLabel?: string;
   /** Off when the PDF prints page numbers in the page margin instead. */
   showPageNumbers?: boolean;
+  /**
+   * The colours of the section above, when it runs to the bottom of the
+   * page: the footer carries them on rather than ending in white.
+   */
+  surface?: FooterSurface | null;
 }) {
   // The band has no room for contact details, so they always move here.
   const showContact =
@@ -205,46 +220,55 @@ export function LetterheadFooter({
     letterhead.contact.length > 0;
   const hidden = !letterhead.footerText && !showContact && !showPageNumbers;
   if (hidden) return null;
+  const ink = surface?.color ?? MUTED;
   return (
     <footer
       data-letterhead="footer"
       style={{
-        borderTop: "1px solid #e5e5e5",
-        color: MUTED,
-        display: "flex",
-        flexWrap: "wrap",
-        fontFamily: fontStack(letterhead.bodyFont),
-        fontSize: 9.5,
-        gap: "4px 16px",
-        justifyContent: "space-between",
-        margin: "0 32px",
-        padding: "10px 0 16px",
+        background: surface?.background,
+        padding: "0 32px",
+        ...(surface ? PRINT_EXACT : {}),
       }}
     >
       <div
         style={{
+          borderTop: `1px solid ${surface ? `${surface.color}40` : "#e5e5e5"}`,
+          color: ink,
           display: "flex",
-          flexDirection: "column",
-          gap: 2,
-          minWidth: 0,
+          flexWrap: "wrap",
+          fontFamily: fontStack(letterhead.bodyFont),
+          fontSize: 9.5,
+          gap: "4px 16px",
+          justifyContent: "space-between",
+          opacity: surface ? 0.92 : undefined,
+          padding: "10px 0 16px",
         }}
       >
-        {letterhead.footerText ? (
-          <span style={{ color: letterhead.textColor }}>
-            {letterhead.footerText}
-          </span>
-        ) : null}
-        {showContact ? (
-          <span>
-            {letterhead.contact.map((item) => item.value).join(" · ")}
+        <div
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            gap: 2,
+            minWidth: 0,
+          }}
+        >
+          {letterhead.footerText ? (
+            <span style={{ color: surface?.color ?? letterhead.textColor }}>
+              {letterhead.footerText}
+            </span>
+          ) : null}
+          {showContact ? (
+            <span>
+              {letterhead.contact.map((item) => item.value).join(" · ")}
+            </span>
+          ) : null}
+        </div>
+        {showPageNumbers ? (
+          <span style={{ whiteSpace: "nowrap" }}>
+            {pageLabel ?? `Page ${page} of ${pages}`}
           </span>
         ) : null}
       </div>
-      {showPageNumbers ? (
-        <span style={{ whiteSpace: "nowrap" }}>
-          {pageLabel ?? `Page ${page} of ${pages}`}
-        </span>
-      ) : null}
     </footer>
   );
 }

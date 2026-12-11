@@ -9,6 +9,7 @@ import { Fragment, useEffect, useRef, useState } from "react";
 
 import { useBuilderStore } from "../store/builder-store";
 import type { Template, TemplateSection } from "../types";
+import { resolveColorReference } from "../utils/color-resolver";
 import { generateSectionId } from "../utils/generate-section-id";
 import { SECTION_GAP, sectionBackground } from "../utils/section-gaps";
 import { componentLibrary } from "./component-library-registry";
@@ -20,6 +21,7 @@ import {
 } from "~/features/documents/components/letterhead-parts";
 import type { LetterheadSnapshot } from "~/features/documents/letterhead";
 import {
+  footerSurface,
   googleFontsUrl,
   opensWithColourBlock,
 } from "~/features/documents/letterhead";
@@ -269,6 +271,24 @@ export function TemplateCanvas({
   const sortedSections = [...currentTemplate.sections].sort(
     (a, b) => a.order - b.order,
   );
+  // A full-width coloured last section carries on to the letterhead's
+  // footer, and the footer takes its colours, as in the PDF.
+  const lastVisible = sortedSections
+    .filter((section) => section.styles.visibility !== "hidden")
+    .at(-1);
+  const lastIsInset =
+    lastVisible !== undefined &&
+    Object.keys(lastVisible.styles).some((key) => key.startsWith("margin"));
+  const surface =
+    letterheadLook && lastVisible && !lastIsInset
+      ? footerSurface(
+          sectionBackground(lastVisible, currentTemplate.colorPalette ?? []),
+          resolveColorReference(
+            lastVisible.styles.color ?? "",
+            currentTemplate.colorPalette ?? [],
+          ),
+        )
+      : null;
 
   // Create a droppable canvas area
   const DroppableCanvas = () => {
@@ -279,7 +299,7 @@ export function TemplateCanvas({
     return (
       <div
         className={cn(
-          "flex min-h-[400px] flex-col rounded-[3px] transition-colors md:min-h-[600px]",
+          "flex min-h-[400px] flex-1 flex-col rounded-[3px] transition-colors md:min-h-[600px]",
           isOver && "bg-primary/5 outline-2 outline-primary/40 outline-dashed",
           sortedSections.length === 0 && "items-center justify-center",
         )}
@@ -333,6 +353,13 @@ export function TemplateCanvas({
                 ) : null}
               </Fragment>
             ))}
+            {surface ? (
+              <div
+                aria-hidden="true"
+                className="flex-1"
+                style={{ background: surface.background }}
+              />
+            ) : null}
           </SortableContext>
         )}
       </div>
@@ -350,7 +377,7 @@ export function TemplateCanvas({
         className={cn(
           "mx-auto flex min-h-[1123px] w-[794px] flex-col bg-white text-gray-900 shadow-[0_1px_3px_rgba(0,0,0,0.08),0_8px_24px_rgba(0,0,0,0.06)]",
           // With a letterhead, the page starts with it, as in the PDF.
-          letterhead ? "lh-canvas gap-3 px-12 pb-12" : "px-12 pt-12 pb-12",
+          letterhead ? "lh-canvas px-12 pb-12" : "px-12 pt-12 pb-12",
         )}
         style={scale === 1 ? undefined : { zoom: scale }}
       >
@@ -374,12 +401,13 @@ export function TemplateCanvas({
               )}
             />
             {/* Inside the page's padding, like the sections. */}
-            <div className="flex-1">
+            <div className="mt-3 flex flex-1 flex-col">
               <DroppableCanvas />
             </div>
             <LetterheadFooter
               headerStyle={letterheadLook.headerStyle}
               letterhead={letterheadLook.letterhead}
+              surface={surface}
             />
           </>
         ) : (

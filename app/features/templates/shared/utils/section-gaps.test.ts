@@ -2,7 +2,11 @@ import { describe, expect, test } from "vitest";
 
 import { getTemplateById } from "../templates";
 import { generateExportHTML } from "./html-generator.server";
-import { fillSectionGaps, sectionBackground } from "./section-gaps";
+import {
+  fillSectionGaps,
+  lastSectionLook,
+  sectionBackground,
+} from "./section-gaps";
 
 const page = (body: string) =>
   `<html><head><style></style></head><body><div class="template-container">${body}</div></body></html>`;
@@ -75,5 +79,33 @@ describe("fillSectionGaps()", () => {
     expect(html).toContain(
       `<div class="section-gap" aria-hidden="true" style="height: 2rem; background: ${colour};"></div>`,
     );
+  });
+});
+
+describe("lastSectionLook()", () => {
+  test("given: a document, should: read the last visible section's colours when it runs full width", () => {
+    const section = (style: string) =>
+      `<section class="section-oc-footer" style="${style}">x</section>`;
+
+    expect(
+      lastSectionLook(
+        page(
+          section("background-color: #111827; color: #ffffff; padding: 2rem;") +
+            section("visibility: hidden; background-color: #ff0000;"),
+        ),
+      ),
+    ).toEqual({ background: "#111827", color: "#ffffff" });
+    // Also once its gaps are filled.
+    expect(
+      lastSectionLook(
+        fillSectionGaps(page(section("background-color: #111827;"))),
+      ),
+    ).toEqual({ background: "#111827", color: "" });
+    expect(lastSectionLook(page(section("padding: 2rem;")))).toBeNull();
+    expect(
+      lastSectionLook(
+        page(section("background-color: #111827; margin: 0 2rem;")),
+      ),
+    ).toBeNull();
   });
 });

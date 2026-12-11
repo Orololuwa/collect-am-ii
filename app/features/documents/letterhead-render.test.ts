@@ -5,6 +5,7 @@ import {
   brandPalette,
   DEFAULT_LETTERHEAD,
   followTemplateColors,
+  footerSurface,
   guessPaletteRoles,
   headerStyleFor,
   opensWithColourBlock,
@@ -296,5 +297,53 @@ describe("snug letterheads", () => {
     expect(wrap(true)).not.toContain("height:3px");
     expect(wrap(false)).toContain("padding:24px 32px 0");
     expect(wrap(false)).toContain("height:3px");
+  });
+});
+
+describe("footerSurface()", () => {
+  test.each([
+    ["#111827", "#ffffff", { background: "#111827", color: "#ffffff" }],
+    // Text that wouldn't read on it gives way to white or near-black.
+    ["#111827", "#1f2937", { background: "#111827", color: "#ffffff" }],
+    ["#fce4ec", "", { background: "#fce4ec", color: "#111111" }],
+    ["#ffffff", "#000000", null],
+    ["transparent", "", null],
+  ])("given: a %s section with %j text, should: give %j", (background, color, expected) => {
+    expect(footerSurface(background, color)).toEqual(expected);
+  });
+});
+
+describe("the footer under a coloured last section", () => {
+  const page = (footerStyle: string) =>
+    `<html lang="en"><head></head><body><div class="template-container"><section class="section-invoice-header" style="padding: 2rem;">A</section><section class="section-invoice-footer" style="${footerStyle}">B</section></div></body></html>`;
+  const coloured = { ...letterhead, footerText: "Thanks!", pageNumbers: true };
+
+  test("given: a full-width coloured last section, should: carry its colours into the footer, and mark the PDF's page strips", () => {
+    const wrapped = wrapWithLetterhead(
+      page("background-color: #111827; color: #ffffff;"),
+      { headerStyle: "classic", letterhead: coloured },
+      { mode: "export", templateType: "invoice" },
+    );
+
+    expect(wrapped).toMatch(
+      /<footer data-letterhead="footer" style="background:#111827/,
+    );
+    expect(wrapped).toContain('<html lang="en" data-page-strip>');
+  });
+
+  test("given: a white or inset last section, should: keep the usual footer", () => {
+    for (const style of [
+      "background-color: #ffffff;",
+      "background-color: #111827; margin: 0 2rem 2rem;",
+    ]) {
+      const wrapped = wrapWithLetterhead(
+        page(style),
+        { headerStyle: "classic", letterhead: coloured },
+        { mode: "export", templateType: "invoice" },
+      );
+      expect(wrapped).toMatch(
+        /<footer data-letterhead="footer" style="padding:0 32px"/,
+      );
+    }
   });
 });

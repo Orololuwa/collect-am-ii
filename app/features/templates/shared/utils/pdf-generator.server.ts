@@ -1,6 +1,8 @@
 import type { Browser } from "puppeteer";
 import puppeteer from "puppeteer";
 
+import { preparePages, printPages } from "./pdf-page-strips.server";
+
 let browserInstance: Browser | null = null;
 
 async function getBrowserInstance(): Promise<Browser> {
@@ -98,17 +100,24 @@ export async function generatePDF(html: string): Promise<Buffer> {
         console.warn("Fonts did not finish loading before PDF:", error);
       });
 
-    const pdfBuffer = await page.pdf({
-      format: "A4",
-      margin: {
-        top: "0mm",
-        right: "0mm",
-        bottom: "0mm",
-        left: "0mm",
-      },
-      printBackground: true,
-      preferCSSPageSize: true,
-    });
+    const pages = await preparePages(page);
+    const printPage = page;
+    const print = (options: { pageRanges?: string }) =>
+      printPage.pdf({
+        format: "A4",
+        margin: {
+          top: "0mm",
+          right: "0mm",
+          bottom: "0mm",
+          left: "0mm",
+        },
+        printBackground: true,
+        preferCSSPageSize: true,
+        ...options,
+      });
+    const pdfBuffer = pages
+      ? await printPages(page, pages, print)
+      : await print({});
 
     return Buffer.from(pdfBuffer);
   } catch (error) {

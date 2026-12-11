@@ -511,3 +511,25 @@ export function opensWithColourBlock(
   const hex = normalizeHex(resolveColorReference(raw, sectionPalette));
   return hex !== null && contrastRatio(hex, WHITE) > 1.15;
 }
+
+/** The colours the letterhead's footer takes from the section above it. */
+export type FooterSurface = { background: string; color: string };
+
+/**
+ * The footer's colours under a last section with `background` and text
+ * `color`: the section's own colours when they read well together, else
+ * white or near-black text. Null for a white (or unreadable) background,
+ * where the footer keeps its usual look.
+ */
+export function footerSurface(
+  background: string,
+  color = "",
+): FooterSurface | null {
+  const fill = normalizeHex(background);
+  if (!fill || contrastRatio(fill, WHITE) <= 1.05) return null;
+  const ink = normalizeHex(color);
+  return {
+    background: fill,
+    color: ink && contrastRatio(fill, ink) >= 3 ? ink : textOn(fill),
+  };
+}

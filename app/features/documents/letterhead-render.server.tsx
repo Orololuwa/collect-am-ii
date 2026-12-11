@@ -13,6 +13,7 @@ import type {
 import {
   contrastRatio,
   fontStack,
+  footerSurface,
   googleFontsUrl,
   headerStyleFor,
   opensWithColourBlock,
@@ -22,6 +23,7 @@ import {
 } from "./letterhead";
 import { retrieveLetterhead } from "./letterhead.server";
 import { getTemplateById } from "~/features/templates/shared/templates";
+import { lastSectionLook } from "~/features/templates/shared/utils/section-gaps";
 import { prisma } from "~/utils/database.server";
 
 /**
@@ -271,11 +273,16 @@ export function wrapWithLetterhead(
     />,
   );
   const pageNumbersInMargin = mode === "export" && letterhead.pageNumbers;
+  const lastLook = lastSectionLook(html);
+  const surface = lastLook
+    ? footerSurface(lastLook.background, lastLook.color)
+    : null;
   const footer = renderToStaticMarkup(
     <LetterheadFooter
       headerStyle={headerStyle}
       letterhead={letterhead}
       showPageNumbers={mode === "preview" && letterhead.pageNumbers}
+      surface={surface}
     />,
   );
   const companyBlock = COMPANY_BLOCKS[templateType];
@@ -301,6 +308,7 @@ export function wrapWithLetterhead(
       ? `@page { margin-bottom: 10mm; @bottom-center { content: "Page " counter(page) " of " counter(pages); color: #777777; font-family: ${body}; font-size: 8pt; } }`
       : ""
   }
+  ${surface ? `.lh-stamp-row { background: ${surface.background}; -webkit-print-color-adjust: exact; print-color-adjust: exact; }` : ""}
 </style>`;
 
   const opening = '<div class="template-container">';
@@ -312,8 +320,13 @@ export function wrapWithLetterhead(
     return html;
   }
   const inside = html.slice(start + opening.length, containerEnd);
+  // The strip under each PDF page, where the page numbers print, takes the
+  // colour at the bottom of that page (see generatePDF).
+  const head = pageNumbersInMargin
+    ? html.slice(0, start).replace(/<html([^>]*)>/, "<html$1 data-page-strip>")
+    : html.slice(0, start);
   return [
-    html.slice(0, start).replace("</head>", `${styles}\n</head>`),
+    head.replace("</head>", `${styles}\n</head>`),
     opening,
     header,
     `<div class="lh-document">${inside}</div>`,

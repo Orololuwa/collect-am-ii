@@ -30,11 +30,48 @@ export function sectionBackground(
   );
 }
 
-const SECTION_OPENING = /<section class="section-[^"]*" style="([^"]*)">/g;
+const SECTION_OPENING =
+  /<section(?: data-last-section)? class="section-[^"]*" style="([^"]*)">/g;
 
-function inlineBackground(style: string) {
-  const match = /(?:^|;)\s*background(?:-color)?:\s*([^;]+)/.exec(style);
+function inlineValue(style: string, property: RegExp) {
+  const match = new RegExp(`(?:^|;)\\s*${property.source}:\\s*([^;]+)`).exec(
+    style,
+  );
   return match?.[1]?.trim() ?? "";
+}
+
+/** A generated document's visible sections, in order, read from its HTML. */
+function sectionsIn(html: string) {
+  return [...html.matchAll(SECTION_OPENING)].flatMap((match) => {
+    const style = match[1] ?? "";
+    if (/visibility:\s*hidden/.test(style)) return [];
+    const start = match.index;
+    const end = html.indexOf("</section>", start);
+    if (end === -1) return [];
+    return [
+      {
+        background: inlineValue(style, /background(?:-color)?/),
+        color: inlineValue(style, /color/),
+        // An inset block (one with its own margins) keeps its size.
+        fills: !/(?:^|;)\s*margin/.test(style),
+        openingEnd: start + match[0].length,
+        start,
+        end: end + "</section>".length,
+      },
+    ];
+  });
+}
+
+/**
+ * The colours of a document's last section when it runs to the bottom of
+ * the page, for whatever follows it there (the letterhead's footer). Null
+ * when it has no background of its own or is an inset block.
+ */
+export function lastSectionLook(html: string) {
+  const last = sectionsIn(html).at(-1);
+  return last?.fills && last.background
+    ? { background: last.background, color: last.color }
+    : null;
 }
 
 /**
@@ -45,23 +82,7 @@ function inlineBackground(style: string) {
  * doesn't end in a white strip under a coloured block.
  */
 export function fillSectionGaps(html: string) {
-  const sections = [...html.matchAll(SECTION_OPENING)].flatMap((match) => {
-    const style = match[1] ?? "";
-    if (/visibility:\s*hidden/.test(style)) return [];
-    const start = match.index;
-    const end = html.indexOf("</section>", start);
-    if (end === -1) return [];
-    return [
-      {
-        background: inlineBackground(style),
-        // An inset block (one with its own margins) keeps its size.
-        fills: !/(?:^|;)\s*margin/.test(style),
-        openingEnd: start + match[0].length,
-        start,
-        end: end + "</section>".length,
-      },
-    ];
-  });
+  const sections = sectionsIn(html);
   if (sections.length === 0) return html;
 
   const last = sections.at(-1);
