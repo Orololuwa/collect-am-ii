@@ -98,7 +98,7 @@ describe("getDashboardData()", () => {
     });
 
     expect(result).toEqual({
-      currency: "USD",
+      currency: "NGN",
       isFirstRun: true,
       period: 30,
       setup: {
@@ -128,7 +128,7 @@ describe("getDashboardData()", () => {
     expect(result.stats.payments.succeeded).toEqual(0);
     expect(result.stats.daily).toHaveLength(30);
     expect(result.recentPayments).toEqual([]);
-    expect(result.currencies).toEqual(["USD"]);
+    expect(result.currencies).toEqual(["NGN"]);
   });
 
   test("given: payments in both periods and currencies, should: total the chosen currency and compare it with the previous period", async () => {

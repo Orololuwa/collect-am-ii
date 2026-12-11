@@ -68,10 +68,10 @@ describe("pickDashboardCurrency()", () => {
     ).toEqual("NGN");
   });
 
-  test("given: no payments and no default, should: use USD", () => {
+  test("given: no payments and no default, should: use naira", () => {
     expect(
       pickDashboardCurrency({ paymentCurrencies: [], requested: null }),
-    ).toEqual("USD");
+    ).toEqual("NGN");
   });
 });
 

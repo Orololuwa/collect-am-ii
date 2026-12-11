@@ -1,5 +1,6 @@
 /**
- * Shared list for template builder and checkout currency pickers.
+ * Currencies the app can name, for records saved in any of them. What a
+ * business can choose today is `SUPPORTED_CURRENCIES`.
  */
 export const COMMON_CURRENCIES = [
   { code: "USD", name: "US Dollar ($)" },
@@ -34,6 +35,27 @@ export const COMMON_CURRENCIES = [
   { code: "XAF", name: "Central African CFA Franc (FCFA)" },
 ] as const;
 
+/** New products, deals, templates and checkout pages use naira. */
+export const DEFAULT_CURRENCY = "NGN";
+
+/** The currencies the pickers offer: naira only, for now. */
+export const SUPPORTED_CURRENCIES = COMMON_CURRENCIES.filter(
+  (currency) => currency.code === DEFAULT_CURRENCY,
+);
+
+/** The supported codes, for input schemas. */
+export const SUPPORTED_CURRENCY_CODES = SUPPORTED_CURRENCIES.map(
+  (currency) => currency.code,
+) as [string, ...string[]];
+
+/** `code` when businesses can use it, else the default currency. */
+export function supportedCurrencyOr(code: string | null | undefined) {
+  const upper = code?.trim().toUpperCase() ?? "";
+  return SUPPORTED_CURRENCIES.some((currency) => currency.code === upper)
+    ? upper
+    : DEFAULT_CURRENCY;
+}
+
 export function getCommonCurrencyLabel(code: string): string {
   const upper = code.trim().toUpperCase();
   const row = COMMON_CURRENCIES.find((c) => c.code === upper);
@@ -59,5 +81,7 @@ export function readCurrencyFromTemplateGlobalStyles(
 export function getCurrencyFromTemplateForCheckout(
   template: { globalStyles?: unknown } | null | undefined,
 ): string {
-  return readCurrencyFromTemplateGlobalStyles(template?.globalStyles) ?? "USD";
+  return supportedCurrencyOr(
+    readCurrencyFromTemplateGlobalStyles(template?.globalStyles),
+  );
 }

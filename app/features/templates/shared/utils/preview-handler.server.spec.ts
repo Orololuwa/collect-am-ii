@@ -225,11 +225,11 @@ describe("Preview Handler Integration – Invoice", () => {
     expect(html).toContain("Acme Corp");
     expect(html).toContain("INV-001");
     expect(html).toContain("Consulting");
-    expect(html).toContain("$1,000.00");
+    expect(html).toContain("₦1,000.00");
     expect(html).toContain("Subtotal:");
     expect(html).toContain("Tax (10%):");
     expect(html).toContain("Total:");
-    expect(html).toContain("$1,100.00");
+    expect(html).toContain("₦1,100.00");
   });
 
   test("given: an invoice template with section overrides, should: merge overrides into output", async () => {
@@ -368,11 +368,11 @@ describe("Preview Handler Integration – Receipt", () => {
     expect(html).toContain("Coffee Shop");
     expect(html).toContain("RCP-001");
     expect(html).toContain("Latte");
-    expect(html).toContain("$10.00");
+    expect(html).toContain("₦10.00");
     expect(html).toContain("Subtotal:");
     expect(html).toContain("Tax (8%):");
     expect(html).toContain("Total:");
-    expect(html).toContain("$10.80");
+    expect(html).toContain("₦10.80");
     expect(html).toContain("Payment Method:");
     expect(html).toContain("Credit Card");
     expect(html).toContain("Transaction ID:");

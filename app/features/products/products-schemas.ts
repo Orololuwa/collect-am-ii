@@ -8,14 +8,11 @@ import {
   RESTORE_PRODUCT_INTENT,
   SAVE_PRODUCT_INTENT,
 } from "./products-constants";
-import { COMMON_CURRENCIES } from "~/features/templates/shared/common-currencies";
+import { SUPPORTED_CURRENCY_CODES } from "~/features/templates/shared/common-currencies";
 
 z.config({ jitless: true });
 
-const currencyCodes = COMMON_CURRENCIES.map((currency) => currency.code) as [
-  string,
-  ...string[],
-];
+const currencyCodes = SUPPORTED_CURRENCY_CODES;
 
 /** A non-negative amount in major units with up to 2 decimals, e.g. "1500.50". */
 const amountString = z

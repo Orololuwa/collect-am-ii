@@ -1,4 +1,7 @@
-import { getCurrencyFromTemplateForCheckout } from "~/features/templates/shared/common-currencies";
+import {
+  DEFAULT_CURRENCY,
+  getCurrencyFromTemplateForCheckout,
+} from "~/features/templates/shared/common-currencies";
 import { getTemplateById } from "~/features/templates/shared/templates";
 import type { Template } from "~/features/templates/shared/types";
 
@@ -18,5 +21,5 @@ export function resolveInvoiceTemplateCurrency(
   if (builtin) {
     return getCurrencyFromTemplateForCheckout(builtin);
   }
-  return "USD";
+  return DEFAULT_CURRENCY;
 }

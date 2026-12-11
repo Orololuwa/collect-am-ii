@@ -33,7 +33,7 @@ import {
 import { Input, inputClassName } from "~/components/ui/input";
 import { Spinner } from "~/components/ui/spinner";
 import { Textarea } from "~/components/ui/textarea";
-import { COMMON_CURRENCIES } from "~/features/templates/shared/common-currencies";
+import { SUPPORTED_CURRENCIES } from "~/features/templates/shared/common-currencies";
 import { cn } from "~/lib/utils";
 
 export type ProductFormDefaults = {
@@ -130,7 +130,7 @@ export function ProductForm({
                   className={cn(inputClassName, "read-only:opacity-100")}
                   defaultValue={defaults.currency}
                 >
-                  {COMMON_CURRENCIES.map((currency) => (
+                  {SUPPORTED_CURRENCIES.map((currency) => (
                     <option key={currency.code} value={currency.code}>
                       {currency.code}
                     </option>

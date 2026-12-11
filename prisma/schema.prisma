@@ -320,7 +320,7 @@ model CheckoutPage {
   receiptTemplate   Template? @relation("CheckoutReceiptTemplate", fields: [receiptTemplateId], references: [id])
 
   paymentProviders  String[]
-  defaultCurrency   String   @default("USD")
+  defaultCurrency   String   @default("NGN")
   allowedCurrencies String[]
 
   isPasswordProtected Boolean @default(false)

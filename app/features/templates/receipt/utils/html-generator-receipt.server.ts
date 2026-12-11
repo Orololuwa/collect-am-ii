@@ -1,4 +1,5 @@
 import { formatCurrency } from "../../invoice/utils/currency-formatter";
+import { DEFAULT_CURRENCY } from "../../shared/common-currencies";
 import type { SectionStyles, TemplateSection } from "../../shared/types";
 import {
   getSectionColorPalette,
@@ -39,7 +40,7 @@ function objectToCSS(
 
 function renderReceiptSectionToHTML(
   section: TemplateSection,
-  currency: string = "USD",
+  currency: string = DEFAULT_CURRENCY,
   globalColorPalette: string[] = [],
 ): string {
   // Determine which palette to use for this section
@@ -220,7 +221,7 @@ function generateReceiptHTML(
   const sortedSections = [...sections].sort((a, b) => a.order - b.order);
   const globalCSS = objectToCSS(globalStyles as SectionStyles, colorPalette);
   // Get currency from global styles, default to USD
-  const currency = (globalStyles.currency as string) || "USD";
+  const currency = (globalStyles.currency as string) || DEFAULT_CURRENCY;
   const sectionsHTML = sortedSections
     .map((section) =>
       renderReceiptSectionToHTML(section, currency, colorPalette),

@@ -1,6 +1,7 @@
 import { Fragment, useState } from "react";
 
 import { formatCurrency } from "../../invoice/utils/currency-formatter";
+import { DEFAULT_CURRENCY } from "../common-currencies";
 import { useBuilderStore } from "../store/builder-store";
 import type {
   CertificationEntry,
@@ -49,7 +50,8 @@ export function SectionRenderer({ section, onSelect }: SectionRendererProps) {
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   // Get currency from template globalStyles, default to USD
-  const currency = (currentTemplate?.globalStyles.currency as string) || "USD";
+  const currency =
+    (currentTemplate?.globalStyles.currency as string) || DEFAULT_CURRENCY;
 
   const handleFieldClick = (
     e: React.MouseEvent,

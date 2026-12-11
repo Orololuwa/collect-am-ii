@@ -10,6 +10,7 @@ import { startDealAction } from "~/features/deals/deals-action.server";
 import { retrieveNewDealOptionsFromDatabase } from "~/features/deals/deals-model.server";
 import { getInstance } from "~/features/localization/i18next-middleware.server";
 import { organizationMembershipContext } from "~/features/organizations/organizations-middleware.server";
+import { supportedCurrencyOr } from "~/features/templates/shared/common-currencies";
 import { getPageTitle } from "~/utils/get-page-title.server";
 
 export async function loader({ request, params, context }: Route.LoaderArgs) {
@@ -38,8 +39,9 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
     searchParams.get("workflowId"),
     options.workflows,
   );
-  const defaultCurrency =
-    [...currencyCounts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? "NGN";
+  const defaultCurrency = supportedCurrencyOr(
+    [...currencyCounts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0],
+  );
 
   return data(
     {
