@@ -4,6 +4,8 @@
  * so nothing here touches the database.
  */
 
+import { resolveColorReference } from "~/features/templates/shared/utils/color-resolver";
+
 export const LETTERHEAD_HEADER_STYLES = ["classic", "band", "centred"] as const;
 export type LetterheadHeaderStyle = (typeof LETTERHEAD_HEADER_STYLES)[number];
 
@@ -475,4 +477,36 @@ export function startFromLetterhead(
       fontFamily: fontStack(letterhead.bodyFont),
     },
   };
+}
+
+type SectionLike = {
+  order: number;
+  styles?: {
+    visibility?: string;
+    backgroundColor?: string;
+    background?: string;
+  };
+  colorPalette?: string[];
+  usingGlobalPalette?: boolean;
+};
+
+/**
+ * Whether a template opens with a coloured block, like the Professional
+ * templates' header, so Classic and Centred letterheads sit snug on it.
+ */
+export function opensWithColourBlock(
+  sections: readonly SectionLike[],
+  palette: string[],
+) {
+  const [first] = sections
+    .filter((section) => section.styles?.visibility !== "hidden")
+    .sort((a, b) => a.order - b.order);
+  const raw = first?.styles?.backgroundColor ?? first?.styles?.background;
+  if (!first || typeof raw !== "string" || !raw.trim()) return false;
+  const sectionPalette =
+    first.usingGlobalPalette === false && first.colorPalette
+      ? first.colorPalette
+      : palette;
+  const hex = normalizeHex(resolveColorReference(raw, sectionPalette));
+  return hex !== null && contrastRatio(hex, WHITE) > 1.15;
 }

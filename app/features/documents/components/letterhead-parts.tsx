@@ -69,11 +69,29 @@ function Name({
 export function LetterheadHeader({
   letterhead,
   headerStyle = letterhead.headerStyle,
+  snug = false,
 }: {
   letterhead: ResolvedLetterhead;
   headerStyle?: LetterheadHeaderStyle;
+  /**
+   * The document opens with a coloured block (Professional templates):
+   * Classic and Centred sit closer to it and leave out their line, since
+   * the block already sets the letterhead apart.
+   */
+  snug?: boolean;
 }) {
   const body = fontStack(letterhead.bodyFont);
+  const padding = snug ? "16px 32px 14px" : "24px 32px 0";
+  const rule = snug ? null : (
+    <div
+      style={{
+        background: letterhead.mainColor,
+        borderRadius: 2,
+        height: 3,
+        marginTop: 16,
+      }}
+    />
+  );
   if (headerStyle === "band") {
     return (
       <header
@@ -95,10 +113,7 @@ export function LetterheadHeader({
   }
   if (headerStyle === "centred") {
     return (
-      <header
-        data-letterhead="centred"
-        style={{ fontFamily: body, padding: "24px 32px 0" }}
-      >
+      <header data-letterhead="centred" style={{ fontFamily: body, padding }}>
         <div
           style={{
             alignItems: "center",
@@ -119,22 +134,12 @@ export function LetterheadHeader({
             </span>
           ) : null}
         </div>
-        <div
-          style={{
-            background: letterhead.mainColor,
-            borderRadius: 2,
-            height: 3,
-            marginTop: 16,
-          }}
-        />
+        {rule}
       </header>
     );
   }
   return (
-    <header
-      data-letterhead="classic"
-      style={{ fontFamily: body, padding: "24px 32px 0" }}
-    >
+    <header data-letterhead="classic" style={{ fontFamily: body, padding }}>
       <div
         style={{
           alignItems: "center",
@@ -171,14 +176,7 @@ export function LetterheadHeader({
           </div>
         ) : null}
       </div>
-      <div
-        style={{
-          background: letterhead.mainColor,
-          borderRadius: 2,
-          height: 3,
-          marginTop: 16,
-        }}
-      />
+      {rule}
     </header>
   );
 }

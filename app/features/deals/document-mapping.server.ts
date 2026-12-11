@@ -6,6 +6,7 @@ import type {
   LetterheadHeaderStyle,
   LetterheadSnapshot,
 } from "~/features/documents/letterhead";
+import { opensWithColourBlock } from "~/features/documents/letterhead";
 import type {
   DocumentStamp,
   LookTemplate,
@@ -435,6 +436,7 @@ export function renderDocumentHtml(
   );
   return withLetterhead(html, letterhead, {
     mode,
+    snug: opensWithColourBlock(document.sections, document.colorPalette),
     stamp: options.stamp,
     templateType,
   });

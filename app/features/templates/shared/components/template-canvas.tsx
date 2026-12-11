@@ -18,7 +18,10 @@ import {
   LetterheadHeader,
 } from "~/features/documents/components/letterhead-parts";
 import type { LetterheadSnapshot } from "~/features/documents/letterhead";
-import { googleFontsUrl } from "~/features/documents/letterhead";
+import {
+  googleFontsUrl,
+  opensWithColourBlock,
+} from "~/features/documents/letterhead";
 import { cn } from "~/lib/utils";
 
 // Create default section config for new sections using template data
@@ -330,8 +333,8 @@ export function TemplateCanvas({
       <div
         className={cn(
           "mx-auto flex min-h-[1123px] w-[794px] flex-col bg-white text-gray-900 shadow-[0_1px_3px_rgba(0,0,0,0.08),0_8px_24px_rgba(0,0,0,0.06)]",
-          "px-12 pt-12 pb-12",
-          letterhead && "lh-canvas gap-3",
+          // With a letterhead, the page starts with it, as in the PDF.
+          letterhead ? "lh-canvas gap-3 px-12 pb-12" : "px-12 pt-12 pb-12",
         )}
         style={scale === 1 ? undefined : { zoom: scale }}
       >
@@ -349,6 +352,10 @@ export function TemplateCanvas({
             <LetterheadHeader
               headerStyle={letterheadLook.headerStyle}
               letterhead={letterheadLook.letterhead}
+              snug={opensWithColourBlock(
+                currentTemplate.sections,
+                currentTemplate.colorPalette ?? [],
+              )}
             />
             {/* Inside the page's padding, like the sections. */}
             <div className="flex-1">

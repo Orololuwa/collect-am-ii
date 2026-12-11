@@ -15,6 +15,7 @@ import {
   fontStack,
   googleFontsUrl,
   headerStyleFor,
+  opensWithColourBlock,
   resolveLetterhead,
   startFromLetterhead,
   WHITE,
@@ -251,16 +252,23 @@ export function wrapWithLetterhead(
     templateType,
     mode,
     stamp,
+    snug = false,
   }: {
     /** The builder's template type, e.g. "invoice" or "order-confirmation". */
     templateType: string;
     mode: "preview" | "export";
     stamp?: DocumentStamp | null;
+    /** The document opens with a coloured block (see `opensWithColourBlock`). */
+    snug?: boolean;
   },
 ) {
   const { letterhead, headerStyle } = snapshot;
   const header = renderToStaticMarkup(
-    <LetterheadHeader headerStyle={headerStyle} letterhead={letterhead} />,
+    <LetterheadHeader
+      headerStyle={headerStyle}
+      letterhead={letterhead}
+      snug={snug}
+    />,
   );
   const pageNumbersInMargin = mode === "export" && letterhead.pageNumbers;
   const footer = renderToStaticMarkup(
@@ -332,6 +340,7 @@ export function withLetterhead(
 export async function renderTemplateWithLetterhead({
   organization,
   template,
+  sections,
   mode,
   render,
 }: {
@@ -342,6 +351,8 @@ export async function renderTemplateWithLetterhead({
     colorPalette: string[];
     globalStyles: Record<string, string>;
   };
+  /** The sections it's drawn with, to see whether it opens with a coloured block. */
+  sections: Parameters<typeof opensWithColourBlock>[0];
   mode: "preview" | "export";
   /** The generator call, given the colours and styles to draw with. */
   render: (look: {
@@ -372,6 +383,7 @@ export async function renderTemplateWithLetterhead({
   });
   return withLetterhead(render(look), look.letterhead, {
     mode,
+    snug: opensWithColourBlock(sections, look.colorPalette),
     templateType: template.type,
   });
 }

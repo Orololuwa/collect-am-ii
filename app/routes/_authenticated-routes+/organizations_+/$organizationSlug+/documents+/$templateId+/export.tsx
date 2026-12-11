@@ -70,6 +70,7 @@ export async function action({ request, context, params }: Route.ActionArgs) {
           found.type,
           look.colorPalette,
         ),
+      sections: mergedSections,
       template: found,
     });
 

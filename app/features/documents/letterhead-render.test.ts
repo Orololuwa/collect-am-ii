@@ -7,6 +7,7 @@ import {
   followTemplateColors,
   guessPaletteRoles,
   headerStyleFor,
+  opensWithColourBlock,
   parseLetterheadSnapshot,
   resolveLetterhead,
   startFromLetterhead,
@@ -200,5 +201,60 @@ describe("templates started from the letterhead", () => {
         color: "$colorPalette[1]",
       }).mainColor,
     ).toEqual("#c2185b");
+  });
+});
+
+describe("opensWithColourBlock()", () => {
+  test.each([
+    ["quote-professional", true],
+    ["invoice-professional", true],
+    ["quote-simple", false],
+    ["receipt-simple", false],
+  ])("given: the %s template, should: say %s", (id, expected) => {
+    const template = getTemplateById(id);
+    if (!template) throw new Error(`no ${id}`);
+    expect(
+      opensWithColourBlock(template.sections, template.colorPalette),
+    ).toEqual(expected);
+  });
+
+  test("given: its coloured header hidden, should: look at the next section", () => {
+    const template = getTemplateById("quote-professional");
+    if (!template) throw new Error("no template");
+    const sections = template.sections.map((section) =>
+      section.order === 0
+        ? {
+            ...section,
+            styles: { ...section.styles, visibility: "hidden" as const },
+          }
+        : section,
+    );
+    expect(opensWithColourBlock(sections, template.colorPalette)).toEqual(
+      false,
+    );
+  });
+});
+
+describe("snug letterheads", () => {
+  const template = getTemplateById("quote-professional");
+  if (!template) throw new Error("no template");
+  const html = generateExportHTML(
+    template.sections,
+    template.globalStyles,
+    "quote",
+    template.colorPalette,
+  );
+  const wrap = (snug: boolean) =>
+    wrapWithLetterhead(
+      html,
+      { headerStyle: "classic", letterhead },
+      { mode: "preview", snug, templateType: "quote" },
+    );
+
+  test("given: a classic letterhead above a coloured block, should: sit closer and leave out its line", () => {
+    expect(wrap(true)).toContain("padding:16px 32px 14px");
+    expect(wrap(true)).not.toContain("height:3px");
+    expect(wrap(false)).toContain("padding:24px 32px 0");
+    expect(wrap(false)).toContain("height:3px");
   });
 });

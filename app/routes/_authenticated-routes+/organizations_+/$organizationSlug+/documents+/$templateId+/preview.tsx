@@ -40,6 +40,7 @@ export async function loader({ context, params }: Route.LoaderArgs) {
         template.type,
         look.colorPalette,
       ),
+    sections: template.sections,
     template,
   });
   return new Response(html, {
@@ -102,6 +103,7 @@ export async function action({ request, context, params }: Route.ActionArgs) {
           found.type,
           look.colorPalette,
         ),
+      sections: mergedSections,
       template: found,
     });
 

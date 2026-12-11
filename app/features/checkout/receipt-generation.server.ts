@@ -4,7 +4,10 @@ import { createElement } from "react";
 
 import { ReceiptEmail } from "./components/receipt-email";
 import { getCurrencyMinorUnitExponent } from "~/features/checkout/money";
-import { parseLetterheadSnapshot } from "~/features/documents/letterhead";
+import {
+  opensWithColourBlock,
+  parseLetterheadSnapshot,
+} from "~/features/documents/letterhead";
 import {
   documentLookFor,
   withLetterhead,
@@ -395,6 +398,7 @@ export function renderCheckoutReceiptHtml(
     snapshot,
     {
       mode,
+      snug: opensWithColourBlock(sections, colorPalette),
       stamp: { date: receipt.issuedAt, label: "PAID" },
       templateType: "receipt",
     },
