@@ -21,6 +21,7 @@ import {
 import type { TemplateSection } from "~/features/templates/shared/types";
 import { sendDocumentEmail } from "~/features/templates/shared/utils/email-sender.server";
 import { generatePDF } from "~/features/templates/shared/utils/pdf-generator.server";
+import { fillSectionGaps } from "~/features/templates/shared/utils/section-gaps";
 import type { Prisma, Receipt } from "~/generated/client";
 import { prisma } from "~/utils/database.server";
 
@@ -394,7 +395,7 @@ export function renderCheckoutReceiptHtml(
   const render =
     mode === "export" ? generateReceiptExportHTML : generateReceiptPreviewHTML;
   return withLetterhead(
-    render(sections, globalStyles, colorPalette),
+    fillSectionGaps(render(sections, globalStyles, colorPalette)),
     snapshot,
     {
       mode,

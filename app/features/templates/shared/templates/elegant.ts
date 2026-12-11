@@ -22,7 +22,7 @@ function elegantStyles(index: number, last: number): SectionStyles {
       backgroundColor: "$colorPalette[3]",
       borderRadius: "6px",
       color: "$colorPalette[1]",
-      margin: "0.5rem 2rem 2rem",
+      margin: "0 2rem 2rem",
       padding: "1.5rem",
     };
   }

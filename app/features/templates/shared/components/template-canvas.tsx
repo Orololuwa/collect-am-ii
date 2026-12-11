@@ -5,11 +5,12 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { FilePlusIcon } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 
 import { useBuilderStore } from "../store/builder-store";
 import type { Template, TemplateSection } from "../types";
 import { generateSectionId } from "../utils/generate-section-id";
+import { SECTION_GAP, sectionBackground } from "../utils/section-gaps";
 import { componentLibrary } from "./component-library-registry";
 import { SectionRenderer } from "./section-renderer";
 import { SectionWrapper } from "./section-wrapper";
@@ -278,7 +279,7 @@ export function TemplateCanvas({
     return (
       <div
         className={cn(
-          "flex min-h-[400px] flex-col gap-3 rounded-[3px] transition-colors md:min-h-[600px]",
+          "flex min-h-[400px] flex-col rounded-[3px] transition-colors md:min-h-[600px]",
           isOver && "bg-primary/5 outline-2 outline-primary/40 outline-dashed",
           sortedSections.length === 0 && "items-center justify-center",
         )}
@@ -304,18 +305,33 @@ export function TemplateCanvas({
             items={sortedSections.map((s) => s.id)}
             strategy={verticalListSortingStrategy}
           >
-            {sortedSections.map((section) => (
-              <SectionWrapper
-                isSelected={selectedSectionId === section.id}
-                key={section.id}
-                onSelect={() => selectSection(section.id)}
-                section={section}
-              >
-                <SectionRenderer
+            {sortedSections.map((section, index) => (
+              <Fragment key={section.id}>
+                <SectionWrapper
+                  isSelected={selectedSectionId === section.id}
                   onSelect={() => selectSection(section.id)}
                   section={section}
-                />
-              </SectionWrapper>
+                >
+                  <SectionRenderer
+                    onSelect={() => selectSection(section.id)}
+                    section={section}
+                  />
+                </SectionWrapper>
+                {/* The space under a section takes its colour, as in the PDF. */}
+                {index < sortedSections.length - 1 ? (
+                  <div
+                    aria-hidden="true"
+                    style={{
+                      background:
+                        sectionBackground(
+                          section,
+                          currentTemplate.colorPalette ?? [],
+                        ) || undefined,
+                      height: SECTION_GAP,
+                    }}
+                  />
+                ) : null}
+              </Fragment>
             ))}
           </SortableContext>
         )}
