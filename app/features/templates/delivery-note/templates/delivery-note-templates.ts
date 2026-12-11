@@ -1,7 +1,8 @@
+import { starterLineup } from "../../shared/templates/elegant";
 import type { Template } from "../../shared/types";
 import { PLACEHOLDER_LOGO_URLS } from "~/utils/static-assets";
 
-export const deliveryNoteTemplates: Template[] = [
+export const deliveryNoteTemplates: Template[] = starterLineup([
   {
     createdAt: new Date(),
     colorPalette: ["#ffffff", "#000000"],
@@ -181,4 +182,4 @@ export const deliveryNoteTemplates: Template[] = [
     ],
     updatedAt: new Date(),
   },
-];
+]);

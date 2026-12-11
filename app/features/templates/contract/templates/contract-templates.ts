@@ -1,6 +1,7 @@
+import { starterLineup } from "../../shared/templates/elegant";
 import type { Template } from "../../shared/types";
 
-export const contractTemplates: Template[] = [
+export const contractTemplates: Template[] = starterLineup([
   {
     createdAt: new Date(),
     colorPalette: ["#ffffff", "#000000"],
@@ -137,4 +138,4 @@ export const contractTemplates: Template[] = [
     ],
     updatedAt: new Date(),
   },
-];
+]);

@@ -1,7 +1,8 @@
+import { starterLineup } from "../../shared/templates/elegant";
 import type { Template } from "../../shared/types";
 import { PLACEHOLDER_LOGO_URLS } from "~/utils/static-assets";
 
-export const receiptTemplates: Template[] = [
+export const receiptTemplates: Template[] = starterLineup([
   {
     createdAt: new Date(),
     colorPalette: ["#ffffff", "#000000"],
@@ -191,4 +192,4 @@ export const receiptTemplates: Template[] = [
     ],
     updatedAt: new Date(),
   },
-];
+]);

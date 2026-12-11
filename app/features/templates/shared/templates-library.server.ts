@@ -159,10 +159,12 @@ export function getStarterTemplates(type: TemplateType) {
 
 /**
  * A template with just the type's sections and their default content, in the
- * look of the type's first built-in design.
+ * plain look of the type's Simple design.
  */
 function buildBlankTemplate(type: TemplateType) {
-  const [base] = getTemplatesByType(type);
+  const starters = getTemplatesByType(type);
+  const base =
+    starters.find((starter) => starter.id === `${type}-simple`) ?? starters[0];
   const sections = Object.values(componentLibrary)
     .filter((component) => component.type.startsWith(`${type}-`))
     .map(

@@ -104,7 +104,7 @@ export default {
       registrationNumber: "RC number or TIN",
     },
     header: {
-      hint: "Templates that pick their own style keep it. The built-in Simple templates use Classic and the Professional ones Band.",
+      hint: "Templates that pick their own style keep it. The built-in Simple templates use Classic, the Professional ones Band and the Elegant ones Centred.",
       styles: {
         classic: "Classic",
         band: "Band",

@@ -1,7 +1,8 @@
+import { starterLineup } from "../../shared/templates/elegant";
 import type { Template } from "../../shared/types";
 import { PLACEHOLDER_LOGO_URLS } from "~/utils/static-assets";
 
-export const quoteTemplates: Template[] = [
+export const quoteTemplates: Template[] = starterLineup([
   {
     createdAt: new Date(),
     colorPalette: ["#ffffff", "#000000"],
@@ -206,4 +207,4 @@ export const quoteTemplates: Template[] = [
     ],
     updatedAt: new Date(),
   },
-];
+]);

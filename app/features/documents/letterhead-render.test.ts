@@ -13,7 +13,10 @@ import {
   startFromLetterhead,
 } from "./letterhead";
 import { stampHtml, wrapWithLetterhead } from "./letterhead-render.server";
-import { getTemplateById } from "~/features/templates/shared/templates";
+import {
+  getTemplateById,
+  predefinedTemplates,
+} from "~/features/templates/shared/templates";
 import { generateExportHTML } from "~/features/templates/shared/utils/html-generator.server";
 
 const letterhead = resolveLetterhead(
@@ -89,6 +92,7 @@ describe("headerStyleFor()", () => {
       });
     expect(style(null, "invoice-professional")).toEqual("band");
     expect(style(null, "quote-simple")).toEqual("classic");
+    expect(style(null, "receipt-elegant")).toEqual("centred");
     expect(style(null, null)).toEqual("centred");
     expect(style("classic", "invoice-professional")).toEqual("classic");
   });
@@ -210,6 +214,7 @@ describe("opensWithColourBlock()", () => {
     ["invoice-professional", true],
     ["quote-simple", false],
     ["receipt-simple", false],
+    ["invoice-elegant", false],
   ])("given: the %s template, should: say %s", (id, expected) => {
     const template = getTemplateById(id);
     if (!template) throw new Error(`no ${id}`);
@@ -232,6 +237,41 @@ describe("opensWithColourBlock()", () => {
     expect(opensWithColourBlock(sections, template.colorPalette)).toEqual(
       false,
     );
+  });
+});
+
+describe("built-in templates", () => {
+  test("given: each document type with Simple and Professional templates, should: list Professional first, then Simple, then an Elegant one with the same sections", () => {
+    const types = Object.entries(predefinedTemplates).filter(
+      ([type, starters]) =>
+        starters.some((starter) => starter.id === `${type}-simple`),
+    );
+    expect(types.length).toBeGreaterThanOrEqual(10);
+    for (const [type, starters] of types) {
+      expect(starters.map((s) => s.id)).toEqual([
+        `${type}-professional`,
+        `${type}-simple`,
+        `${type}-elegant`,
+      ]);
+      const professional = starters.find((s) => s.id.endsWith("-professional"));
+      const elegant = starters.find((s) => s.id === `${type}-elegant`);
+      expect(elegant?.name).toMatch(/^Elegant /);
+      expect(elegant?.sections.map((s) => s.type)).toEqual(
+        professional?.sections.map((s) => s.type),
+      );
+    }
+  });
+
+  test("given: a letterhead with a pale accent, should: take its colours by role, with the main colour for lines", () => {
+    const template = getTemplateById("invoice-elegant");
+    if (!template) throw new Error("no template");
+    const started = startFromLetterhead(template, letterhead);
+    expect(started.colorPalette).toEqual([
+      "#ffffff",
+      letterhead.textColor,
+      letterhead.mainColor,
+      letterhead.highlight,
+    ]);
   });
 });
 

@@ -364,8 +364,8 @@ export function brandPalette(
 
 /**
  * The header style a template uses: its own choice, else the built-in
- * template it came from (Professional ones use the band), else the
- * letterhead's default.
+ * template it came from (Professional ones use the band, Elegant ones the
+ * centred header), else the letterhead's default.
  */
 export function headerStyleFor({
   headerStyle,
@@ -379,6 +379,7 @@ export function headerStyleFor({
   if (headerStyle) return headerStyle;
   if (sourceTemplateId?.endsWith("-professional")) return "band";
   if (sourceTemplateId?.endsWith("-simple")) return "classic";
+  if (sourceTemplateId?.endsWith("-elegant")) return "centred";
   return letterheadDefault;
 }
 
@@ -415,7 +416,7 @@ export type TemplateLetterheadControls = {
   usesLetterhead: boolean;
   /** The template's own style; null uses `defaultStyle`. */
   headerStyle: LetterheadHeaderStyle | null;
-  /** The style it gets without one: Band for Professional, Classic for Simple, else the letterhead's. */
+  /** The style it gets without one: Band for Professional, Classic for Simple, Centred for Elegant, else the letterhead's. */
   defaultStyle: LetterheadHeaderStyle;
   letterheadSaved: boolean;
   /** What the editor's page draws: the letterhead in the style the template uses; null when off. */

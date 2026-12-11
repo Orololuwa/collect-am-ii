@@ -105,7 +105,7 @@ export default {
       registrationNumber: "Handelsregister- oder Steuernummer",
     },
     header: {
-      hint: "Vorlagen mit eigenem Stil behalten ihn. Die eingebauten Simple-Vorlagen nutzen Klassisch, die Professional-Vorlagen Band.",
+      hint: "Vorlagen mit eigenem Stil behalten ihn. Die eingebauten Simple-Vorlagen nutzen Klassisch, die Professional-Vorlagen Band und die Elegant-Vorlagen Zentriert.",
       styles: {
         classic: "Klassisch",
         band: "Band",

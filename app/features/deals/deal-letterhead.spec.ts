@@ -102,7 +102,8 @@ describe("documents with the letterhead", () => {
     if (!invoice) throw new Error("no invoice");
 
     const draft = await render(invoice.id);
-    expect(draft).toContain('data-letterhead="classic"');
+    // No template of its own yet: the built-in Professional one, with the band.
+    expect(draft).toContain('data-letterhead="band"');
     expect(draft).toContain("Mascot Moments");
 
     await sendDealDocument({ ...target, actor, documentId: invoice.id });
